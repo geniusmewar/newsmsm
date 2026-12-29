@@ -1,0 +1,394 @@
+{% extends 'erpSchools/base.html' %}
+
+{% block title %}Categories - {{ school.name|default:"ERP Schools" }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<style>
+    .ct-wrap { max-width: 1220px; margin: 0 auto; padding: 24px 16px 56px; }
+    .ct-hero, .ct-card {
+        background: linear-gradient(145deg, rgba(15, 23, 46, 0.96), rgba(20, 31, 62, 0.92));
+        border: 1px solid rgba(125, 162, 255, 0.22);
+        border-radius: 22px;
+        padding: 22px;
+        color: #f1f5f9;
+        margin-bottom: 20px;
+        box-shadow: 0 18px 42px rgba(2, 6, 23, 0.45);
+        backdrop-filter: blur(12px);
+    }
+    .ct-hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .ct-kpis { display: flex; gap: 10px; flex-wrap: wrap; }
+    .ct-kpi {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 14px;
+        padding: 8px 16px;
+        text-align: center;
+        min-width: 108px;
+    }
+    .ct-kpi strong { display: block; font-size: 18px; color: #38bdf8; }
+    .ct-kpi span { font-size: 11px; color: #9fb4d4; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    .ct-grid { display: grid; grid-template-columns: 1.2fr 0.7fr 1.4fr 0.6fr; gap: 12px; align-items: end; }
+    .ct-input {
+        width: 100%; background: rgba(9, 15, 32, 0.9); color: #fff;
+        border: 1px solid rgba(148, 163, 184, 0.34); border-radius: 12px; padding: 10px 12px;
+    }
+    .ct-input:focus { outline: none; border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
+
+    .ct-slider-box { background: rgba(9, 15, 32, 0.55); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 12px; padding: 10px 12px; margin-top: 14px; max-width: 420px; }
+    .ct-slider-head { display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 8px; }
+    .ct-slider-head strong { color: #38bdf8; }
+    .ui-slider { background: rgba(148, 163, 184, 0.28); border: none; height: 8px; border-radius: 999px; }
+    .ui-slider .ui-slider-range { background: linear-gradient(90deg, #38bdf8, #6366f1); border-radius: 999px; }
+    .ui-slider .ui-slider-handle { border-radius: 50%; background: #fff; border: 2px solid #38bdf8; top: -5px; width: 18px; height: 18px; }
+
+    .ct-table { width: 100%; border-collapse: collapse; }
+    .ct-table th, .ct-table td { padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); text-align: left; vertical-align: middle; }
+    .ct-table th { color: #9fb4d4; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    .pill-active { background: rgba(34, 197, 94, 0.16); color: #4ade80; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+    .pill-inactive { background: rgba(244, 63, 94, 0.16); color: #fb7185; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+    .pill-default { background: rgba(56, 189, 248, 0.18); color: #38bdf8; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+
+    .ct-mobile-list { display: none; list-style: none; padding: 0; margin: 0; gap: 12px; }
+    .ct-mcard {
+        background: rgba(9, 15, 32, 0.72); border: 1px solid rgba(125, 162, 255, 0.24);
+        border-radius: 16px; padding: 14px;
+    }
+    .ct-mcard-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; font-size: 12px; color: #cbd5e1; }
+
+    /* Shared jQuery UI Dialog styling */
+    .ui-dialog.ct-dialog {
+        background: #121c38;
+        color: #fff;
+        border: 1px solid rgba(125, 162, 255, 0.4);
+        border-radius: 18px;
+        padding: 14px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .ui-dialog.ct-dialog .ui-dialog-titlebar {
+        background: rgba(56, 189, 248, 0.14);
+        border: none;
+        color: #fff;
+        border-radius: 10px;
+    }
+    .ui-dialog.ct-dialog .ui-dialog-buttonpane {
+        background: transparent;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    /* Status Message Dialog Box */
+    .ct-msg-body { text-align: center; padding: 10px 6px 4px; }
+    .ct-msg-icon {
+        width: 58px; height: 58px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 28px; font-weight: bold; margin-bottom: 12px;
+    }
+    .ct-msg-icon.success { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 2px solid rgba(34, 197, 94, 0.45); }
+    .ct-msg-icon.error,
+    .ct-msg-icon.danger { background: rgba(244, 63, 94, 0.16); color: #fb7185; border: 2px solid rgba(244, 63, 94, 0.45); }
+    .ct-msg-icon.warning { background: rgba(250, 204, 21, 0.16); color: #facc15; border: 2px solid rgba(250, 204, 21, 0.45); }
+    .ct-msg-icon.info { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 2px solid rgba(56, 189, 248, 0.45); }
+    .ct-msg-text { font-size: 15px; color: #e2e8f0; line-height: 1.5; margin: 0 0 6px; }
+
+    @media (max-width: 960px) { .ct-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 768px) {
+        .ct-grid { grid-template-columns: 1fr; }
+        .ct-desktop-table { display: none; }
+        .ct-mobile-list { display: grid; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ct-wrap" data-role="page" data-enhance="false">
+    <div class="ct-hero">
+        <div>
+            <h2 style="margin:0;">Student Categories</h2>
+            <small style="color:#9fb4d4;">General, OBC, SC, ST, EWS & Display Order</small>
+        </div>
+        <div class="ct-kpis">
+            <div class="ct-kpi"><strong>{{ total_count }}</strong><span>Total</span></div>
+            <div class="ct-kpi"><strong>{{ active_count }}</strong><span>Active</span></div>
+            <div class="ct-kpi"><strong>{{ default_category.name|default:"-" }}</strong><span>Default</span></div>
+        </div>
+    </div>
+
+    <!-- Add Category -->
+    <div class="ct-card">
+        <h4 style="margin:0 0 14px;">Add New Category</h4>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+            <div class="ct-grid">
+                <div>
+                    <label class="form-label">Category Name *</label>
+                    <input type="text" name="name" class="ct-input" maxlength="50" placeholder="e.g., OBC" required>
+                </div>
+                <div>
+                    <label class="form-label">Code</label>
+                    <input type="text" name="code" class="ct-input" maxlength="20" placeholder="OBC">
+                </div>
+                <div>
+                    <label class="form-label">Description</label>
+                    <input type="text" name="description" class="ct-input" maxlength="200" placeholder="Other Backward Class">
+                </div>
+                <div>
+                    <label class="form-label">Display Order</label>
+                    <input type="number" name="display_order" id="addOrderInput" class="ct-input" min="1" max="999" value="1">
+                </div>
+            </div>
+
+            <div class="ct-slider-box">
+                <div class="ct-slider-head"><span>Quick Order Slider</span><strong><span id="addOrderVal">1</span></strong></div>
+                <div id="addOrderSlider"></div>
+            </div>
+
+            <div style="margin-top:14px; display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+                <label><input type="checkbox" name="is_default"> Default Category</label>
+                <label><input type="checkbox" name="is_active" checked> Active</label>
+                <button type="submit" class="btn btn-primary ms-auto">Add Category</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Search -->
+    <div class="ct-card" style="padding:14px 18px;">
+        <form method="get" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <input type="text" name="q" value="{{ search_query }}" class="ct-input" style="max-width:280px;" placeholder="Search category name...">
+            <button type="submit" class="btn btn-outline-info">Search</button>
+            <a href="{% url 'erpSchools:categories' %}" class="btn btn-outline-light">Reset</a>
+        </form>
+    </div>
+
+    <!-- Desktop Table + Mobile Cards -->
+    <div class="ct-card">
+        <div class="table-responsive ct-desktop-table">
+            <table class="ct-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Category</th>
+                        <th>Code</th>
+                        <th>Description</th>
+                        <th>Order</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in categories %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ c.name }}</strong>
+                            {% if c.is_default %}<span class="pill-default ms-1">Default</span>{% endif %}
+                        </td>
+                        <td>{{ c.code|default:"-" }}</td>
+                        <td>{{ c.description|default:"-" }}</td>
+                        <td>{{ c.display_order }}</td>
+                        <td>{% if c.is_active %}<span class="pill-active">Active</span>{% else %}<span class="pill-inactive">Inactive</span>{% endif %}</td>
+                        <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-sm btn-info js-edit-ct"
+                                data-id="{{ c.pk }}" data-name="{{ c.name }}" data-code="{{ c.code }}"
+                                data-desc="{{ c.description }}" data-order="{{ c.display_order }}"
+                                data-default="{% if c.is_default %}1{% else %}0{% endif %}"
+                                data-active="{% if c.is_active %}1{% else %}0{% endif %}">Edit</button>
+                            {% if not c.is_default %}
+                            <form method="post" class="js-confirm-form" data-title="Set Default Category" data-msg="क्या आप '{{ c.name }}' को Default Category बनाना चाहते हैं?" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="set_default">
+                                <input type="hidden" name="category_id" value="{{ c.pk }}">
+                                <button type="submit" class="btn btn-sm btn-outline-info">Default</button>
+                            </form>
+                            {% endif %}
+                            <form method="post" class="js-confirm-form" data-title="Confirm Status Change" data-msg="क्या आप '{{ c.name }}' को {% if c.is_active %}Disable{% else %}Enable{% endif %} करना चाहते हैं?" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle">
+                                <input type="hidden" name="category_id" value="{{ c.pk }}">
+                                <button type="submit" class="btn btn-sm btn-outline-light">{% if c.is_active %}Disable{% else %}Enable{% endif %}</button>
+                            </form>
+                            <button type="button" class="btn btn-sm btn-danger js-del-ct" data-id="{{ c.pk }}" data-name="{{ c.name }}">Delete</button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" style="text-align:center; color:#9fb4d4;">कोई Category नहीं मिली।</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <ul class="ct-mobile-list" data-role="listview" data-inset="true">
+            {% for c in categories %}
+            <li class="ct-mcard">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <strong>{{ c.name }} {% if c.code %}({{ c.code }}){% endif %}</strong>
+                    {% if c.is_active %}<span class="pill-active">Active</span>{% else %}<span class="pill-inactive">Inactive</span>{% endif %}
+                </div>
+                <div class="ct-mcard-meta">
+                    <span>Order: {{ c.display_order }}</span>
+                    {% if c.description %}<span>{{ c.description }}</span>{% endif %}
+                    {% if c.is_default %}<span>Default</span>{% endif %}
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-info js-edit-ct"
+                        data-id="{{ c.pk }}" data-name="{{ c.name }}" data-code="{{ c.code }}"
+                        data-desc="{{ c.description }}" data-order="{{ c.display_order }}"
+                        data-default="{% if c.is_default %}1{% else %}0{% endif %}"
+                        data-active="{% if c.is_active %}1{% else %}0{% endif %}">Edit</button>
+                    <button type="button" class="btn btn-sm btn-danger js-del-ct" data-id="{{ c.pk }}" data-name="{{ c.name }}">Delete</button>
+                </div>
+            </li>
+            {% empty %}
+            <li class="ct-mcard" style="text-align:center; color:#9fb4d4;">कोई Category नहीं मिली।</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<!-- Success / Failed / Warning Message Dialog -->
+{% if messages %}
+<div id="statusMsgDialog"
+     title="{% for message in messages %}{% if forloop.first %}{% if 'success' in message.tags %}Success{% elif 'error' in message.tags or 'danger' in message.tags %}Failed{% elif 'warning' in message.tags %}Warning{% else %}Notice{% endif %}{% endif %}{% endfor %}"
+     style="display:none;">
+    <div class="ct-msg-body">
+        {% for message in messages %}
+            {% if forloop.first %}
+                {% if 'success' in message.tags %}
+                    <div class="ct-msg-icon success">✓</div>
+                {% elif 'error' in message.tags or 'danger' in message.tags %}
+                    <div class="ct-msg-icon error">✕</div>
+                {% elif 'warning' in message.tags %}
+                    <div class="ct-msg-icon warning">!</div>
+                {% else %}
+                    <div class="ct-msg-icon info">i</div>
+                {% endif %}
+            {% endif %}
+            <p class="ct-msg-text">{{ message }}</p>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Edit Dialog -->
+<div id="editCtDialog" title="Edit Category" style="display:none;">
+    <form method="post" id="editCtForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="category_id" id="editCtId">
+        <div class="mb-2"><label class="form-label">Category Name *</label><input type="text" name="name" id="editCtName" class="ct-input" required></div>
+        <div class="mb-2"><label class="form-label">Code</label><input type="text" name="code" id="editCtCode" class="ct-input"></div>
+        <div class="mb-2"><label class="form-label">Description</label><input type="text" name="description" id="editCtDesc" class="ct-input"></div>
+        <div class="mb-2"><label class="form-label">Display Order</label><input type="number" name="display_order" id="editCtOrder" class="ct-input" min="1" max="999"></div>
+        <label class="me-3"><input type="checkbox" name="is_default" id="editCtDefault"> Default</label>
+        <label><input type="checkbox" name="is_active" id="editCtActive"> Active</label>
+    </form>
+</div>
+
+<!-- Confirm Action Dialog (Toggle / Set Default) -->
+<div id="confirmActionDialog" title="Confirm Action" style="display:none;">
+    <p id="confirmActionMsg" style="margin:0; font-size:15px;"></p>
+</div>
+
+<!-- Delete Dialog -->
+<div id="delCtDialog" title="Confirm Delete" style="display:none;">
+    <p>क्या आप वाकई <strong id="delCtName"></strong> को डिलीट करना चाहते हैं?</p>
+    <form method="post" id="delCtForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="category_id" id="delCtId">
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script>
+$(function () {
+    // Auto-open Success / Failed / Warning Message Dialog
+    if ($("#statusMsgDialog").length) {
+        $("#statusMsgDialog").dialog({
+            autoOpen: true,
+            modal: true,
+            resizable: false,
+            width: Math.min(400, $(window).width() - 24),
+            dialogClass: "ct-dialog",
+            buttons: {
+                "OK": function () {
+                    $(this).dialog("close");
+                }
+            }
+        });
+    }
+
+    $("#addOrderSlider").slider({
+        range: "min", min: 1, max: 50, value: 1,
+        slide: function (e, ui) {
+            $("#addOrderVal").text(ui.value);
+            $("#addOrderInput").val(ui.value);
+        }
+    });
+    $("#addOrderInput").on("change", function () {
+        const v = Math.max(1, Math.min(50, parseInt(this.value, 10) || 1));
+        $("#addOrderSlider").slider("value", v);
+        $("#addOrderVal").text(v);
+    });
+
+    $("#editCtDialog").dialog({
+        autoOpen: false, modal: true, width: Math.min(440, $(window).width() - 24), dialogClass: "ct-dialog",
+        buttons: { "Cancel": function () { $(this).dialog("close"); }, "Save": function () { $("#editCtForm").trigger("submit"); } }
+    });
+    $(".js-edit-ct").on("click", function () {
+        const b = $(this);
+        $("#editCtId").val(b.data("id"));
+        $("#editCtName").val(b.data("name"));
+        $("#editCtCode").val(b.data("code") || "");
+        $("#editCtDesc").val(b.data("desc") || "");
+        $("#editCtOrder").val(b.data("order") || 1);
+        $("#editCtDefault").prop("checked", String(b.data("default")) === "1");
+        $("#editCtActive").prop("checked", String(b.data("active")) === "1");
+        $("#editCtDialog").dialog("open");
+    });
+
+    // Confirm Action Dialog (Toggle / Set Default)
+    let pendingForm = null;
+    $("#confirmActionDialog").dialog({
+        autoOpen: false, modal: true, width: Math.min(400, $(window).width() - 24), dialogClass: "ct-dialog",
+        buttons: {
+            "Cancel": function () {
+                pendingForm = null;
+                $(this).dialog("close");
+            },
+            "Confirm": function () {
+                if (pendingForm) {
+                    const formToSubmit = pendingForm;
+                    pendingForm = null;
+                    $(this).dialog("close");
+                    formToSubmit.submit();
+                }
+            }
+        }
+    });
+    $(".js-confirm-form").on("submit", function (e) {
+        e.preventDefault();
+        pendingForm = this;
+        $("#confirmActionDialog").dialog("option", "title", $(this).data("title") || "Confirm Action");
+        $("#confirmActionMsg").text($(this).data("msg") || "क्या आप वाकई यह कार्रवाई करना चाहते हैं?");
+        $("#confirmActionDialog").dialog("open");
+    });
+
+    // Confirm Delete Dialog
+    $("#delCtDialog").dialog({
+        autoOpen: false, modal: true, width: Math.min(400, $(window).width() - 24), dialogClass: "ct-dialog",
+        buttons: { "Cancel": function () { $(this).dialog("close"); }, "Yes, Delete": function () { $("#delCtForm").trigger("submit"); } }
+    });
+    $(".js-del-ct").on("click", function () {
+        $("#delCtId").val($(this).data("id"));
+        $("#delCtName").text($(this).data("name"));
+        $("#delCtDialog").dialog("open");
+    });
+});
+</script>
+{% endblock %}

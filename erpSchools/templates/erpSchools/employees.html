@@ -1,0 +1,1059 @@
+{% extends 'erpSchools/base.html' %}
+
+{% block title %}Employee Directory - {{ school.name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile.structure-1.4.5.min.css">
+<style>
+    .emp-wrap { max-width: 1400px; margin: 0 auto; color: #f1f5f9; padding: 14px 10px 56px; font-family: inherit; }
+
+    /* Hero Banner */
+    .emp-hero {
+        background: #0f172a;
+        border: 1px solid #1e3a8a;
+        border-radius: 22px;
+        padding: 24px 26px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+    .emp-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: #172554;
+        border: 1px solid #3b82f6;
+        color: #7dd3fc;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+    .emp-hero h1 { margin: 0; font-family: 'Rajdhani', sans-serif; font-size: clamp(1.6rem, 2.5vw, 2.3rem); color: #fff; }
+    .emp-hero p { margin: 4px 0 0; color: #9fb4d4; font-size: 13px; }
+
+    /* KPI Grid */
+    .emp-kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+    .emp-kpi {
+        background: #141c34;
+        border: 1px solid #263554;
+        border-radius: 16px;
+        padding: 18px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+    .emp-kpi-icon {
+        width: 50px; height: 50px;
+        border-radius: 14px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 20px; color: #fff; flex-shrink: 0;
+    }
+    .emp-kpi-icon.teachers { background: linear-gradient(135deg, #0077b6, #59d0ff); }
+    .emp-kpi-icon.admin { background: linear-gradient(135deg, #e65100, #ff9f43); }
+    .emp-kpi-icon.accountant { background: linear-gradient(135deg, #1b5e20, #26de81); }
+    .emp-kpi-icon.librarian { background: linear-gradient(135deg, #6a1b9a, #a55eea); }
+    .emp-kpi-val { font-family: 'Rajdhani', sans-serif; font-size: 28px; font-weight: 700; color: #fff; line-height: 1.1; }
+    .emp-kpi-lbl { font-size: 11px; color: #9fb4d4; text-transform: uppercase; letter-spacing: 0.6px; }
+
+    /* Dynamic Tabbar */
+    .emp-tabbar {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 10px 12px;
+        background: #090f20;
+        border: 1px solid #1e3a8a;
+        border-radius: 16px;
+        margin-bottom: 18px;
+        scrollbar-width: thin;
+        -webkit-overflow-scrolling: touch;
+    }
+    .emp-tab-btn {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 10px 16px;
+        border-radius: 11px;
+        border: 1px solid #1e293b;
+        background: #131c31;
+        color: #9fb4d4;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+    }
+    .emp-tab-btn:hover { color: #fff; background: #1e293b; border-color: #00bcd4; }
+    .emp-tab-btn.active { color: #fff; background: linear-gradient(135deg, #3949ab, #00838f); border-color: #00bcd4; }
+
+    .emp-pane { display: none; }
+    .emp-pane.active { display: block; animation: empFade 0.2s ease; }
+    @keyframes empFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .emp-card {
+        background: #0f172a;
+        border: 1px solid #1e3a8a;
+        border-radius: 20px;
+        padding: 22px;
+        margin-bottom: 20px;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+    .emp-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #1e293b;
+    }
+    .emp-head h3 { margin: 0; font-family: 'Rajdhani', sans-serif; font-size: 21px; color: #fff; display: flex; align-items: center; gap: 8px; }
+
+    /* Buttons */
+    .emp-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border: none;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        transition: opacity 0.2s, transform 0.2s;
+    }
+    .emp-btn:hover { opacity: 0.94; transform: translateY(-1px); }
+    .emp-btn-primary { background: linear-gradient(135deg, #3949ab, #00838f); color: #fff !important; }
+    .emp-btn-success { background: linear-gradient(135deg, #1b5e20, #26de81); color: #fff !important; }
+    .emp-btn-warn { background: linear-gradient(135deg, #e65100, #ff9f43); color: #fff !important; }
+
+    /* Responsive Table & Mobile List */
+    .emp-table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid #1e293b; background: #0b1121; }
+    .emp-table { width: 100%; border-collapse: collapse; }
+    .emp-table th {
+        padding: 13px 15px; text-align: left; font-size: 11px; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.8px;
+        background: #172554; color: #cbd5e1; white-space: nowrap;
+    }
+    .emp-table td { padding: 13px 15px; font-size: 14px; color: #e2e8f0; border-bottom: 1px solid #1e293b; }
+    .emp-table tr:hover td { background: #13203d; }
+
+    .emp-avatar {
+        width: 40px; height: 40px; border-radius: 12px;
+        background: linear-gradient(135deg, #3949ab, #00838f);
+        display: inline-flex; align-items: center; justify-content: center;
+        font-weight: 700; color: #fff; font-size: 15px; flex-shrink: 0;
+    }
+    .emp-info { display: flex; align-items: center; gap: 12px; }
+    .emp-name { font-weight: 600; color: #fff; display: block; }
+    .emp-qual { font-size: 12px; color: #94a3b8; }
+
+    .role-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: capitalize; }
+    .role-badge.teacher { background: #0c4a6e; color: #38bdf8; border: 1px solid #0284c7; }
+    .role-badge.admin { background: #78350f; color: #fbbf24; border: 1px solid #f59e0b; }
+    .role-badge.accountant { background: #064e3b; color: #34d399; border: 1px solid #10b981; }
+    .role-badge.librarian { background: #4c1d95; color: #c4b5fd; border: 1px solid #8b5cf6; }
+    .verified-badge { background: #064e3b; color: #34d399; border: 1px solid #10b981; }
+    .pending-badge { background: #78350f; color: #fbbf24; border: 1px solid #f59e0b; }
+
+    .subject-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #1e293b; color: #93c5fd; font-size: 11px; font-weight: 600; }
+    .rating-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #172554; color: #fbbf24; font-size: 12px; font-weight: 700; }
+
+    .btn-action {
+        width: 34px; height: 34px; border-radius: 9px; border: none;
+        cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 13px;
+    }
+    .btn-action.edit { background: #78350f; color: #fbbf24; border: 1px solid #f59e0b; }
+    .btn-action.delete { background: #4c1d24; color: #ff8a80; border: 1px solid #ef4444; }
+
+    .emp-mobile-list { display: none; list-style: none; padding: 0; margin: 0; gap: 12px; }
+    .emp-mcard { background: #131c31; border: 1px solid #263554; border-radius: 14px; padding: 14px; }
+
+    /* jQuery UI Dialog - 100% Solid Non-Transparent Theme */
+    .ui-widget-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        background: #020617 !important;
+        opacity: 0.88 !important;
+        z-index: 2000 !important;
+    }
+    .ui-dialog.emp-dialog {
+        background: #0f172a !important;
+        color: #f1f5f9 !important;
+        border: 2px solid #00bcd4 !important;
+        border-radius: 18px !important;
+        padding: 0 !important;
+        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.92) !important;
+        max-width: 96vw !important;
+        z-index: 2001 !important;
+        overflow: hidden;
+    }
+    .ui-dialog.emp-dialog .ui-dialog-titlebar {
+        background: #172554 !important;
+        border: none !important;
+        border-bottom: 1px solid #00bcd4 !important;
+        color: #ffffff !important;
+        padding: 14px 18px !important;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 19px;
+        font-weight: 700;
+    }
+    .ui-dialog.emp-dialog .ui-dialog-titlebar-close {
+        background: #1e293b !important; border: 1px solid #475569 !important;
+        color: #fff !important; border-radius: 8px !important;
+        width: 30px !important; height: 30px !important; right: 14px !important;
+    }
+    .ui-dialog.emp-dialog .ui-dialog-content {
+        background: #0f172a !important;
+        color: #f1f5f9 !important;
+        padding: 20px !important;
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+    .ui-dialog.emp-dialog .ui-dialog-buttonpane {
+        background: #0b1121 !important;
+        border-top: 1px solid #1e293b !important;
+        margin: 0 !important;
+        padding: 12px 18px !important;
+    }
+    .ui-dialog.emp-dialog .ui-dialog-buttonset button {
+        background: #1e293b !important; color: #f1f5f9 !important;
+        border: 1px solid #475569 !important; border-radius: 9px !important;
+        padding: 8px 16px !important; font-weight: 600 !important; font-size: 13px !important;
+        cursor: pointer;
+    }
+    .ui-dialog.emp-dialog .ui-dialog-buttonset button:last-child {
+        background: linear-gradient(135deg, #3949ab, #00838f) !important;
+        border-color: #00bcd4 !important; color: #ffffff !important;
+    }
+
+    /* Form Grid inside Solid Dialogs */
+    .emp-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .emp-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .emp-field { margin-bottom: 12px; }
+    .emp-field label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 5px; font-weight: 600; }
+    .emp-input {
+        width: 100%; box-sizing: border-box; padding: 9px 12px;
+        background: #0b1121 !important;
+        border: 1px solid #334155 !important;
+        border-radius: 9px; color: #fff !important;
+        font-size: 13px; font-family: inherit;
+    }
+    .emp-input:focus { outline: none; border-color: #00bcd4 !important; box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.22); }
+    .emp-input option, .emp-input optgroup { background: #0f172a; color: #fff; }
+    .emp-sec-title {
+        color: #7dd3fc; font-size: 13px; font-weight: 700;
+        margin: 16px 0 10px; padding-bottom: 6px;
+        border-bottom: 1px solid #1e293b;
+        display: flex; align-items: center; gap: 8px;
+    }
+    .emp-preview {
+        margin-top: 8px; min-height: 76px;
+        border: 1.5px dashed #334155; border-radius: 10px;
+        background: #0b1121;
+        display: flex; align-items: center; justify-content: center;
+        overflow: hidden; position: relative;
+    }
+    .emp-preview img { max-width: 100%; max-height: 110px; object-fit: contain; }
+    .emp-preview.is-empty::before { content: 'No image selected'; color: #64748b; font-size: 11px; }
+    .preview-clear {
+        position: absolute; top: 4px; right: 4px;
+        background: #ef4444; color: #fff; border: none;
+        border-radius: 50%; width: 22px; height: 22px; cursor: pointer; font-size: 13px;
+    }
+
+    .emp-msg-body { text-align: center; padding: 12px 6px 6px; }
+    .emp-msg-icon {
+        width: 58px; height: 58px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 28px; font-weight: bold; margin-bottom: 12px;
+    }
+    .emp-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+    .emp-msg-icon.error { background: #4c1d24; color: #ff8a80; border: 2px solid #ef4444; }
+    .emp-msg-icon.warning { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+    .emp-hidden { display: none; }
+
+    @media (max-width: 768px) {
+        .emp-row-3, .emp-row-2 { grid-template-columns: 1fr; }
+        .emp-desktop { display: none; }
+        .emp-mobile-list { display: grid; }
+        .emp-hero, .emp-card { padding: 16px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="emp-wrap" data-role="page" data-enhance="false">
+    <!-- Hero -->
+    <div class="emp-hero">
+        <div>
+            <div class="emp-badge"><i class="fas fa-users"></i> Employee Management</div>
+            <h1>Employee Directory</h1>
+            <p>Manage all teaching, admin, accounts, and support staff members.</p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="emp-btn emp-btn-primary" id="btnAddEmployee"><i class="fas fa-user-plus"></i> Add Employee</button>
+            <button type="button" class="emp-btn emp-btn-success" id="btnVerifyEmployee"><i class="fas fa-user-check"></i> Verify</button>
+            {% comment %} <button type="button" class="emp-btn emp-btn-warn" id="btnAssignWork"><i class="fas fa-tasks"></i> Assign Work</button> {% endcomment %}
+        </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="emp-kpis">
+        <div class="emp-kpi">
+            <div class="emp-kpi-icon teachers"><i class="fas fa-chalkboard-teacher"></i></div>
+            <div><div class="emp-kpi-val">{{ teacher_count|default:0 }}</div><div class="emp-kpi-lbl">Teachers</div></div>
+        </div>
+        <div class="emp-kpi">
+            <div class="emp-kpi-icon admin"><i class="fas fa-user-shield"></i></div>
+            <div><div class="emp-kpi-val">{{ admin_count|default:0 }}</div><div class="emp-kpi-lbl">School Admin</div></div>
+        </div>
+        <div class="emp-kpi">
+            <div class="emp-kpi-icon accountant"><i class="fas fa-calculator"></i></div>
+            <div><div class="emp-kpi-val">{{ accountant_count|default:0 }}</div><div class="emp-kpi-lbl">Accountants</div></div>
+        </div>
+        <div class="emp-kpi">
+            <div class="emp-kpi-icon librarian"><i class="fas fa-book-reader"></i></div>
+            <div><div class="emp-kpi-val">{{ librarian_count|default:0 }}</div><div class="emp-kpi-lbl">Librarians</div></div>
+        </div>
+    </div>
+
+    <!-- Dynamic Tabbar -->
+    <div class="emp-tabbar" data-role="navbar" role="tablist">
+        <button type="button" class="emp-tab-btn active" data-tab="directory"><i class="fas fa-list"></i> All Employees</button>
+        {% comment %} <button type="button" class="emp-tab-btn" data-tab="actions"><i class="fas fa-cogs"></i> Quick Actions</button> {% endcomment %}
+    </div>
+
+    <!-- TAB 1: Employee Directory -->
+    <div id="tab-directory" class="emp-pane active">
+        <div class="emp-card">
+            <div class="emp-head">
+                <h3><i class="fas fa-id-card"></i> Staff List</h3>
+            </div>
+
+            {% if employee_list %}
+            <div class="emp-table-wrap emp-desktop">
+                <table class="emp-table">
+                    <thead>
+                        <tr>
+                            <th>Employee Member</th>
+                            <th>Role</th>
+                            <th>Subject</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Rating</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                      {% for employee in employee_list %}
+<tr>
+    <td>
+        <div class="emp-info">
+            <div class="emp-avatar">{{ employee.name|make_list|first|upper }}</div>
+            <div>
+                <span class="emp-name">{{ employee.name }}</span>
+                <span class="emp-qual">{{ employee.qualification|default:"-" }}</span>
+            </div>
+        </div>
+    </td>
+    <td><span class="role-badge {{ employee.role }}">{{ employee.get_role_display }}</span></td>
+    <td><span class="subject-badge">{{ employee.subject|default:"General" }}</span></td>
+    <td>{{ employee.phone|default:"-" }}</td>
+    <td>{{ employee.email|default:"-" }}</td>
+    <td>
+        <span class="rating-badge">
+            {{ employee.grade|default:"-"|upper }}
+            {% if employee.rating %}<span>({{ employee.rating }})</span>{% endif %}
+        </span>
+    </td>
+    <td>
+        {% if employee.is_verified %}
+        <span class="verified-badge">Verified</span>
+        {% else %}
+        <span class="pending-badge">Pending</span>
+        {% endif %}
+    </td>
+    <td>
+        <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-action edit btn-edit-emp" data-id="{{ employee.id }}" title="Edit"><i class="fas fa-edit"></i></button>
+            {% if not employee.is_verified %}
+            <button type="button" class="btn-action verify btn-verify-emp" data-id="{{ employee.id }}" title="Verify"><i class="fas fa-user-check"></i></button>
+            {% endif %}
+            <button type="button" class="btn-action delete btn-del-emp" data-id="{{ employee.id }}" title="Delete"><i class="fas fa-trash"></i></button>
+        </div>
+    </td>
+</tr>
+{% endfor %}
+
+                    </tbody>
+                </table>
+            </div>
+
+            <ul class="emp-mobile-list" data-role="listview" data-inset="true">
+              {% for employee in employee_list %}
+<tr>
+    <td>
+        <div class="emp-info">
+            <div class="emp-avatar">{{ employee.name|make_list|first|upper }}</div>
+            <div>
+                <span class="emp-name">{{ employee.name }}</span>
+                <span class="emp-qual">{{ employee.qualification|default:"-" }}</span>
+            </div>
+        </div>
+    </td>
+    <td><span class="role-badge {{ employee.role }}">{{ employee.get_role_display }}</span></td>
+    <td><span class="subject-badge">{{ employee.subject|default:"General" }}</span></td>
+    <td>{{ employee.phone|default:"-" }}</td>
+    <td>{{ employee.email|default:"-" }}</td>
+    <td>
+        <span class="rating-badge">
+            {{ employee.grade|default:"-"|upper }}
+            {% if employee.rating %}<span>({{ employee.rating }})</span>{% endif %}
+        </span>
+    </td>
+    <td>
+        {% if employee.is_verified %}
+        <span class="verified-badge">Verified</span>
+        {% else %}
+        <span class="pending-badge">Pending</span>
+        {% endif %}
+    </td>
+    <td>
+        <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-action edit btn-edit-emp" data-id="{{ employee.id }}" title="Edit"><i class="fas fa-edit"></i></button>
+            {% if not employee.is_verified %}
+            <button type="button" class="btn-action verify btn-verify-emp" data-id="{{ employee.id }}" title="Verify"><i class="fas fa-user-check"></i></button>
+            {% endif %}
+            <button type="button" class="btn-action delete btn-del-emp" data-id="{{ employee.id }}" title="Delete"><i class="fas fa-trash"></i></button>
+        </div>
+    </td>
+</tr>
+{% endfor %}
+            </ul>
+            {% else %}
+            <div style="text-align:center; padding:42px 16px; color:#94a3b8;">
+                <i class="fas fa-user-slash" style="font-size:44px; margin-bottom:12px;"></i>
+                <h4 style="color:#fff; margin:0 0 6px;">No Employee Found</h4>
+                <p style="margin:0; font-size:13px;">Start by adding a new employee member.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+   
+</div>
+
+<!-- Solid Dialog 1: Add Employee Form -->
+<div id="dialog-add-emp" title="Add New Employee" class="emp-hidden">
+    <form id="addemployeeForm" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="emp-row-3">
+            <div class="emp-field"><label>First Name *</label><input type="text" name="first_name" class="emp-input" required></div>
+            <div class="emp-field"><label>Middle Name</label><input type="text" name="middle_name" class="emp-input"></div>
+            <div class="emp-field"><label>Last Name *</label><input type="text" name="last_name" class="emp-input" required></div>
+        </div>
+        <div class="emp-row-3">
+            <div class="emp-field"><label>Email</label><input type="email" name="email" class="emp-input"></div>
+            <div class="emp-field"><label>Phone</label><input type="text" name="phone" class="emp-input"></div>
+            <div class="emp-field">
+                <label>Gender *</label>
+                <select name="gender" class="emp-input" required>
+                    <option value="">Select Gender</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+        </div>
+        <div class="emp-row-3">
+            <div class="emp-field">
+                <label>Employee Type *</label>
+                <select name="employee_type" class="emp-input" required>
+                    <option value="">Select Type</option>
+                    <option value="teaching">Teaching</option>
+                    <option value="non_teaching">Non-Teaching</option>
+                    <option value="admin_employee">Admin Employee</option>
+                    <option value="support_employee">Support Employee</option>
+                </select>
+            </div>
+            <div class="emp-field">
+                <label>Role / Designation *</label>
+                <select name="designation" class="emp-input" required>
+                    <option value="">Select Role</option>
+                    <optgroup label="Teaching">
+                        <option value="principal">Principal</option>
+                        <option value="vice_principal">Vice Principal</option>
+                        <option value="headmaster">Headmaster</option>
+                        <option value="teacher">Teacher</option>
+                        <option value="pgt">PGT</option>
+                        <option value="tgt">TGT</option>
+                        <option value="prt">PRT</option>
+                        <option value="ntt">NTT</option>
+                        <option value="sport_coach">Sport Coach</option>
+                        <option value="computer_teacher">Computer Teacher</option>
+                    </optgroup>
+                    <optgroup label="Admin">
+                        <option value="school_admin">School Admin</option>
+                        <option value="office_manager">Office Manager</option>
+                        <option value="receptionist">Receptionist</option>
+                        <option value="accountant">Accountant</option>
+                        <option value="librarian">Librarian</option>
+                        <option value="lab_assistant">Lab Assistant</option>
+                        <option value="ldc">LDC</option>
+                        <option value="udc">UDC</option>
+                    </optgroup>
+                    <optgroup label="Support & Transport">
+                        <option value="peon">Peon</option>
+                        <option value="security_guard">Security Guard</option>
+                        <option value="driver">Driver</option>
+                        <option value="conductor">Conductor</option>
+                        <option value="other">Other</option>
+                    </optgroup>
+                </select>
+            </div>
+            <div class="emp-field"><label>Department</label><input type="text" name="department" class="emp-input" placeholder="e.g. Science"></div>
+        </div>
+        <div class="emp-row-3">
+            <div class="emp-field"><label>Date of Birth</label><input type="date" name="date_of_birth" class="emp-input"></div>
+            <div class="emp-field"><label>Date of Joining</label><input type="date" name="date_of_joining" class="emp-input"></div>
+            <div class="emp-field"><label>Blood Group</label><input type="text" name="blood_group" class="emp-input" placeholder="e.g. A+, O+"></div>
+        </div>
+        <div class="emp-row-3">
+            <div class="emp-field"><label>Qualification</label><input type="text" name="qualification" class="emp-input" placeholder="B.Ed, M.A."></div>
+            <div class="emp-field"><label>Experience</label><input type="text" name="experience" class="emp-input" placeholder="5 years"></div>
+            <div class="emp-field"><label>Salary (₹)</label><input type="number" step="0.01" name="salary" class="emp-input" placeholder="30000"></div>
+        </div>
+        <div class="emp-field"><label>Address</label><input type="text" name="address" class="emp-input" placeholder="Street / House no."></div>
+        <div class="emp-row-3">
+            <div class="emp-field"><label>District</label><input type="text" name="district" class="emp-input"></div>
+            <div class="emp-field"><label>State</label><input type="text" name="state" class="emp-input"></div>
+            <div class="emp-field"><label>Pincode</label><input type="text" name="pincode" class="emp-input"></div>
+        </div>
+
+        <div class="emp-sec-title"><i class="fas fa-camera"></i> Photo & Signature</div>
+        <div class="emp-row-2">
+            <div class="emp-field">
+                <label>Passport Photo (max 500 KB)</label>
+                <input type="file" name="photo" id="addPhoto" class="emp-input" accept="image/*">
+                <div class="emp-preview is-empty" id="addPhotoPreview"></div>
+            </div>
+            <div class="emp-field">
+                <label>Signature (max 500 KB)</label>
+                <input type="file" name="signature" id="addSignature" class="emp-input" accept="image/*">
+                <div class="emp-preview is-empty" id="addSignaturePreview"></div>
+            </div>
+        </div>
+
+        <div class="emp-sec-title"><i class="fas fa-university"></i> Bank Details</div>
+        <div class="emp-row-2">
+            <div class="emp-field"><label>Bank Name</label><input type="text" name="bank_name" class="emp-input"></div>
+            <div class="emp-field"><label>Account Number</label><input type="text" name="account_number" class="emp-input"></div>
+            <div class="emp-field"><label>IFSC Code</label><input type="text" name="ifsc_code" class="emp-input"></div>
+            <div class="emp-field"><label>Branch</label><input type="text" name="bank_branch" class="emp-input"></div>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:#cbd5e1; margin-top:8px;">
+            <input type="checkbox" name="is_active" checked> Active Employee
+        </label>
+    </form>
+</div>
+
+<!-- Solid Dialog 2: Edit Employee Form -->
+<div id="dialog-edit-emp" title="Edit Employee" class="emp-hidden">
+    <form id="editemployeeForm" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="employee_id" id="editemployeeId">
+        <div class="emp-row-3">
+            <div class="emp-field"><label>First Name *</label><input type="text" name="first_name" id="editFirstName" class="emp-input" required></div>
+            <div class="emp-field"><label>Middle Name</label><input type="text" name="middle_name" id="editMiddleName" class="emp-input"></div>
+            <div class="emp-field"><label>Last Name *</label><input type="text" name="last_name" id="editLastName" class="emp-input" required></div>
+        </div>
+        <div class="emp-row-3">
+            <div class="emp-field"><label>Email</label><input type="email" name="email" id="editEmail" class="emp-input"></div>
+            <div class="emp-field"><label>Phone</label><input type="text" name="phone" id="editPhone" class="emp-input"></div>
+            <div class="emp-field">
+                <label>Gender *</label>
+                <select name="gender" id="editGender" class="emp-input" required>
+                    <option value="">Select Gender</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+        </div>
+        <div class="emp-row-3">
+            <div class="emp-field">
+                <label>Employee Type *</label>
+                <select name="employee_type" id="editEmployeeType" class="emp-input" required>
+                    <option value="">Select Type</option>
+                    <option value="teaching">Teaching</option>
+                    <option value="non_teaching">Non-Teaching</option>
+                    <option value="admin_employee">Admin Employee</option>
+                    <option value="support_employee">Support Employee</option>
+                </select>
+            </div>
+            <div class="emp-field">
+                <label>Role / Designation *</label>
+                <select name="designation" id="editDesignation" class="emp-input" required>
+                    <option value="">Select Role</option>
+                    <optgroup label="Teaching">
+                        <option value="principal">Principal</option>
+                        <option value="vice_principal">Vice Principal</option>
+                        <option value="headmaster">Headmaster</option>
+                        <option value="teacher">Teacher</option>
+                        <option value="pgt">PGT</option>
+                        <option value="tgt">TGT</option>
+                        <option value="prt">PRT</option>
+                        <option value="ntt">NTT</option>
+                        <option value="sport_coach">Sport Coach</option>
+                        <option value="computer_teacher">Computer Teacher</option>
+                    </optgroup>
+                    <optgroup label="Admin">
+                        <option value="school_admin">School Admin</option>
+                        <option value="office_manager">Office Manager</option>
+                        <option value="receptionist">Receptionist</option>
+                        <option value="accountant">Accountant</option>
+                        <option value="librarian">Librarian</option>
+                        <option value="lab_assistant">Lab Assistant</option>
+                        <option value="ldc">LDC</option>
+                        <option value="udc">UDC</option>
+                    </optgroup>
+                    <optgroup label="Support & Transport">
+                        <option value="peon">Peon</option>
+                        <option value="security_guard">Security Guard</option>
+                        <option value="driver">Driver</option>
+                        <option value="conductor">Conductor</option>
+                        <option value="other">Other</option>
+                    </optgroup>
+                </select>
+            </div>
+            <div class="emp-field"><label>Department</label><input type="text" name="department" id="editDepartment" class="emp-input" placeholder="e.g. Science"></div>
+        </div>
+        <div class="emp-row-3">
+            <div class="emp-field"><label>Date of Birth</label><input type="date" id="editDOB" name="date_of_birth" class="emp-input"></div>
+            <div class="emp-field"><label>Date of Joining</label><input type="date" id="editJOB" name="date_of_joining" class="emp-input"></div>
+            <div class="emp-field"><label>Blood Group</label><input type="text" id="editBG" name="blood_group" class="emp-input" placeholder="e.g. A+, O+"></div>
+        </div>
+        <div class="emp-row-3">
+            <div class="emp-field"><label>Qualification</label><input type="text" name="qualification" id="editQualification" class="emp-input" placeholder="B.Ed, M.A."></div>
+            <div class="emp-field"><label>Experience</label><input type="text" name="experience" id="editExperience" class="emp-input" placeholder="5 years"></div>
+            <div class="emp-field"><label>Salary (₹)</label><input type="number" step="0.01" name="salary" id="editSalary" class="emp-input" placeholder="30000"></div>
+        </div>
+        <div class="emp-field"><label>Address</label><input type="text" name="address" id="editAddress" class="emp-input" placeholder="Street / House no."></div>
+        <div class="emp-row-3">
+            <div class="emp-field"><label>District</label><input type="text" name="district" id="editDistrict" class="emp-input"></div>
+            <div class="emp-field"><label>State</label><input type="text" name="state" id="editState" class="emp-input"></div>
+            <div class="emp-field"><label>Pincode</label><input type="text" name="pincode" id="editPincode" class="emp-input"></div>
+        </div>
+
+        <div class="emp-sec-title"><i class="fas fa-camera"></i> Photo & Signature</div>
+        <div class="emp-row-2">
+            <div class="emp-field">
+                <label>Passport Photo (max 500 KB)</label>
+                <input type="file" name="photo" id="editPhoto" class="emp-input" accept="image/*">
+                <div class="emp-preview is-empty" id="editPhotoPreview"></div>
+            </div>
+            <div class="emp-field">
+                <label>Signature (max 500 KB)</label>
+                <input type="file" name="signature" id="editSignature" class="emp-input" accept="image/*">
+                <div class="emp-preview is-empty" id="editSignaturePreview"></div>
+            </div>
+        </div>
+
+        <div class="emp-sec-title"><i class="fas fa-university"></i> Bank Details</div>
+        <div class="emp-row-2">
+            <div class="emp-field"><label>Bank Name</label><input type="text" name="bank_name" id="editBankName" class="emp-input"></div>
+            <div class="emp-field"><label>Account Number</label><input type="text" name="account_number" id="editAccountNumber" class="emp-input"></div>
+            <div class="emp-field"><label>IFSC Code</label><input type="text" name="ifsc_code" id="editIfscCode" class="emp-input"></div>
+            <div class="emp-field"><label>Branch</label><input type="text" name="bank_branch" id="editBankBranch" class="emp-input"></div>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:#cbd5e1; margin-top:8px;">
+            <input type="checkbox" name="is_active" id="editIsActive" checked> Active Employee
+        </label>
+    </form>
+</div>
+
+<!-- Status Dialog (Success / Failed / Warning) -->
+<div id="emp-msg-dialog" title="Status" class="emp-hidden">
+    <div class="emp-msg-body">
+        <div id="emp-msg-icon" class="emp-msg-icon success">✓</div>
+        <p id="emp-msg-text" style="margin:0; font-size:15px; line-height:1.5;"></p>
+    </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div id="emp-confirm-dialog" title="Confirm Action" class="emp-hidden">
+    <div class="emp-msg-body">
+        <div class="emp-msg-icon warning">?</div>
+        <p id="emp-confirm-text" style="margin:0; font-size:15px; line-height:1.5;"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script>
+$(function () {
+    const csrfToken = "{{ csrf_token }}";
+    const ADD_URL = "{% url 'erpSchools:add_employee' %}";
+    const EDIT_URL = "{% url 'erpSchools:edit_employee' %}";
+    const GET_URL_TPL = "{% url 'erpSchools:erpSchools_get_employee' employee_id='00000000-0000-0000-0000-000000000000' %}";
+    const DEL_URL_TPL = "{% url 'erpSchools:delete_employee' employee_id='00000000-0000-0000-0000-000000000000' %}";
+    const VERIFY_URL_TPL = "{% url 'erpSchools:verify_employee' employee_id='00000000-0000-0000-0000-000000000000' %}";
+
+    function showStatus(type, title, msg, onClose) {
+        const icons = { success: "✓", error: "✕", warning: "!" };
+        $("#emp-msg-icon").attr("class", "emp-msg-icon " + type).text(icons[type] || "i");
+        $("#emp-msg-text").text(msg);
+        $("#emp-msg-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "emp-dialog", title: title,
+            buttons: {
+                "OK": function () {
+                    $(this).dialog("close");
+                    if (typeof onClose === "function") onClose();
+                }
+            }
+        });
+    }
+
+    function showConfirm(msg, onConfirm) {
+        $("#emp-confirm-text").text(msg);
+        $("#emp-confirm-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "emp-dialog",
+            buttons: {
+                "Cancel": function () { $(this).dialog("close"); },
+                "Confirm": function () {
+                    $(this).dialog("close");
+                    if (typeof onConfirm === "function") onConfirm();
+                }
+            }
+        });
+    }
+
+    // Dynamic Tabbar
+    $(".emp-tab-btn").on("click", function () {
+        const tab = $(this).data("tab");
+        $(".emp-tab-btn").removeClass("active");
+        $(this).addClass("active");
+        $(".emp-pane").removeClass("active");
+        $("#tab-" + tab).addClass("active");
+    });
+
+    // Solid Dialogs
+    $("#dialog-add-emp").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: Math.min(760, $(window).width() - 24),
+        dialogClass: "emp-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save Employee": function () {
+                
+                submitAddEmployeeForm();
+               //  $("#addemployeeForm").trigger("submit");
+                  }
+        }
+    });
+
+    $("#dialog-edit-emp").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: Math.min(620, $(window).width() - 24),
+        dialogClass: "emp-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Update Employee": function () { $("#editemployeeForm").trigger("submit"); }
+        }
+    });
+
+    $("#btnAddEmployee").on("click", function () {
+        $("#addemployeeForm")[0].reset();
+        $("#addPhotoPreview, #addSignaturePreview").empty().addClass("is-empty");
+        $("#dialog-add-emp").dialog("open");
+    });
+
+    $("#btnVerifyEmployee").on("click", function () {
+        showStatus("info", "Verify Employee", "डायरेक्टरी में किसी कर्मचारी की पंक्ति पर Verify बटन पर क्लिक करें ताकि उनकी प्रोफाइल वेरिफाई की जा सके और सभी permissions enable की जा सकें।");
+    });
+
+  //  $("#btnAssignWork").on("click", function () {
+  //      showStatus("warning", "Assign Work", "Select an employee to assign tasks or classes.");
+  //  });
+
+    // Image Preview
+    function bindPreview(inputId, previewId) {
+        $("#" + inputId).on("change", function () {
+            const $prev = $("#" + previewId).empty();
+            const file = this.files && this.files[0];
+            if (!file) { $prev.addClass("is-empty"); return; }
+            if (file.size > 500 * 1024) {
+                $prev.addClass("is-empty").html('<span style="color:#ff8a80;font-size:11px;">Max 500 KB allowed</span>');
+                this.value = "";
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                $prev.removeClass("is-empty").html('<img src="' + e.target.result + '" alt="preview">');
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+    bindPreview("addPhoto", "addPhotoPreview");
+    bindPreview("addSignature", "addSignaturePreview");
+
+    // Add Employee Submit
+  (function () {
+  
+  const MAX_BYTES = 500 * 1024;
+  const ADD_EMPLOYEE_URL = "{% url 'erpSchools:add_employee' %}";
+  function notify(msg, onDone) {
+    if (typeof customAlert === "function") {
+      customAlert(msg, onDone);
+    } else {
+      alert(msg);
+      if (typeof onDone === "function") onDone();
+    }
+  }
+
+  function getCsrfToken(form) {
+    const input = form ? form.querySelector('input[name="csrfmiddlewaretoken"]') : null;
+    if (input && input.value) return input.value;
+    const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : "";
+  }
+
+  function bindImagePreview(inputId, previewId) {
+    const input = document.getElementById(inputId);
+    const preview = document.getElementById(previewId);
+    if (!input || !preview) return;
+
+    input.addEventListener("change", function () {
+      const file = this.files && this.files[0];
+      preview.innerHTML = "";
+      preview.classList.add("is-empty");
+
+      if (!file) return;
+
+      if (file.size > MAX_BYTES) {
+        notify("फ़ाइल 500 KB से बड़ी है। कृपया छोटी इमेज चुनें।");
+        this.value = "";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = document.createElement("img");
+        img.src = e.target.result;
+        img.alt = "Preview";
+        img.style.maxWidth = "120px";
+        img.style.maxHeight = "120px";
+        img.style.objectFit = "cover";
+        img.style.borderRadius = "8px";
+        preview.appendChild(img);
+        preview.classList.remove("is-empty");
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  bindImagePreview("addPhoto", "addPhotoPreview");
+  bindImagePreview("addSignature", "addSignaturePreview");
+  bindImagePreview("editPhoto", "editPhotoPreview");
+  bindImagePreview("editSignature", "editSignaturePreview");
+ 
+  async function submitAddEmployeeForm() {
+
+    const form = document.getElementById("addemployeeForm");
+    if (!form) return;
+
+    if (!form.reportValidity()) return;
+
+    const photo = document.getElementById("addPhoto")?.files?.[0];
+    const signature = document.getElementById("addSignature")?.files?.[0];
+    if ((photo && photo.size > MAX_BYTES) || (signature && signature.size > MAX_BYTES)) {
+      notify("Photo या Signature 500 KB से अधिक नहीं होना चाहिए।");
+      return;
+    }
+    const submitBtn = document.querySelector('#dialog-add-emp [type="submit"], button[form="addemployeeForm"]');
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+      const fd = new FormData(form);
+      const res = await fetch(ADD_EMPLOYEE_URL, {
+        method: "POST",
+        body: fd,
+        headers: {
+          "X-CSRFToken": getCsrfToken(form),
+          "X-Requested-With": "XMLHttpRequest",
+        },
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        const message = data.message || "Employee added successfully!";
+        console.log(message);
+        notify(data.message || "Employee added!", function () {
+          form.reset();
+          ["addPhotoPreview", "addSignaturePreview"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) {
+              el.innerHTML = "";
+              el.classList.add("is-empty");
+            }
+          });
+          if (window.jQuery && jQuery("#dialog-add-emp").hasClass("ui-dialog-content")) {
+            jQuery("#dialog-add-emp").dialog("close");
+          }
+          if (typeof onEmployeeAdded === "function") {
+            onEmployeeAdded(data.data);
+          } else {
+            location.reload();
+          }
+        });
+      } else {
+        notify("Error: " + (data.message || "Could not save employee."));
+      }
+    } catch (err) {
+      notify("Network error while saving employee.");
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  }
+
+  const formEl = document.getElementById("addemployeeForm");
+  if (formEl) {
+    formEl.addEventListener("submit", function (e) {
+      e.preventDefault();
+      submitAddEmployeeForm();
+    });
+  }
+
+  // यदि आप jQuery UI Dialog के "Save" बटन से सबमिट करते हैं तो इसे कॉल करें
+  window.submitAddEmployeeForm = submitAddEmployeeForm;
+})();
+
+    // Edit Employee Open
+    $(document).on("click", ".btn-edit-emp", function () {
+        const id = $(this).data("id");
+        const url = GET_URL_TPL.replace("00000000-0000-0000-0000-000000000000", id);
+        fetch(url)
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d.success) { showStatus("error", "Failed", d.message || "Could not load employee."); return; }
+                const s = d.employee || {};
+                $("#editemployeeId").val(s.id || id);
+                $("#editFirstName").val(s.first_name || "");
+                $("#editMiddleName").val(s.middle_name || "");
+                $("#editLastName").val(s.last_name || "");
+                $("#editEmail").val(s.email || "");
+                $("#editPhone").val(s.phone || "");
+                $("#editGender").val(s.gender || "");
+                $("#editEmployeeType").val(s.employee_type || "");
+                $("#editDesignation").val(s.designation || s.role || "");
+                $("#editDepartment").val(s.department || s.subject || "");
+                $("#editDOB").val(s.date_of_birth || "");
+                $("#editJOB").val(s.date_of_joining || "");
+                $("#editBG").val(s.blood_group || "");
+                $("#editQualification").val(s.qualification || "");
+                $("#editExperience").val(s.experience || "");
+                $("#editSalary").val(s.salary || "");
+                $("#editAddress").val(s.address || "");
+                $("#editDistrict").val(s.district || "");
+                $("#editState").val(s.state || "");
+                $("#editPincode").val(s.pincode || "");
+                $("#editBankName").val(s.bank_name || "");
+                $("#editAccountNumber").val(s.account_number || "");
+                $("#editIfscCode").val(s.ifsc_code || "");
+                $("#editBankBranch").val(s.bank_branch || "");
+                $("#editIsActive").prop("checked", s.is_active !== false);
+                $("#dialog-edit-emp").dialog("open");
+            })
+            .catch(function () { showStatus("error", "Failed", "Failed to fetch employee details."); });
+    });
+
+    // Edit Employee Submit
+    $("#editemployeeForm").on("submit", function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        const fd = new FormData(this);
+        fetch(EDIT_URL, { method: "POST", body: fd, headers: { "X-CSRFToken": csrfToken } })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d.success) {
+                    $("#dialog-edit-emp").dialog("close");
+                    showStatus("success", "Success", d.message || "Employee updated successfully!", function () {
+                        location.reload();
+                    });
+                } else {
+                    showStatus("error", "Failed", d.message || "Could not update employee.");
+                }
+            })
+            .catch(function () { showStatus("error", "Failed", "Network error occurred."); });
+    });
+
+    // Delete Employee with Confirm Dialog
+    $(document).on("click", ".btn-del-emp", function () {
+        const id = $(this).data("id");
+        showConfirm("Are you sure you want to delete this employee member?", function () {
+            const fd = new FormData();
+            fd.append("employee_id", id);
+            fd.append("csrfmiddlewaretoken", csrfToken);
+            const url = DEL_URL_TPL.replace("00000000-0000-0000-0000-000000000000", id);
+            fetch(url, { method: "POST", body: fd })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (d.success) {
+                        showStatus("success", "Deleted", "Employee deleted successfully!", function () {
+                            location.reload();
+                        });
+                    } else {
+                        showStatus("error", "Failed", d.message || "Could not delete employee.");
+                    }
+                })
+                .catch(function () { showStatus("error", "Failed", "Network error occurred."); });
+        });
+    });
+
+    // Verify Employee - enable all permissions
+    $(document).on("click", ".btn-verify-emp", function () {
+        const id = $(this).data("id");
+        showConfirm("क्या आप इस कर्मचारी को वेरिफाई करना चाहते हैं? सभी permissions enable कर दी जाएंगी।", function () {
+            const fd = new FormData();
+            fd.append("csrfmiddlewaretoken", csrfToken);
+            const url = VERIFY_URL_TPL.replace("00000000-0000-0000-0000-000000000000", id);
+            fetch(url, { method: "POST", body: fd })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (d.success) {
+                        showStatus("success", "Verified", d.message || "Employee verified successfully!", function () {
+                            location.reload();
+                        });
+                    } else {
+                        showStatus("error", "Failed", d.message || "Could not verify employee.");
+                    }
+                })
+                .catch(function () { showStatus("error", "Failed", "Network error occurred."); });
+        });
+    });
+});
+</script>
+{% endblock %}

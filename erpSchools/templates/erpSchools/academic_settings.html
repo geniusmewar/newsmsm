@@ -1,0 +1,215 @@
+{% extends 'erpSchools/base.html' %}
+{% load static %}
+{% block title %}Academic Settings - {{ school.name }}{% endblock %}
+{% block extra_css %}
+<style>
+:root{--academic-primary:#598cff;--academic-secondary:#00bcd4;--academic-accent:#ff9f43;--card-bg:rgba(20,28,52,0.6);--glass-bg:rgba(255,255,255,0.05);--glass-border:rgba(255,255,255,0.1);--text-muted:#9ab3d3}
+.academic-wrap{max-width:min(1400px,96vw);margin:0 auto;perspective:2000px}
+.academic-hero3d{position:relative;padding:clamp(40px,5vw,70px) clamp(30px,4vw,60px);border-radius:40px;background:linear-gradient(135deg,rgba(10,17,40,0.98) 0%,rgba(15,30,80,0.92) 100%),radial-gradient(circle at 25% 25%,rgba(89,140,255,0.15),transparent 45%),radial-gradient(circle at 75% 75%,rgba(0,188,212,0.1),transparent 45%);border:1px solid rgba(255,255,255,0.08);box-shadow:0 40px 100px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.08);overflow:hidden;margin-bottom:40px;transform-style:preserve-3d;transform:rotateX(3deg)}
+.academic-hero3d::before{content:'';position:absolute;inset:-50%;background:radial-gradient(circle at 30% 30%,rgba(89,140,255,0.2),transparent 50%),radial-gradient(circle at 70% 70%,rgba(0,188,212,0.15),transparent 50%);animation:heroFloat 10s ease-in-out infinite alternate;pointer-events:none;z-index:0}
+@keyframes heroFloat{0%{transform:translate(0,0) scale(1)}100%{transform:translate(30px,-30px) scale(1.05)}}
+.academic-hero-content{position:relative;z-index:1}
+.academic-hero-badge{display:inline-flex;align-items:center;gap:10px;padding:12px 24px;border-radius:50px;background:rgba(89,140,255,0.12);color:#6d8cff;font-size:12px;font-weight:700;border:1px solid rgba(89,140,255,0.25);letter-spacing:1px;text-transform:uppercase;margin-bottom:20px}
+.academic-hero3d h1{margin:0 0 14px;font-family:'Rajdhani',sans-serif;font-size:clamp(2.5rem,4vw,4rem);font-weight:800;color:#fff;letter-spacing:-0.04em;text-transform:uppercase;background:linear-gradient(135deg,#ffffff 0%,#00bcd4 40%,#6d8cff 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1}
+.academic-hero3d p{color:#9ab3d3;font-size:clamp(15px,1.5vw,18px);line-height:1.7;max-width:800px;margin:0}
+
+/* ── 3D Stat Cards ── */
+.academic-stats-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:24px;margin-bottom:40px;perspective:1000px}
+.stat-card3d{background:var(--card-bg);border:1px solid var(--glass-border);border-radius:28px;padding:28px 24px 26px;position:relative;overflow:hidden;transform-style:preserve-3d;transition:transform 0.4s cubic-bezier(0.25,0.46,0.45,0.94);box-shadow:0 20px 50px rgba(0,0,0,0.3)}
+.stat-card3d::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--academic-primary),var(--academic-secondary),#26de81);opacity:0;transition:opacity 0.3s ease}
+.stat-card3d:hover{transform:translateY(-16px) translateZ(30px) rotateX(5deg);border-color:rgba(89,140,255,0.35);box-shadow:0 30px 80px rgba(89,140,255,0.2)}
+.stat-card3d:hover::before{opacity:1}
+.stat-icon-wrap{width:60px;height:60px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:20px;transform:translateZ(20px);box-shadow:0 12px 30px rgba(0,0,0,0.4)}
+.stat-classes .stat-icon-wrap{background:linear-gradient(135deg,var(--academic-primary),var(--academic-secondary));color:#fff}
+.stat-sessions .stat-icon-wrap{background:linear-gradient(135deg,#26de81,#1b5e20);color:#fff}
+.stat-terms .stat-icon-wrap{background:linear-gradient(135deg,var(--academic-accent),#e65100);color:#fff}
+.stat-exams .stat-icon-wrap{background:linear-gradient(135deg,#ff6b6b,#ee5253);color:#fff}
+.stat-shifts .stat-icon-wrap{background:linear-gradient(135deg,var(--academic-secondary),#0097a7);color:#fff}
+.stat-mediums .stat-icon-wrap{background:linear-gradient(135deg,#ffb74d,#ffa726);color:#fff}
+.stat-categories .stat-icon-wrap{background:linear-gradient(135deg,#ab47bc,#8e24aa);color:#fff}
+.stat-religions .stat-icon-wrap{background:linear-gradient(135deg,#ff8a80,#ff5252);color:#fff}
+.stat-sections .stat-icon-wrap{background:linear-gradient(135deg,#26a69a,#00796b);color:#fff}
+.stat-card3d .stat-number{font-family:'Rajdhani',sans-serif;font-size:42px;font-weight:800;color:#fff;margin:0 0 6px;transform:translateZ(10px)}
+.stat-card3d .stat-name{color:#9ab3d3;font-size:15px;font-weight:600;margin:0 0 12px;transform:translateZ(10px)}
+.stat-badge-wrap{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:50px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;transform:translateZ(10px)}
+.badge-active3d{background:rgba(38,222,129,0.15);color:#26de81;border:1px solid rgba(38,222,129,0.25)}
+.badge-none3d{background:rgba(255,107,107,0.15);color:#ff6b6b;border:1px solid rgba(255,107,107,0.25)}
+
+/* ── 3D Grid Cards ── */
+.academic-grid-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px;margin-bottom:40px;perspective:1200px}
+.academic-card3d{background:var(--card-bg);border:1px solid var(--glass-border);border-radius:28px;padding:26px;position:relative;overflow:hidden;transform-style:preserve-3d;transition:all 0.45s cubic-bezier(0.25,0.46,0.45,0.94);cursor:pointer;box-shadow:0 18px 45px rgba(0,0,0,0.35)}
+.academic-card3d::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(89,140,255,0.06),transparent);transition:left 0.6s;pointer-events:none}
+.academic-card3d:hover{transform:translateY(-14px) translateZ(40px) rotateX(6deg) rotateY(2deg);border-color:rgba(89,140,255,0.3);box-shadow:0 35px 90px rgba(89,140,255,0.25)}
+.academic-card3d:hover::before{left:100%}
+.card-content-wrap{display:flex;align-items:center;gap:18px;position:relative;z-index:2}
+.card-icon-wrap{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;box-shadow:0 10px 25px rgba(0,0,0,0.3);transform:translateZ(20px)}
+.card-classes .card-icon-wrap{background:linear-gradient(135deg,var(--academic-primary),var(--academic-secondary))}
+.card-sessions .card-icon-wrap{background:linear-gradient(135deg,#26de81,#1b5e20)}
+.card-terms .card-icon-wrap{background:linear-gradient(135deg,var(--academic-accent),#e65100)}
+.card-exams .card-icon-wrap{background:linear-gradient(135deg,#ff6b6b,#ee5253)}
+.card-shifts .card-icon-wrap{background:linear-gradient(135deg,var(--academic-secondary),#0097a7)}
+.card-mediums .card-icon-wrap{background:linear-gradient(135deg,#ffb74d,#ffa726)}
+.card-categories .card-icon-wrap{background:linear-gradient(135deg,#ab47bc,#8e24aa)}
+.card-religions .card-icon-wrap{background:linear-gradient(135deg,#ff8a80,#ff5252)}
+.card-sections .card-icon-wrap{background:linear-gradient(135deg,#26a69a,#00796b)}
+.card-info-wrap{flex:1;transform:translateZ(10px)}
+.card-info-wrap h3{color:#fff;font-family:'Rajdhani',sans-serif;font-size:19px;margin:0 0 5px;font-weight:700}
+.card-info-wrap p{color:#9ab3d3;font-size:13px;margin:0}
+.card-badge-wrap{font-size:11px;font-weight:800;padding:7px 14px;border-radius:50px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:#c5cae9;transform:translateZ(10px)}
+
+/* ── 3D Actions ── */
+.academic-actions-wrap{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-top:40px}
+.btn-academic3d{display:inline-flex;align-items:center;gap:12px;padding:18px 32px;border-radius:20px;border:none;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;transition:all 0.35s cubic-bezier(0.25,0.46,0.45,0.94);text-decoration:none;transform-style:preserve-3d;box-shadow:0 12px 30px rgba(0,0,0,0.4)}
+.btn-academic-primary3d{background:linear-gradient(135deg,var(--academic-accent),#e65100);color:#fff}
+.btn-academic-primary3d:hover{transform:translateY(-5px) translateZ(20px) scale(1.03);box-shadow:0 20px 50px rgba(230,81,0,0.35)}
+.btn-academic-secondary3d{background:var(--glass-bg);border:1px solid var(--glass-border);color:#c5cae9}
+.btn-academic-secondary3d:hover{background:rgba(255,255,255,0.1);color:#fff;transform:translateY(-5px) translateZ(20px)}
+
+/* ── Animations ── */
+@keyframes fadeIn3D{from{opacity:0;transform:translateY(40px) rotateX(-15deg)}to{opacity:1;transform:translateY(0) rotateX(0deg)}}
+.stat-card3d:nth-child(1){animation:fadeIn3D 0.6s ease 0.05s both}
+.stat-card3d:nth-child(2){animation:fadeIn3D 0.6s ease 0.1s both}
+.stat-card3d:nth-child(3){animation:fadeIn3D 0.6s ease 0.15s both}
+.stat-card3d:nth-child(4){animation:fadeIn3D 0.6s ease 0.2s both}
+.stat-card3d:nth-child(5){animation:fadeIn3D 0.6s ease 0.25s both}
+.stat-card3d:nth-child(6){animation:fadeIn3D 0.6s ease 0.3s both}
+.stat-card3d:nth-child(7){animation:fadeIn3D 0.6s ease 0.35s both}
+.stat-card3d:nth-child(8){animation:fadeIn3D 0.6s ease 0.4s both}
+.stat-card3d:nth-child(9){animation:fadeIn3D 0.6s ease 0.45s both}
+.academic-card3d:nth-child(1){animation:fadeIn3D 0.6s ease 0.5s both}
+.academic-card3d:nth-child(2){animation:fadeIn3D 0.6s ease 0.55s both}
+.academic-card3d:nth-child(3){animation:fadeIn3D 0.6s ease 0.6s both}
+.academic-card3d:nth-child(4){animation:fadeIn3D 0.6s ease 0.65s both}
+.academic-card3d:nth-child(5){animation:fadeIn3D 0.6s ease 0.7s both}
+.academic-card3d:nth-child(6){animation:fadeIn3D 0.6s ease 0.75s both}
+.academic-card3d:nth-child(7){animation:fadeIn3D 0.6s ease 0.8s both}
+.academic-card3d:nth-child(8){animation:fadeIn3D 0.6s ease 0.85s both}
+.academic-card3d:nth-child(9){animation:fadeIn3D 0.6s ease 0.9s both}
+
+@media (max-width:768px){.academic-wrap{padding:0 16px}.academic-hero3d{padding:28px 22px;border-radius:24px}.academic-stats-wrap{grid-template-columns:1fr;gap:18px}.academic-grid-wrap{grid-template-columns:1fr;gap:18px}.academic-actions-wrap{flex-direction:column;align-items:stretch}.btn-academic3d{justify-content:center;padding:16px 24px}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="academic-wrap">
+<div class="academic-hero3d">
+<div class="academic-hero-content">
+<div class="academic-hero-badge"><i class="fas fa-graduation-cap"></i> Academic Settings</div>
+<h1>{{ school.name }}</h1>
+{% comment %} <p>Configure and manage all academic settings including classes, sessions, terms, exams, shifts, mediums, categories, religions, and sections for your institution.</p> {% endcomment %}
+</div>
+</div>
+<a href="{% url 'erpSchools:classes_settings' %}" class="stat-card-link">
+<div class="academic-stats-wrap">
+<div class="stat-card3d stat-classes">
+<div class="stat-icon-wrap"><i class="fas fa-door-open"></i></div>
+<div class="stat-number">{{ classes.count }}</div>
+<div class="stat-name">Classes</div>
+{% comment %} <span class="stat-badge-wrap badge-active3d">{{ classes.count }} Active</span> {% endcomment %}
+</div>
+</a>
+<a href="{% url 'erpSchools:sections' %}" class="stat-card-link">
+<div class="stat-card3d stat-sections">
+<div class="stat-icon-wrap"><i class="fas fa-users"></i></div>
+<div class="stat-number">{{ sections.count }}</div>
+<div class="stat-name">Sections</div>
+{% comment %} <span class="stat-badge-wrap badge-active3d">{{ sections.count }}</span> {% endcomment %}
+</div>
+</a>
+<a href="{% url 'erpSchools:sessions' %}" class="stat-card-link">
+<div class="stat-card3d stat-sessions">
+<div class="stat-icon-wrap"><i class="fas fa-calendar-alt"></i></div>
+<div class="stat-number">{{ academic_years.count }}</div>
+<div class="stat-name">Sessions</div>
+{% comment %} <span class="stat-badge-wrap {% if current_academic_year %}badge-active3d{% else %}badge-none3d{% endif %}"> {% endcomment %}
+{% comment %} {% if current_academic_year %}{{ current_academic_year.name }}{% else %}None{% endif %}</span> {% endcomment %}
+</div>
+</a>
+<a href="{% url 'erpSchools:terms' %}" class="stat-card-link">
+<div class="stat-card3d stat-terms">
+<div class="stat-icon-wrap"><i class="fas fa-book"></i></div>
+<div class="stat-number">{{ terms.count }}</div>
+<div class="stat-name">Terms</div>
+{% comment %} <span class="stat-badge-wrap badge-active3d">{{ terms.count }}</span> {% endcomment %}
+</div>
+</a>
+<a href="{% url 'erpSchools:exams_settings' %}" class="stat-card-link">
+<div class="stat-card3d stat-exams">
+<div class="stat-icon-wrap"><i class="fas fa-file-alt"></i></div>
+<div class="stat-number">{{ exams.count }}</div>
+<div class="stat-name">Exams</div>
+{% comment %} <span class="stat-badge-wrap badge-active3d">{{ exams.count }}</span> {% endcomment %}
+</div>
+</a>
+<a href="{% url 'erpSchools:shifts' %}" class="stat-card-link">
+<div class="stat-card3d stat-shifts">
+<div class="stat-icon-wrap"><i class="fas fa-clock"></i></div>
+<div class="stat-number">{{ shifts.count }}</div>
+<div class="stat-name">Shifts</div>
+{% comment %} <span class="stat-badge-wrap badge-active3d">{{ shifts.count }}</span> {% endcomment %}
+</div>
+</a>
+<a href="{% url 'erpSchools:mediums' %}" class="stat-card-link">
+<div class="stat-card3d stat-mediums">
+<div class="stat-icon-wrap"><i class="fas fa-language"></i></div>
+<div class="stat-number">{{ mediums.count }}</div>
+<div class="stat-name">Mediums</div>
+{% comment %} <span class="stat-badge-wrap badge-active3d">{{ mediums.count }}</span> {% endcomment %}
+</div>
+</a>
+<a href="{% url 'erpSchools:categories' %}" class="stat-card-link">
+<div class="stat-card3d stat-categories">
+<div class="stat-icon-wrap"><i class="fas fa-tags"></i></div>
+<div class="stat-number">{{ categories.count }}</div>
+<div class="stat-name">Categories</div>
+{% comment %} <span class="stat-badge-wrap badge-active3d">{{ categories.count }}</span> {% endcomment %}
+</div>
+</a>
+<a href="{% url 'erpSchools:subjects' %}" class="stat-card-link">
+<div class="stat-card3d stat-subjects">
+<div class="stat-icon-wrap"><i class="fas fa-book"></i></div>
+<div class="stat-number">{{ subjects.count }}</div>
+<div class="stat-name">Subjects</div>
+{% comment %} <span class="stat-badge-wrap badge-active3d">{{ subjects.count }}</span> {% endcomment %}
+</div>
+</a>
+<a href="{% url 'erpSchools:religions' %}" class="stat-card-link">  
+<div class="stat-card3d stat-religions">
+<div class="stat-icon-wrap"><i class="fas fa-church"></i></div>
+<div class="stat-number">{{ religions.count }}</div>
+<div class="stat-name">Religions</div>
+{% comment %} <span class="stat-badge-wrap badge-active3d">{{ religions.count }}</span> {% endcomment %}
+</div>
+</a>
+<a href="{% url 'erpSchools:periods' %}" class="stat-card-link">  
+<div class="stat-card3d stat-streams">
+<div class="stat-icon-wrap"><i class="fas fa-stream"></i></div>
+<div class="stat-number">{{ streams.count }}</div>
+<div class="stat-name">Preiods</div>
+{% comment %} <span class="stat-badge-wrap badge-active3d">{{ streams.count }}</span> {% endcomment %}
+</div>
+</a>
+<a href="{% url 'erpSchools:streams' %}" class="stat-card-link">  
+<div class="stat-card3d stat-streams">
+<div class="stat-icon-wrap"><i class="fas fa-stream"></i></div>
+<div class="stat-number">{{ streams.count }}</div>
+<div class="stat-name">Streams</div>
+{% comment %} <span class="stat-badge-wrap badge-active3d">{{ streams.count }}</span> {% endcomment %}
+</div>
+</a>
+<a href="{% url 'erpSchools:grades' %}" class="stat-card-link">  
+<div class="stat-card3d stat-grades">
+<div class="stat-icon-wrap"><i class="fas fa-church"></i></div>
+<div class="stat-number">{{ grades.count }}</div>
+<div class="stat-name">Grades</div>
+{% comment %} <span class="stat-badge-wrap badge-active3d">{{ grades.count }}</span> {% endcomment %}
+</div>
+<a>
+
+</div>
+</div>
+
+<div class="academic-actions-wrap">
+<a href="{% url 'erpSchools:academic_settings' %}" class="btn-academic3d btn-academic-secondary3d"><i class="fas fa-arrow-left"></i> Back to Settings</a>
+</div>
+</div>
+{% endblock %}

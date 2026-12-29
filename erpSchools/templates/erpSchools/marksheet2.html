@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-M">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Progress Report - 62.pdf</title>
+
+    <!-- jQuery Mobile & jQuery UI CSS -->
+    <link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.css">
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/smoothness/jquery-ui.css">
+
+    <!-- jQuery & jQuery Mobile JS -->
+    <script src="https://code.jquery.com/jquery-1.11.3.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+    <script src="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.js"></script>
+
+    <style>
+        /* 3D Aesthetic & Multi-Color Theme */
+        body {
+            background-color: #f4f7f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .marksheet-container {
+            max-width: 900px;
+            margin: 20px auto;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.15), inset 0px 2px 5px rgba(255,255,255,0.8);
+            padding: 20px;
+            border-top: 6px solid #2c3e50;
+        }
+
+        /* Header Styling */
+        .school-header {
+            text-align: center;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+        .school-header h1 { margin: 0; font-size: 26px; font-weight: bold; }
+        .school-header h3 { margin: 5px 0 0; font-size: 18px; color: #f1c40f; }
+
+        /* Student Info Card (3D Embossed) */
+        .student-info {
+            background: #fdfdfd;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 2px 2px 10px rgba(0,0,0,0.05), -2px -2px 10px rgba(255,255,255,1);
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+        }
+        .info-item {
+            font-size: 14px;
+        }
+        .info-item strong {
+            color: #d35400;
+        }
+
+        /* 3D Multi-Color Table Styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            background: white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        th, td {
+            border: 1px solid #dcdde1;
+            padding: 10px;
+            text-align: center;
+            font-size: 14px;
+        }
+        th {
+            color: white;
+            text-shadow: 1px 1px 1px rgba(0,0,0,0.3);
+        }
+        
+        /* Multi-color Table Headers */
+        thead tr:first-child th { background: linear-gradient(to right, #e74c3c, #c0392b); } /* Subject/Grade/Total */
+        thead tr:first-child th:nth-child(2) { background: linear-gradient(to right, #3498db, #2980b9); } /* Test */
+        thead tr:first-child th:nth-child(3) { background: linear-gradient(to right, #2ecc71, #27ae60); } /* Half Yearly */
+        thead tr:first-child th:nth-child(4) { background: linear-gradient(to right, #9b59b6, #8e44ad); } /* Yearly */
+        
+        thead tr:nth-child(2) th { background: #34495e; color: #fff; }
+
+        tbody tr:nth-child(odd) { background-color: #f9f9f9; }
+        tbody tr:hover { background-color: #f1f2f6; transition: 0.3s; }
+
+        /* Summary Sections */
+        .summary-box, .co-scholastic-box {
+            border-left: 5px solid #16a085;
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            box-shadow: inset 0px 0px 5px rgba(0,0,0,0.05);
+        }
+
+        /* Signatures Section */
+        .signatures {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+            text-align: center;
+            padding: 20px;
+            background: #fff;
+            border-top: 2px dashed #bdc3c7;
+        }
+        .sign-block {
+            width: 30%;
+        }
+        .sign-block p {
+            margin: 5px 0;
+            font-size: 14px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        /* Interactive Highlight Class via jQuery UI */
+        .highlight-row { background-color: #ffeaa7 !important; }
+    </style>
+</head>
+<body>
+
+<div data-role="page">
+    <div data-role="main" class="ui-content">
+        <div class="marksheet-container">
+            
+            <!-- Header Section -->
+            <div class="school-header">
+                <h1>Adarsh Public U. P. School Bassi</h1>
+                <h3>Progress Report - Session: 2025-26</h3>
+            </div>
+
+            <!-- Student Info Section -->
+            <div class="student-info">
+                <div class="info-grid">
+                    <div class="info-item"><strong>Student Name:</strong> AMAN FATIMA</div>
+                    <div class="info-item"><strong>Father's Name:</strong> MOHAMMAD AKRAM</div>
+                    <div class="info-item"><strong>Mother's Name:</strong> BUSHRA BANU</div>
+                    <div class="info-item"><strong>Roll No:</strong> 62</div>
+                    <div class="info-item"><strong>Class & Section:</strong> IV-A</div>
+                    <div class="info-item"><strong>Admission No:</strong> 1558</div>
+                    <div class="info-item"><strong>Date of Birth:</strong> 17 Dec 2016</div>
+                </div>
+            </div>
+
+            <!-- Academic Performance Table -->
+            <h3 style="color:#2c3e50; text-align:center;">Academic Performance (Rank Wise Position)</h3>
+            <div class="table-responsive">
+                <table id="marksTable">
+                    <thead>
+                        <tr>
+                            <th rowspan="2">Subject</th>
+                            <th colspan="3">Test</th>
+                            <th colspan="2">Half Yearly</th>
+                            <th colspan="2">Yearly</th>
+                            <th rowspan="2">Total</th>
+                            <th rowspan="2">Grade</th>
+                        </tr>
+                        <tr>
+                            <th>First</th>
+                            <th>Second</th>
+                            <th>Third</th>
+                            <th>Oral</th>
+                            <th>Written</th>
+                            <th>Oral</th>
+                            <th>Written</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Hindi</strong></td>
+                            <td>10</td><td>8</td><td>8</td>
+                            <td>10</td><td>40</td>
+                            <td>8</td><td>47</td>
+                            <td><strong>163</strong></td>
+                            <td style="color:#27ae60; font-weight:bold;">B</td>
+                        </tr>
+                        <tr>
+                            <td><strong>English</strong></td>
+                            <td>10</td><td>8</td><td>9</td>
+                            <td>10</td><td>45</td>
+                            <td>10</td><td>38</td>
+                            <td><strong>178</strong></td>
+                            <td style="color:#27ae60; font-weight:bold;">A</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Mathematics</strong></td>
+                            <td>10</td><td>7</td><td>10</td>
+                            <td>10</td><td>37</td>
+                            <td>7</td><td>53</td>
+                            <td><strong>166</strong></td>
+                            <td style="color:#27ae60; font-weight:bold;">B</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Environmental Study</strong></td>
+                            <td>10</td><td>8</td><td>9</td>
+                            <td>10</td><td>41</td>
+                            <td>10</td><td>38</td>
+                            <td><strong>174</strong></td>
+                            <td style="color:#27ae60; font-weight:bold;">A</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Overall Summary & Extras -->
+            <div class="info-grid">
+                <div class="summary-box">
+                    <h4>Overall Summary</h4>
+                    <p><strong>Total Marks Obtained:</strong> 681</p>
+                    <p><strong>Total Max Marks:</strong> 800</p>
+                    <p><strong>Percentage:</strong> 85.12%</p>
+                    <p><strong>Class Wise Rank:</strong> 7/23</p>
+                    <p><strong>Result Status:</strong> <span style="color:green; font-weight:bold;">PASS</span></p>
+                </div>
+                
+                <div class="co-scholastic-box" style="border-left-color: #8e44ad;">
+                    <h4>Co-Scholastic / Optional Subjects</h4>
+                    <p><strong>Work Experience:</strong> 93/100 (Grade: A)</p>
+                    <p><strong>Health & Physical Edu:</strong> 95/100 (Grade: A)</p>
+                    <p><strong>Art Education:</strong> 95/100 (Grade: A)</p>
+                    <hr>
+                    <h4>☑ Attendance Record</h4>
+                    <p>Annual Present: <strong>322.0</strong> / 346.0</p>
+                </div>
+            </div>
+
+            <!-- Signatures Section -->
+            <div class="signatures">
+                <div class="sign-block">
+                    <p>वन्दना बाबर</p>
+                    <p>Class Teacher</p>
+                    <p style="font-weight:normal; font-size:12px;">Date: 25/03/2026</p>
+                </div>
+                <div class="sign-block">
+                    <p>मनासोनी</p>
+                    <p>परीक्षा प्रभारी (Head of Exam)</p>
+                    <p style="font-weight:normal; font-size:12px;">आदर्श पब्लिक उ.प्रा.वि. बस्सी</p>
+                </div>
+                <div class="sign-block">
+                    <p>ताड</p>
+                    <p>प्रधानाध्यापक (Headmaster)</p>
+                    <p style="font-weight:normal; font-size:12px;">आदर्श पब्लिक उ.प्रा.वि. बस्सी, चित्तौड़गढ़</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    // jQuery UI effect implementation for interactiveness
+    $(document).ready(function() {
+        // Add subtle animation to the marksheet on load
+        $(".marksheet-container").hide().fadeIn(1200);
+
+        // Highlight table rows using jQuery UI switchClass
+        $("#marksTable tbody tr").on("mouseenter", function() {
+            $(this).addClass("highlight-row", 200, "easeOutBounce");
+        }).on("mouseleave", function() {
+            $(this).removeClass("highlight-row", 200, "easeInBack");
+        });
+    });
+</script>
+
+</body>
+</html>

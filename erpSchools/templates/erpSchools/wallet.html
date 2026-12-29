@@ -1,0 +1,790 @@
+{% extends 'erpSchools/base.html' %}
+{% load static %}
+
+{% block title %}Wallet - {{ school.name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile.structure-1.4.5.min.css">
+<style>
+    .wal-wrap { max-width: 1400px; margin: 0 auto; color: #f1f5f9; padding: 14px 10px 56px; font-family: 'Inter', 'Rajdhani', sans-serif; }
+
+    /* Hero Banner */
+    .wal-hero {
+        background: #0f172a;
+        border: 1px solid #1e3a8a;
+        border-radius: 22px;
+        padding: 24px 26px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+    .wal-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: #172554;
+        border: 1px solid #3b82f6;
+        color: #7dd3fc;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+    .wal-hero h1 { margin: 0; font-family: 'Rajdhani', sans-serif; font-size: clamp(1.6rem, 2.5vw, 2.3rem); color: #fff; }
+    .wal-hero p { margin: 4px 0 0; color: #9fb4d4; font-size: 13px; }
+
+    /* KPI Grid */
+    .wal-kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+    .wal-kpi {
+        background: #141c34;
+        border: 1px solid #263554;
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .wal-kpi.balance { border-left: 5px solid #59d0ff; }
+    .wal-kpi.income { border-left: 5px solid #26de81; }
+    .wal-kpi.expense { border-left: 5px solid #ff6b6b; }
+    .wal-kpi.plan { border-left: 5px solid #a855f7; }
+    .wal-kpi-lbl { font-size: 11px; color: #9fb4d4; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; }
+    .wal-kpi-val { font-family: 'Rajdhani', sans-serif; font-size: 32px; font-weight: 700; color: #fff; margin: 0; line-height: 1.1; }
+    .wal-kpi.balance .wal-kpi-val { color: #59d0ff; }
+    .wal-kpi.income .wal-kpi-val { color: #26de81; }
+    .wal-kpi.expense .wal-kpi-val { color: #ff6b6b; }
+    .wal-kpi-sub { font-size: 12px; color: #94a3b8; margin: 0; }
+
+    /* Dynamic Tabbar */
+    .wal-tabbar {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 10px 12px;
+        background: #090f20;
+        border: 1px solid #1e3a8a;
+        border-radius: 16px;
+        margin-bottom: 18px;
+        scrollbar-width: thin;
+        -webkit-overflow-scrolling: touch;
+    }
+    .wal-tab-btn {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 10px 16px;
+        border-radius: 11px;
+        border: 1px solid #1e293b;
+        background: #131c31;
+        color: #9fb4d4;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+    }
+    .wal-tab-btn:hover { color: #fff; background: #1e293b; border-color: #00bcd4; }
+    .wal-tab-btn.active { color: #fff; background: linear-gradient(135deg, #3949ab, #00838f); border-color: #00bcd4; }
+
+    .wal-pane { display: none; }
+    .wal-pane.active { display: block; animation: walFade 0.2s ease; }
+    @keyframes walFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .wal-card {
+        background: #0f172a;
+        border: 1px solid #1e3a8a;
+        border-radius: 20px;
+        padding: 22px;
+        margin-bottom: 20px;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+    .wal-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #1e293b;
+    }
+    .wal-head h3 { margin: 0; font-family: 'Rajdhani', sans-serif; font-size: 21px; color: #fff; display: flex; align-items: center; gap: 8px; }
+
+    /* Buttons */
+    .wal-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border: none;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.2s, transform 0.2s;
+    }
+    .wal-btn:hover { opacity: 0.94; transform: translateY(-1px); }
+    .wal-btn-primary { background: linear-gradient(135deg, #3949ab, #00838f); color: #fff; }
+    .wal-btn-credit { background: linear-gradient(135deg, #1b5e20, #26de81); color: #fff; }
+    .wal-btn-debit { background: linear-gradient(135deg, #b91c1c, #ef4444); color: #fff; }
+    .wal-btn-outline { background: #131c31; color: #7dd3fc; border: 1px solid #3b82f6; }
+
+    /* Billing Toggle */
+    .billing-toggle {
+        display: inline-flex;
+        background: #0b1121;
+        border: 1px solid #1e3a8a;
+        border-radius: 999px;
+        padding: 4px;
+        gap: 4px;
+    }
+    .billing-toggle button {
+        border: none;
+        background: transparent;
+        color: #94a3b8;
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .billing-toggle button.active {
+        background: linear-gradient(135deg, #3949ab, #00838f);
+        color: #fff;
+    }
+
+    /* Subscription Plans Grid */
+    .plans-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 16px;
+        margin-top: 16px;
+    }
+    .plan-card {
+        background: #141c34;
+        border: 1px solid #263554;
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        position: relative;
+        transition: transform 0.2s, border-color 0.2s;
+    }
+    .plan-card:hover {
+        transform: translateY(-3px);
+        border-color: #00bcd4;
+    }
+    .plan-card.popular {
+        border: 2px solid #a855f7;
+        background: linear-gradient(180deg, #1b1736 0%, #141c34 100%);
+    }
+    .plan-card.is-current {
+        border: 2px solid #26de81;
+    }
+    .plan-tag {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #3b0764;
+        color: #e9d5ff;
+        border: 1px solid #a855f7;
+    }
+    .plan-tag.current {
+        background: #064e3b;
+        color: #34d399;
+        border-color: #10b981;
+    }
+    .plan-code {
+        font-family: monospace;
+        font-size: 12px;
+        font-weight: 700;
+        color: #59d0ff;
+        background: #0b1121;
+        border: 1px solid #1e3a8a;
+        padding: 3px 9px;
+        border-radius: 6px;
+        align-self: flex-start;
+    }
+    .plan-name { margin: 0; font-family: 'Rajdhani', sans-serif; font-size: 24px; color: #fff; }
+    .plan-limit {
+        font-size: 13px;
+        color: #cbd5e1;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .plan-price {
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 32px;
+        font-weight: 700;
+        color: #fff;
+        margin: 2px 0;
+    }
+    .plan-price span { font-size: 13px; color: #94a3b8; font-weight: 500; }
+    .plan-features {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 12px;
+        color: #9fb4d4;
+        flex: 1;
+    }
+    .plan-features li i { color: #26de81; margin-right: 6px; }
+
+    /* Table */
+    .wal-table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid #1e293b; background: #0b1121; }
+    .wal-table { width: 100%; border-collapse: collapse; }
+    .wal-table th {
+        padding: 13px 15px; text-align: left; font-size: 11px; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.8px;
+        background: #172554; color: #cbd5e1; white-space: nowrap;
+    }
+    .wal-table td { padding: 13px 15px; font-size: 14px; color: #e2e8f0; border-bottom: 1px solid #1e293b; }
+    .wal-table tr:hover td { background: #13203d; }
+
+    .badge-type { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .badge-type.income { background: #064e3b; color: #34d399; border: 1px solid #10b981; }
+    .badge-type.expense { background: #4c1d24; color: #ff8a80; border: 1px solid #ef4444; }
+
+    .btn-del {
+        background: #4c1d24; color: #ff8a80; border: 1px solid #ef4444;
+        padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 12px;
+    }
+    .btn-del:hover { background: #ef4444; color: #fff; }
+
+    .wal-mobile-list { display: none; list-style: none; padding: 0; margin: 0; gap: 12px; }
+    .wal-mcard { background: #131c31; border: 1px solid #263554; border-radius: 14px; padding: 14px; }
+
+    .wal-empty { text-align: center; padding: 42px 16px; color: #94a3b8; }
+    .wal-empty i { font-size: 40px; margin-bottom: 10px; display: block; opacity: 0.5; }
+
+    /* jQuery UI Dialog - Solid Non-Transparent Theme */
+    .ui-widget-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        background: #020617 !important;
+        opacity: 0.88 !important;
+        z-index: 2000 !important;
+    }
+    .ui-dialog.wal-dialog {
+        background: #0f172a !important;
+        color: #f1f5f9 !important;
+        border: 2px solid #00bcd4 !important;
+        border-radius: 18px !important;
+        padding: 0 !important;
+        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.92) !important;
+        max-width: 96vw !important;
+        z-index: 2001 !important;
+        overflow: hidden;
+    }
+    .ui-dialog.wal-dialog .ui-dialog-titlebar {
+        background: #172554 !important;
+        border: none !important;
+        border-bottom: 1px solid #00bcd4 !important;
+        color: #ffffff !important;
+        padding: 14px 18px !important;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 19px;
+        font-weight: 700;
+    }
+    .ui-dialog.wal-dialog .ui-dialog-titlebar-close {
+        background: #1e293b !important; border: 1px solid #475569 !important;
+        color: #fff !important; border-radius: 8px !important;
+        width: 30px !important; height: 30px !important; right: 14px !important;
+    }
+    .ui-dialog.wal-dialog .ui-dialog-content {
+        background: #0f172a !important;
+        color: #f1f5f9 !important;
+        padding: 20px !important;
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+    .ui-dialog.wal-dialog .ui-dialog-buttonpane {
+        background: #0b1121 !important;
+        border-top: 1px solid #1e293b !important;
+        margin: 0 !important;
+        padding: 12px 18px !important;
+    }
+    .ui-dialog.wal-dialog .ui-dialog-buttonset button {
+        background: #1e293b !important; color: #f1f5f9 !important;
+        border: 1px solid #475569 !important; border-radius: 9px !important;
+        padding: 8px 16px !important; font-weight: 600 !important; font-size: 13px !important;
+        cursor: pointer;
+    }
+    .ui-dialog.wal-dialog .ui-dialog-buttonset button:last-child {
+        background: linear-gradient(135deg, #3949ab, #00838f) !important;
+        border-color: #00bcd4 !important; color: #ffffff !important;
+    }
+
+    /* Form Fields */
+    .wal-field { margin-bottom: 14px; }
+    .wal-field label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 5px; font-weight: 600; }
+    .wal-input {
+        width: 100%; box-sizing: border-box; padding: 10px 12px;
+        background: #0b1121 !important;
+        border: 1px solid #334155 !important;
+        border-radius: 9px; color: #fff !important;
+        font-size: 14px; font-family: inherit;
+    }
+    .wal-input:focus { outline: none; border-color: #00bcd4 !important; box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.22); }
+    .wal-input option { background: #0f172a; color: #fff; }
+
+    .wal-msg-body { text-align: center; padding: 12px 6px 6px; }
+    .wal-msg-icon {
+        width: 58px; height: 58px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 28px; font-weight: bold; margin-bottom: 12px;
+    }
+    .wal-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+    .wal-msg-icon.error { background: #4c1d24; color: #ff8a80; border: 2px solid #ef4444; }
+    .wal-msg-icon.warning { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+    .wal-hidden { display: none; }
+
+    @media (max-width: 768px) {
+        .wal-hero, .wal-card { padding: 16px; }
+        .wal-desktop { display: none; }
+        .wal-mobile-list { display: grid; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wal-wrap" data-role="page" data-enhance="false">
+    {% csrf_token %}
+
+    <!-- Hero -->
+    <div class="wal-hero">
+        <div>
+            <div class="wal-badge"><i class="fas fa-wallet"></i> Financial Wallet</div>
+            <h1>Financial Dashboard</h1>
+            <p>active subscription plan.</p>
+        </div>
+    </div>
+
+ 
+
+    <!-- Dynamic Tabbar -->
+    <div class="wal-tabbar" data-role="navbar" role="tablist">
+        <button type="button" class="wal-tab-btn active" data-tab="all"><i class="fas fa-list-ul"></i> All Transactions</button>
+        <button type="button" class="wal-tab-btn" data-tab="plan"><i class="fas fa-crown"></i> Subscription Plans</button>
+    </div>
+
+    <!-- TAB 1: All Transactions -->
+    <div id="tab-all" class="wal-pane active">
+        <div class="wal-card">
+            <div class="wal-head">
+                <h3><i class="fas fa-receipt"></i> Transaction Ledger</h3>
+                <button type="button" class="wal-btn wal-btn-primary" id="btnRefreshWal"><i class="fas fa-sync-alt"></i> Refresh</button>
+            </div>
+            <div class="wal-table-wrap wal-desktop">
+                <table class="wal-table">
+                    <thead>
+                        <tr><th>Date</th><th>Description</th><th>Category</th><th>Type</th><th>Amount</th><th>Action</th></tr>
+                    </thead>
+                    <tbody id="tbody-all"></tbody>
+                </table>
+            </div>
+            <ul class="wal-mobile-list" id="m-list-all" data-role="listview" data-inset="true"></ul>
+        </div>
+    </div>
+
+ 
+
+    <!-- TAB 4: Subscription Plans (GM0001 - GM0008) -->
+    <div id="tab-plan" class="wal-pane">
+        <div class="wal-card">
+            <div class="wal-head">
+                <h3><i class="fas fa-crown" style="color:#a855f7;"></i> Subscription Plans (GM0001 – GM0008)</h3>
+                <div class="billing-toggle" id="billingToggle">
+                    <button type="button" class="active"  data-cycle="yearly">Yearly</button>
+                </div>
+            </div>
+
+            {% if active_plan %}
+            <div style="background:#141c34; border:1px solid #10b981; border-radius:14px; padding:16px 20px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div>
+                    <span class="badge-type income">Active Plan</span>
+                    <h4 style="margin:6px 0 4px; font-size:20px; color:#fff;">{{ active_plan.name }}</h4>
+                    <p style="margin:0; color:#cbd5e1; font-size:13px;">Type: <strong>{{ active_plan.plan_type_ref.name|default:active_plan.plan_type_code }}</strong></p>
+                </div>
+                <div style="text-align:right;">
+                    <p style="margin:0; color:#59d0ff; font-size:20px; font-weight:700;">₹{{ active_plan.amount }} / {{ active_plan.billing_cycle }}</p>
+                    {% if active_plan.discount > 0 %}
+                    <p style="margin:2px 0 0; color:#26de81; font-size:12px; font-weight:600;">Discount Applied: {{ active_plan.discount }}%</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="plans-grid" id="plans-grid"></div>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- Solid Status Dialog (Success / Failed / Warning) -->
+<div id="wal-msg-dialog" title="Status" class="wal-hidden">
+    <div class="wal-msg-body">
+        <div id="wal-msg-icon" class="wal-msg-icon success">✓</div>
+        <p id="wal-msg-text" style="margin:0; font-size:15px; line-height:1.5;"></p>
+    </div>
+</div>
+
+<!-- Solid Confirm Dialog -->
+<div id="wal-confirm-dialog" title="Confirm Action" class="wal-hidden">
+    <div class="wal-msg-body">
+        <div class="wal-msg-icon warning">?</div>
+        <p id="wal-confirm-text" style="margin:0; font-size:15px; line-height:1.5;"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-cookie/1.4.1/jquery.cookie.min.js"></script>
+<script>
+$(function () {
+    let allTxns = [];
+    let billingCycle = "yearly";
+    const activePlanCode = "{{ active_plan.plan_type_code|default:'' }}";
+
+    // School Management System Subscription Plans (50 students difference each)
+    const SUBSCRIPTION_PLANS = [
+        { code: "GM0001", name: "GM0001", maxStudents: 100, monthly: 0,  yearly: 0,  features: ["Up to 100 Students", "Manual Attendance","Employee Management System","Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic Reports","Basic ID Cards", "Teachers App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0002", name: "GM0002", maxStudents: 150, monthly: 0, yearly: 6000, features: ["Up to 150 Students","Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0003", name: "GM0003", maxStudents: 200, monthly: 0, yearly: 8000, features: ["Up to 200 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0004", name: "GM0004", maxStudents: 250, monthly: 0, yearly: 10000, popular: true, features: ["Up to 250 Students","Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0005", name: "GM0005", maxStudents: 300, monthly: 0, yearly: 12000, features: ["Up to 300 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0006", name: "GM0006", maxStudents: 350, monthly: 0, yearly: 14000, features: ["Up to 350 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0007", name: "GM0007", maxStudents: 400, monthly: 0, yearly: 16000, features: ["Up to 400 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0008", name: "GM0008", maxStudents: 450, monthly: 0, yearly: 18000, features: ["Up to 450 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0009", name: "GM0009", maxStudents: 500, monthly: 0, yearly: 20000, features: ["Up to 500 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0010", name: "GM0010", maxStudents: 550, monthly: 0, yearly: 22000, features: ["Up to 550 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0011", name: "GM0011", maxStudents: 600, monthly: 0, yearly: 24000, features: ["Up to 600 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0012", name: "GM0012", maxStudents: 650, monthly: 0, yearly: 26000, features: ["Up to 650 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0013", name: "GM0013", maxStudents: 700, monthly: 0, yearly: 28000, features: ["Up to 700 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0014", name: "GM0014", maxStudents: 750, monthly: 0, yearly: 30000, features: ["Up to 750 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0015", name: "GM0015", maxStudents: 800, monthly: 0, yearly: 32000, features: ["Up to 800 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0016", name: "GM0016", maxStudents: 850, monthly: 0, yearly: 34000, features: ["Up to 850 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0017", name: "GM0017", maxStudents: 900, monthly: 0, yearly: 36000, features: ["Up to 900 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0018", name: "GM0018", maxStudents: 950, monthly: 0, yearly: 38000, features: ["Up to 950 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0019", name: "GM0019", maxStudents: 1000, monthly: 0, yearly: 40000, features: ["Up to 1000 Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+        { code: "GM0020", name: "GM0020", maxStudents: "Unlimited", monthly: 0, yearly: 45000, features: ["Up to Unlimited Students", "Manual Attendance", "Face Attendance","QR Attendance","Employee Management System", "Fee Management System","Examination Management System","Transportions Management System","Library Management System", "Basic  & Custems Reports","Basic & Custems ID Cards", "Teachers App","Parents App", "PSP Portal Supported","Email Support","Support Time: Mon-Sat, 09:00AM-05:00PM"] },
+    ];
+
+    function getCsrf() {
+        return $("input[name=csrfmiddlewaretoken]").first().val() || "";
+    }
+
+    function escapeHtml(v) {
+        if (v === null || v === undefined) return "";
+        return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showStatus(type, title, msg, onClose) {
+        const icons = { success: "✓", error: "✕", warning: "!" };
+        $("#wal-msg-icon").attr("class", "wal-msg-icon " + type).text(icons[type] || "i");
+        $("#wal-msg-text").text(msg);
+        $("#wal-msg-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "wal-dialog", title: title,
+            buttons: {
+                "OK": function () {
+                    $(this).dialog("close");
+                    if (typeof onClose === "function") onClose();
+                }
+            }
+        });
+    }
+
+    function showConfirm(msg, onConfirm) {
+        $("#wal-confirm-text").text(msg);
+        $("#wal-confirm-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "wal-dialog",
+            buttons: {
+                "Cancel": function () { $(this).dialog("close"); },
+                "Confirm": function () {
+                    $(this).dialog("close");
+                    if (typeof onConfirm === "function") onConfirm();
+                }
+            }
+        });
+    }
+
+    // Render Subscription Plans
+    function renderPlans() {
+        const $grid = $("#plans-grid").empty();
+        SUBSCRIPTION_PLANS.forEach(p => {
+            const isCurrent = activePlanCode && activePlanCode.toUpperCase() === p.code;
+            const price = billingCycle === "yearly" ? p.yearly : p.monthly;
+            const unit = billingCycle === "yearly" ? "/year" : "/month";
+            const tagHtml = isCurrent
+                ? '<span class="plan-tag current">Current</span>'
+                : (p.popular ? '<span class="plan-tag">Popular</span>' : "");
+            const featuresHtml = p.features.map(f => `<li><i class="fas fa-check-circle"></i>${escapeHtml(f)}</li>`).join("");
+
+            $grid.append(`
+                <div class="plan-card ${p.popular ? 'popular' : ''} ${isCurrent ? 'is-current' : ''}">
+                    ${tagHtml}
+                    <span class="plan-code">${p.code}</span>
+                    <h4 class="plan-name">${escapeHtml(p.name)}</h4>
+                    <div class="plan-limit"><i class="fas fa-user-graduate" style="color:#59d0ff;"></i> Max. <strong>${p.maxStudents}</strong> Students</div>
+                    <div class="plan-price">₹${price.toLocaleString("en-IN")} <span>${unit}</span></div>
+                    <ul class="plan-features">${featuresHtml}</ul>
+                    <button type="button" class="wal-btn ${isCurrent ? 'wal-btn-outline' : 'wal-btn-primary'} btn-select-plan"
+                        data-code="${p.code}" data-name="${escapeHtml(p.name)}" data-students="${p.maxStudents}" data-price="${price}" ${isCurrent ? 'disabled' : ''}>
+                        ${isCurrent ? 'Active Plan' : 'Select ' + p.code}
+                    </button>
+                </div>
+            `);
+        });
+    }
+
+    $("#billingToggle button").on("click", function () {
+        billingCycle = $(this).data("cycle");
+        $("#billingToggle button").removeClass("active");
+        $(this).addClass("active");
+        renderPlans();
+    });
+
+    $(document).on("click", ".btn-select-plan", function () {
+        const urls = "https://pages.razorpay.com/";
+        const code = $(this).data("code");
+        const name = $(this).data("name");
+        const students = $(this).data("students");
+        const price = $(this).data("price");
+        showConfirm(`Activate ${code} (${name} - Max ${students} students) for ₹${Number(price).toLocaleString("en-IN")} / ${billingCycle}?`, async function () {
+        $.cookie('code', code);
+         $.cookie('name', name);
+         $.cookie('limit', students);
+         $.cookie('price', price);
+         var subcriptionsUrls = "";
+         if($.cookie('code') == "GM0002"){
+            subcriptionsUrls ="pl_TG9jil0ityOLms";
+         } else if($.cookie('code') == "GM0003"){
+             subcriptionsUrls ="pl_TG9nYqXRvEzJcN";
+         }else if($.cookie('code') == "GM0004"){
+             subcriptionsUrls ="pl_TG9rCbdl3OTERo";
+         }else if($.cookie('code') == "GM0005"){
+             subcriptionsUrls ="pl_TGAAoKZyaCtej8";
+         }else if($.cookie('code') == "GM0006"){
+             subcriptionsUrls ="pl_TGAAIor93jKsui";
+         }else if($.cookie('code') == "GM0007"){
+             subcriptionsUrls ="pl_TG9vZgIGqGXDfd";
+         }else if($.cookie('code') == "GM0008"){
+             subcriptionsUrls ="pl_TG9rkrxy2LIIlD";
+         }else if($.cookie('code') == "GM0009"){
+             subcriptionsUrls ="pl_TG9qiCYx8xSsmF";
+         }else if($.cookie('code') == "GM0010"){
+             subcriptionsUrls ="pl_TG9q3d36mwEqoe";
+         }else if($.cookie('code') == "GM0011"){
+             subcriptionsUrls ="pl_TG9p5RBXApc4w5";
+         }else if($.cookie('code') == "GM0012"){
+             subcriptionsUrls ="pl_TG9m2E8wJKVItT";
+         }else if($.cookie('code') == "GM0013"){
+             subcriptionsUrls ="pl_TG9kFSUwo6VcqX";
+         }else if($.cookie('code') == "GM0014"){
+             subcriptionsUrls ="pl_TG9jaJ7kLpV6i4";
+         }
+     //    window.location.href = urls+subcriptionsUrls+"/view?email=geniusmewar@gmail.com&phone=9660024445";
+            try {
+                const res = await fetch("/api/admin/subscribe-plan/", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrf() },
+                    body: JSON.stringify({ plan_code: code, billing_cycle: billingCycle, amount: price, max_students: students })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showStatus("success", "Plan Activated", data.message || `${code} plan activated successfully!`, () => location.reload());
+                } else {
+                    showStatus("error", "Failed", data.message || "Could not activate plan.");
+                }
+            } catch (err) {
+                showStatus("error", "Error", "Backend endpoint '/api/admin/subscribe-plan/' se connect nahi ho paya.");
+            }
+        });
+    });
+
+    // Dynamic Tabbar
+    $(".wal-tab-btn").on("click", function () {
+        const tab = $(this).data("tab");
+        $(".wal-tab-btn").removeClass("active");
+        $(this).addClass("active");
+        $(".wal-pane").removeClass("active");
+        $("#tab-" + tab).addClass("active");
+    });
+
+    // Solid Transaction Form Dialog
+    $("#dialog-txn").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: Math.min(500, $(window).width() - 24),
+        dialogClass: "wal-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save Transaction": function () { $("#txnForm").trigger("submit"); }
+        }
+    });
+
+    function openTxnDialog(defaultType) {
+        $("#txnForm")[0].reset();
+        $("#txn_type").val(defaultType);
+        $("#txn_date").val(new Date().toISOString().split("T")[0]);
+        $("#dialog-txn").dialog("option", "title", defaultType === "Credit" ? "Add Credit Transaction" : "Add Expense Transaction");
+        $("#dialog-txn").dialog("open");
+    }
+
+    $("#btnAddCredit").on("click", () => openTxnDialog("Credit"));
+    $("#btnAddDebit").on("click", () => openTxnDialog("Debit"));
+    $("#btnRefreshWal").on("click", () => { updateWalletStats(); loadTransactions(); });
+
+    async function updateWalletStats() {
+        try {
+            const res = await fetch("/api/admin/wallet/");
+            const data = await res.json();
+            $("#total-balance").text("₹" + (data.total_balance || "0.00"));
+            $("#total-income").text("₹" + (data.total_income || "0.00"));
+            $("#total-expense").text("₹" + (data.total_expense || "0.00"));
+        } catch (err) {
+            showStatus("error", "Error", "Failed to load wallet summary.");
+        }
+    }
+
+    function renderList(items, tbodyId, mListId, showTypeCol) {
+        const $tb = $(tbodyId).empty();
+        const $ml = $(mListId).empty();
+        if (!items.length) {
+            const cols = showTypeCol ? 6 : 5;
+            $tb.html(`<tr><td colspan="${cols}" style="text-align:center;color:#94a3b8;padding:28px;">No transactions found.</td></tr>`);
+            $ml.html('<li class="wal-mcard" style="text-align:center;color:#94a3b8;">No transactions found.</li>');
+            return;
+        }
+        items.forEach(t => {
+            const isInc = t.type === "income";
+            const sign = isInc ? "+" : "-";
+            const color = isInc ? "#26de81" : "#ff6b6b";
+            const typeBadge = isInc ? '<span class="badge-type income">Credit</span>' : '<span class="badge-type expense">Debit</span>';
+
+            $tb.append(`
+                <tr>
+                    <td>${escapeHtml(t.date)}</td>
+                    <td>${escapeHtml(t.description)}</td>
+                    <td>${escapeHtml(t.category || "General")}</td>
+                    ${showTypeCol ? `<td>${typeBadge}</td>` : ""}
+                    <td style="font-weight:700;color:${color}">${sign} ₹${escapeHtml(t.amount)}</td>
+                    <td><button type="button" class="btn-del" data-id="${t.id}"><i class="fas fa-trash"></i></button></td>
+                </tr>
+            `);
+
+            $ml.append(`
+                <li class="wal-mcard">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <strong style="color:#fff;">${escapeHtml(t.description)}</strong>
+                        <span style="font-weight:700;color:${color}">${sign} ₹${escapeHtml(t.amount)}</span>
+                    </div>
+                    <div style="font-size:12px;color:#94a3b8;margin-top:6px;display:flex;justify-content:space-between;align-items:center;">
+                        <span>${escapeHtml(t.date)} · ${escapeHtml(t.category || "General")}</span>
+                        <button type="button" class="btn-del" data-id="${t.id}"><i class="fas fa-trash"></i></button>
+                    </div>
+                </li>
+            `);
+        });
+    }
+
+    async function loadTransactions() {
+        try {
+            const res = await fetch("/api/admin/get-wallet-transactions/");
+            const data = await res.json();
+            allTxns = data.transactions || [];
+            renderList(allTxns, "#tbody-all", "#m-list-all", true);
+        } catch (err) {
+            showStatus("error", "Error", "Failed to load transactions.");
+        }
+    }
+
+    // Add Transaction Submit
+    $("#txnForm").on("submit", async function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        const fd = new FormData(this);
+        try {
+            const res = await fetch("/api/admin/add-wallet-transaction/", {
+                method: "POST",
+                headers: { "X-CSRFToken": getCsrf() },
+                body: fd
+            });
+            const data = await res.json();
+            if (data.success) {
+                $("#dialog-txn").dialog("close");
+                showStatus("success", "Success", data.message || "Transaction saved successfully!", async () => {
+                    await updateWalletStats();
+                    await loadTransactions();
+                });
+            } else {
+                showStatus("error", "Failed", data.message || "Could not save transaction.");
+            }
+        } catch (err) {
+            showStatus("error", "Failed", "Network error while saving transaction.");
+        }
+    });
+
+    // Delete Transaction with Confirm Dialog
+    $(document).on("click", ".btn-del", function () {
+        const id = $(this).data("id");
+        showConfirm("Are you sure you want to delete this transaction?", async function () {
+            try {
+                const res = await fetch("/api/admin/delete-wallet-transaction/", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrf() },
+                    body: JSON.stringify({ transaction_id: id })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showStatus("success", "Deleted", "Transaction deleted successfully!", async () => {
+                        await updateWalletStats();
+                        await loadTransactions();
+                    });
+                } else {
+                    showStatus("error", "Failed", data.message || "Could not delete transaction.");
+                }
+            } catch (err) {
+                showStatus("error", "Failed", "Network error while deleting transaction.");
+            }
+        });
+    });
+
+    // Initial Load
+    renderPlans();
+  //  updateWalletStats();
+   // loadTransactions();
+});
+</script>
+{% endblock %}

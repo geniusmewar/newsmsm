@@ -1,0 +1,297 @@
+{% extends 'erpSchools/base.html' %}
+
+{% block title %}Shifts - {{ school.name|default:"ERP Schools" }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<style>
+    .sh-wrap { max-width: 1240px; margin: 0 auto; padding: 24px 16px 56px; }
+    .sh-hero, .sh-card {
+        background: linear-gradient(145deg, rgba(15, 23, 46, 0.96), rgba(20, 31, 62, 0.92));
+        border: 1px solid rgba(125, 162, 255, 0.22);
+        border-radius: 22px;
+        padding: 22px;
+        color: #f1f5f9;
+        margin-bottom: 20px;
+        box-shadow: 0 18px 42px rgba(2, 6, 23, 0.45);
+        backdrop-filter: blur(12px);
+    }
+    .sh-hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .sh-kpis { display: flex; gap: 10px; flex-wrap: wrap; }
+    .sh-kpi {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 14px;
+        padding: 8px 16px;
+        text-align: center;
+        min-width: 108px;
+    }
+    .sh-kpi strong { display: block; font-size: 18px; color: #38bdf8; }
+    .sh-kpi span { font-size: 11px; color: #9fb4d4; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    .sh-grid { display: grid; grid-template-columns: 1.3fr 0.8fr 1fr 1fr; gap: 12px; align-items: end; }
+    .sh-input {
+        width: 100%; background: rgba(9, 15, 32, 0.9); color: #fff;
+        border: 1px solid rgba(148, 163, 184, 0.34); border-radius: 12px; padding: 10px 12px;
+    }
+    .sh-input:focus { outline: none; border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
+
+    .sh-slider-box { background: rgba(9, 15, 32, 0.55); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 12px; padding: 10px 12px; margin-top: 14px; max-width: 420px; }
+    .sh-slider-head { display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 8px; }
+    .sh-slider-head strong { color: #38bdf8; }
+    .ui-slider { background: rgba(148, 163, 184, 0.28); border: none; height: 8px; border-radius: 999px; }
+    .ui-slider .ui-slider-range { background: linear-gradient(90deg, #38bdf8, #6366f1); border-radius: 999px; }
+    .ui-slider .ui-slider-handle { border-radius: 50%; background: #fff; border: 2px solid #38bdf8; top: -5px; width: 18px; height: 18px; }
+
+    .sh-table { width: 100%; border-collapse: collapse; }
+    .sh-table th, .sh-table td { padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); text-align: left; vertical-align: middle; }
+    .sh-table th { color: #9fb4d4; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    .pill-active { background: rgba(34, 197, 94, 0.16); color: #4ade80; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+    .pill-inactive { background: rgba(244, 63, 94, 0.16); color: #fb7185; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+    .pill-default { background: rgba(56, 189, 248, 0.18); color: #38bdf8; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+
+    .sh-mobile-list { display: none; list-style: none; padding: 0; margin: 0; gap: 12px; }
+    .sh-mcard {
+        background: rgba(9, 15, 32, 0.72); border: 1px solid rgba(125, 162, 255, 0.24);
+        border-radius: 16px; padding: 14px;
+    }
+    .sh-mcard-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; font-size: 12px; color: #cbd5e1; }
+    .ui-dialog.sh-dialog { background: #121c38; color: #fff; border: 1px solid rgba(125, 162, 255, 0.4); border-radius: 18px; padding: 14px; }
+    .ui-dialog.sh-dialog .ui-dialog-titlebar { background: rgba(56, 189, 248, 0.14); border: none; color: #fff; border-radius: 10px; }
+    .ui-dialog.sh-dialog .ui-dialog-buttonpane { background: transparent; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+
+    @media (max-width: 900px) { .sh-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 768px) {
+        .sh-grid { grid-template-columns: 1fr; }
+        .sh-desktop-table { display: none; }
+        .sh-mobile-list { display: grid; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sh-wrap" data-role="page" data-enhance="false">
+    <div class="sh-hero">
+        <div>
+            <h2 style="margin:0;">Shifts Management</h2>
+            <small style="color:#9fb4d4;">Morning, Afternoon & Evening Timings + Grace Rules</small>
+        </div>
+        <div class="sh-kpis">
+            <div class="sh-kpi"><strong>{{ total_count }}</strong><span>Total</span></div>
+            <div class="sh-kpi"><strong>{{ active_count }}</strong><span>Active</span></div>
+            <div class="sh-kpi"><strong>{{ default_shift.name|default:"-" }}</strong><span>Default</span></div>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show">{{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Add Shift -->
+    <div class="sh-card">
+        <h4 style="margin:0 0 14px;">Add New Shift</h4>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+            <div class="sh-grid">
+                <div>
+                    <label class="form-label">Shift Name *</label>
+                    <input type="text" name="name" class="sh-input" maxlength="50" placeholder="e.g., Morning" required>
+                </div>
+                <div>
+                    <label class="form-label">Code</label>
+                    <input type="text" name="code" class="sh-input" maxlength="20" placeholder="MORN">
+                </div>
+                <div>
+                    <label class="form-label">Start Time</label>
+                    <input type="time" name="start_time" class="sh-input">
+                </div>
+                <div>
+                    <label class="form-label">End Time</label>
+                    <input type="time" name="end_time" class="sh-input">
+                </div>
+            </div>
+
+            <div class="sh-slider-box">
+                <div class="sh-slider-head"><span>Grace Minutes</span><strong><span id="addGraceVal">10</span> min</strong></div>
+                <div id="addGraceSlider"></div>
+                <input type="hidden" name="grace_minutes" id="addGraceInput" value="10">
+            </div>
+
+            <div style="margin-top:14px; display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+                <label><input type="checkbox" name="is_default"> Default Shift</label>
+                <label><input type="checkbox" name="is_active" checked> Active</label>
+                <button type="submit" class="btn btn-primary ms-auto">Add Shift</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Search -->
+    <div class="sh-card" style="padding:14px 18px;">
+        <form method="get" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <input type="text" name="q" value="{{ search_query }}" class="sh-input" style="max-width:280px;" placeholder="Search shift name...">
+            <button type="submit" class="btn btn-outline-info">Search</button>
+            <a href="{% url 'erpSchools:shifts' %}" class="btn btn-outline-light">Reset</a>
+        </form>
+    </div>
+
+    <!-- Desktop Table + Mobile Cards -->
+    <div class="sh-card">
+        <div class="table-responsive sh-desktop-table">
+            <table class="sh-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Shift</th>
+                        <th>Code</th>
+                        <th>Timing</th>
+                        <th>Grace</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in shifts %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ s.name }}</strong>
+                            {% if s.is_default %}<span class="pill-default ms-1">Default</span>{% endif %}
+                        </td>
+                        <td>{{ s.code|default:"-" }}</td>
+                        <td>{{ s.start_time|time:"H:i"|default:"-" }} - {{ s.end_time|time:"H:i"|default:"-" }}</td>
+                        <td>{{ s.grace_minutes }} min</td>
+                        <td>{% if s.is_active %}<span class="pill-active">Active</span>{% else %}<span class="pill-inactive">Inactive</span>{% endif %}</td>
+                        <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-sm btn-info js-edit-sh"
+                                data-id="{{ s.pk }}" data-name="{{ s.name }}" data-code="{{ s.code }}"
+                                data-start="{{ s.start_time|time:'H:i' }}" data-end="{{ s.end_time|time:'H:i' }}"
+                                data-grace="{{ s.grace_minutes }}"
+                                data-default="{% if s.is_default %}1{% else %}0{% endif %}"
+                                data-active="{% if s.is_active %}1{% else %}0{% endif %}">Edit</button>
+                            {% if not s.is_default %}
+                            <form method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="set_default">
+                                <input type="hidden" name="shift_id" value="{{ s.pk }}">
+                                <button type="submit" class="btn btn-sm btn-outline-info">Default</button>
+                            </form>
+                            {% endif %}
+                            <form method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle">
+                                <input type="hidden" name="shift_id" value="{{ s.pk }}">
+                                <button type="submit" class="btn btn-sm btn-outline-light">{% if s.is_active %}Disable{% else %}Enable{% endif %}</button>
+                            </form>
+                            <button type="button" class="btn btn-sm btn-danger js-del-sh" data-id="{{ s.pk }}" data-name="{{ s.name }}">Delete</button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" style="text-align:center; color:#9fb4d4;">कोई Shift नहीं मिला।</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <ul class="sh-mobile-list" data-role="listview" data-inset="true">
+            {% for s in shifts %}
+            <li class="sh-mcard">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <strong>{{ s.name }} {% if s.code %}({{ s.code }}){% endif %}</strong>
+                    {% if s.is_active %}<span class="pill-active">Active</span>{% else %}<span class="pill-inactive">Inactive</span>{% endif %}
+                </div>
+                <div class="sh-mcard-meta">
+                    <span>Timing: {{ s.start_time|time:"H:i"|default:"-" }} - {{ s.end_time|time:"H:i"|default:"-" }}</span>
+                    <span>Grace: {{ s.grace_minutes }} min</span>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-info js-edit-sh"
+                        data-id="{{ s.pk }}" data-name="{{ s.name }}" data-code="{{ s.code }}"
+                        data-start="{{ s.start_time|time:'H:i' }}" data-end="{{ s.end_time|time:'H:i' }}"
+                        data-grace="{{ s.grace_minutes }}"
+                        data-default="{% if s.is_default %}1{% else %}0{% endif %}"
+                        data-active="{% if s.is_active %}1{% else %}0{% endif %}">Edit</button>
+                    <button type="button" class="btn btn-sm btn-danger js-del-sh" data-id="{{ s.pk }}" data-name="{{ s.name }}">Delete</button>
+                </div>
+            </li>
+            {% empty %}
+            <li class="sh-mcard" style="text-align:center; color:#9fb4d4;">कोई Shift नहीं मिला।</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<!-- Edit Dialog -->
+<div id="editShDialog" title="Edit Shift" style="display:none;">
+    <form method="post" id="editShForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="shift_id" id="editShId">
+        <div class="mb-2"><label class="form-label">Shift Name *</label><input type="text" name="name" id="editShName" class="sh-input" required></div>
+        <div class="mb-2"><label class="form-label">Code</label><input type="text" name="code" id="editShCode" class="sh-input"></div>
+        <div class="mb-2"><label class="form-label">Start Time</label><input type="time" name="start_time" id="editShStart" class="sh-input"></div>
+        <div class="mb-2"><label class="form-label">End Time</label><input type="time" name="end_time" id="editShEnd" class="sh-input"></div>
+        <div class="mb-2"><label class="form-label">Grace Minutes</label><input type="number" name="grace_minutes" id="editShGrace" class="sh-input" min="0" max="120"></div>
+        <label class="me-3"><input type="checkbox" name="is_default" id="editShDefault"> Default</label>
+        <label><input type="checkbox" name="is_active" id="editShActive"> Active</label>
+    </form>
+</div>
+
+<!-- Delete Dialog -->
+<div id="delShDialog" title="Confirm Delete" style="display:none;">
+    <p>क्या आप वाकई <strong id="delShName"></strong> को डिलीट करना चाहते हैं?</p>
+    <form method="post" id="delShForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="shift_id" id="delShId">
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script>
+$(function () {
+    $("#addGraceSlider").slider({
+        range: "min", min: 0, max: 60, value: 10,
+        slide: function (e, ui) {
+            $("#addGraceVal").text(ui.value);
+            $("#addGraceInput").val(ui.value);
+        }
+    });
+
+    $("#editShDialog").dialog({
+        autoOpen: false, modal: true, width: Math.min(440, $(window).width() - 24), dialogClass: "sh-dialog",
+        buttons: { "Cancel": function () { $(this).dialog("close"); }, "Save": function () { $("#editShForm").trigger("submit"); } }
+    });
+    $(".js-edit-sh").on("click", function () {
+        const b = $(this);
+        $("#editShId").val(b.data("id"));
+        $("#editShName").val(b.data("name"));
+        $("#editShCode").val(b.data("code") || "");
+        $("#editShStart").val(b.data("start") || "");
+        $("#editShEnd").val(b.data("end") || "");
+        $("#editShGrace").val(b.data("grace") || 10);
+        $("#editShDefault").prop("checked", String(b.data("default")) === "1");
+        $("#editShActive").prop("checked", String(b.data("active")) === "1");
+        $("#editShDialog").dialog("open");
+    });
+
+    $("#delShDialog").dialog({
+        autoOpen: false, modal: true, width: Math.min(400, $(window).width() - 24), dialogClass: "sh-dialog",
+        buttons: { "Cancel": function () { $(this).dialog("close"); }, "Yes, Delete": function () { $("#delShForm").trigger("submit"); } }
+    });
+    $(".js-del-sh").on("click", function () {
+        $("#delShId").val($(this).data("id"));
+        $("#delShName").text($(this).data("name"));
+        $("#delShDialog").dialog("open");
+    });
+});
+</script>
+{% endblock %}

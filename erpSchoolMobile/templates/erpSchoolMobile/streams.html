@@ -1,0 +1,616 @@
+{% extends 'erpSchoolMobile/base_back.html' %}
+
+{% block title %}Streams Settings - {{ school.name|default:"ERP Schools" }}{% endblock %}
+{% block header_title %}Streams{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --st-bg: #0f172a;
+        --st-surface: #0b1121;
+        --st-card: #131c31;
+        --st-border: #1e3a8a;
+        --st-accent: #00bcd4;
+        --st-text: #f1f5f9;
+        --st-muted: #9fb4d4;
+    }
+
+    .st-mobile-wrap {
+        width: 100%;
+        color: var(--st-text);
+        padding-bottom: 18px;
+    }
+
+    /* Compact Hero */
+    .st-m-hero {
+        background: var(--st-bg);
+        border: 1px solid var(--st-border);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .st-m-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #172554;
+        border: 1px solid #3b82f6;
+        color: #7dd3fc;
+        font-size: 11px;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+    .st-m-hero h1 {
+        margin: 0 0 4px;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 22px;
+        font-weight: 700;
+        color: #fff;
+        line-height: 1.2;
+    }
+    .st-m-hero p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--st-muted);
+    }
+
+    /* 2-Column KPI Grid */
+    .st-kpis {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .st-kpi {
+        background: #141c34;
+        border: 1px solid #263554;
+        border-radius: 14px;
+        padding: 10px 8px;
+        text-align: center;
+        min-width: 0;
+    }
+    .st-kpi strong {
+        display: block;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 20px;
+        color: #38bdf8;
+        line-height: 1.1;
+    }
+    .st-kpi span {
+        font-size: 10px;
+        color: var(--st-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    /* Cards & Form Controls */
+    .st-card {
+        background: var(--st-bg);
+        border: 1px solid var(--st-border);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .st-card-title {
+        margin: 0 0 12px;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 18px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .st-card-title i { color: var(--st-accent); }
+
+    .st-two-col {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .st-field {
+        margin-bottom: 10px;
+        min-width: 0;
+    }
+    .st-field label {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #cbd5e1;
+        margin-bottom: 4px;
+    }
+    .st-input {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 11px;
+        background: var(--st-surface) !important;
+        border: 1px solid #334155 !important;
+        border-radius: 10px !important;
+        color: #fff !important;
+        font-size: 13px !important;
+        font-family: inherit;
+    }
+    .st-input:focus {
+        outline: none;
+        border-color: var(--st-accent) !important;
+        box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.22);
+    }
+
+    .st-checks {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+        font-size: 13px;
+        color: #e2e8f0;
+    }
+    .st-checks input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--st-accent);
+    }
+
+    .st-search-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .st-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 8px 12px;
+        border: none;
+        border-radius: 10px;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    .st-btn:active { transform: scale(0.97); }
+    .st-btn-primary { background: linear-gradient(135deg, #3949ab, #00838f); color: #fff !important; }
+    .st-btn-info { background: #1e3a5f; color: #7dd3fc !important; border: 1px solid #3b82f6; }
+    .st-btn-secondary { background: #1e293b; color: #e2e8f0 !important; border: 1px solid #475569; }
+    .st-btn-danger { background: #4c1d24; color: #ff8a80 !important; border: 1px solid #ef4444; }
+    .st-btn-sm { min-height: 36px; padding: 7px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* Mobile List Cards */
+    .st-mobile-list {
+        display: grid;
+        gap: 10px;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .st-mcard {
+        background: var(--st-card);
+        border: 1px solid #263554;
+        border-radius: 14px;
+        padding: 12px;
+    }
+    .st-mcard-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    .st-mcard-title {
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+    .st-mcard-meta {
+        background: var(--st-surface);
+        border: 1px solid #1e293b;
+        border-radius: 10px;
+        padding: 9px 10px;
+        font-size: 12px;
+        color: #cbd5e1;
+        margin: 9px 0 10px;
+        line-height: 1.6;
+        display: grid;
+        gap: 3px;
+    }
+    .st-mcard-meta i {
+        color: var(--st-accent);
+        width: 15px;
+        text-align: center;
+        margin-right: 4px;
+    }
+    .st-mcard-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .badge-active {
+        background: #064e3b;
+        color: #34d399;
+        border: 1px solid #10b981;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .badge-inactive {
+        background: #4c1d24;
+        color: #ff8a80;
+        border: 1px solid #ef4444;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    /* Solid Dark jQuery UI Dialogs */
+    .ui-dialog.st-dialog {
+        background: var(--st-bg) !important;
+        color: var(--st-text) !important;
+        border: 2px solid var(--st-accent) !important;
+        border-radius: 16px !important;
+        padding: 0 !important;
+        box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9) !important;
+        max-width: 96vw !important;
+        z-index: 2001 !important;
+        overflow: hidden;
+    }
+    .ui-dialog.st-dialog .ui-dialog-titlebar {
+        background: #172554 !important;
+        border: none !important;
+        border-bottom: 1px solid var(--st-accent) !important;
+        color: #fff !important;
+        padding: 12px 14px !important;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+    }
+    .ui-dialog.st-dialog .ui-dialog-content {
+        background: var(--st-bg) !important;
+        color: var(--st-text) !important;
+        padding: 14px !important;
+        max-height: 68vh;
+        overflow-y: auto;
+    }
+    .ui-dialog.st-dialog .ui-dialog-buttonpane {
+        background: var(--st-surface) !important;
+        border-top: 1px solid #1e293b !important;
+        margin: 0 !important;
+        padding: 10px 12px !important;
+    }
+    .ui-dialog.st-dialog .ui-dialog-buttonset {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+    }
+    .ui-dialog.st-dialog .ui-dialog-buttonset button {
+        flex: 1;
+        margin: 0 !important;
+        background: #1e293b !important;
+        color: var(--st-text) !important;
+        border: 1px solid #475569 !important;
+        border-radius: 9px !important;
+        padding: 10px !important;
+        font-weight: 600 !important;
+        font-size: 13px !important;
+    }
+    .ui-dialog.st-dialog .ui-dialog-buttonset button:last-child {
+        background: linear-gradient(135deg, #3949ab, #00838f) !important;
+        border-color: var(--st-accent) !important;
+        color: #fff !important;
+    }
+
+    .st-msg-body { text-align: center; padding: 8px 4px; }
+    .st-msg-icon {
+        width: 48px; height: 48px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 22px; font-weight: 700; margin-bottom: 8px;
+    }
+    .st-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+    .st-msg-icon.error, .st-msg-icon.danger { background: #4c1d24; color: #ff8a80; border: 2px solid #ef4444; }
+    .st-msg-icon.warning { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+    .st-msg-icon.info { background: #172554; color: #38bdf8; border: 2px solid #00bcd4; }
+    .st-msg-text { font-size: 14px; color: #e2e8f0; line-height: 1.5; margin: 0; }
+    .st-hidden { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="st-mobile-wrap" data-role="page" data-enhance="false">
+    <!-- Hero -->
+    <div class="st-m-hero">
+        <div class="st-m-badge"><i class="fas fa-graduation-cap"></i> Academic Streams</div>
+        <h1>Streams Settings</h1>
+        <p>Science, Commerce, Arts & Agriculture Streams</p>
+    </div>
+
+    <!-- 2-Column KPI Grid -->
+    <div class="st-kpis">
+        <div class="st-kpi">
+            <strong>{{ total_count|default:0 }}</strong>
+            <span>Total Streams</span>
+        </div>
+        <div class="st-kpi">
+            <strong>{{ active_count|default:0 }}</strong>
+            <span>Active</span>
+        </div>
+    </div>
+
+    <!-- Add Stream Card -->
+    <div class="st-card">
+        <h3 class="st-card-title"><i class="fas fa-plus-circle"></i> Add New Stream</h3>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+
+            <div class="st-field">
+                <label for="addStreamName">Stream Name *</label>
+                <input type="text" id="addStreamName" name="name" class="st-input" maxlength="100" placeholder="e.g., Science, Commerce, Arts" required>
+            </div>
+
+            <div class="st-two-col">
+                <div class="st-field">
+                    <label for="addStreamCode">Code</label>
+                    <input type="text" id="addStreamCode" name="code" class="st-input" maxlength="32" placeholder="e.g., STR-SCI">
+                </div>
+                <div class="st-field">
+                    <label for="addStreamOrder">Order</label>
+                    <input type="number" id="addStreamOrder" name="numeric_order" class="st-input" min="0" value="0">
+                </div>
+            </div>
+
+            <label class="st-checks">
+                <input type="checkbox" name="is_active" id="addIsActive" checked>
+                <span>Active Stream</span>
+            </label>
+
+            <button type="submit" class="st-btn st-btn-primary" style="width:100%;">
+                <i class="fas fa-save"></i> Add Stream
+            </button>
+        </form>
+    </div>
+
+    <!-- Live Search -->
+    <div class="st-card">
+        <div class="st-search-row">
+            <input type="text" id="stSearchInput" class="st-input" placeholder="Search stream name or code...">
+            <button type="button" id="stClearSearch" class="st-btn st-btn-secondary st-btn-sm">Clear</button>
+        </div>
+    </div>
+
+    <!-- Mobile Stream Cards -->
+    <div class="st-card">
+        <h3 class="st-card-title"><i class="fas fa-list"></i> Configured Streams</h3>
+        <ul class="st-mobile-list" data-role="listview" data-inset="false" id="stMobileList">
+            {% for item in streams %}
+            <li class="st-mcard st-row" data-search="{{ item.name|lower }} {{ item.code|default:''|lower }} {{ item.numeric_order }}">
+                <div class="st-mcard-head">
+                    <div class="st-mcard-title">{{ forloop.counter }}. {{ item.name }}</div>
+                    {% if item.is_active %}
+                        <span class="badge-active">Active</span>
+                    {% else %}
+                        <span class="badge-inactive">Inactive</span>
+                    {% endif %}
+                </div>
+
+                <div class="st-mcard-meta">
+                    <span><i class="fas fa-code"></i> Code: <strong>{{ item.code|default:"-" }}</strong></span>
+                    <span><i class="fas fa-sort-numeric-down"></i> Order: <strong>{{ item.numeric_order }}</strong></span>
+                </div>
+
+                <div class="st-mcard-actions">
+                    <button type="button" class="st-btn st-btn-sm st-btn-info js-edit-stream"
+                        data-id="{{ item.pk }}"
+                        data-name="{{ item.name|escapejs }}"
+                        data-code="{{ item.code|default:''|escapejs }}"
+                        data-order="{{ item.numeric_order }}"
+                        data-active="{% if item.is_active %}1{% else %}0{% endif %}">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+
+                    <form method="post" class="js-toggle-stream-form"
+                        data-label="{{ item.name|escapejs }}"
+                        data-next="{% if item.is_active %}Disable{% else %}Enable{% endif %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="toggle">
+                        <input type="hidden" name="stream_id" value="{{ item.pk }}">
+                        <button type="submit" class="st-btn st-btn-sm st-btn-secondary" style="width:100%;">
+                            <i class="fas fa-power-off"></i> {% if item.is_active %}Disable{% else %}Enable{% endif %}
+                        </button>
+                    </form>
+
+                    <button type="button" class="st-btn st-btn-sm st-btn-danger js-del-stream"
+                        data-id="{{ item.pk }}"
+                        data-name="{{ item.name|escapejs }}">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                </div>
+            </li>
+            {% empty %}
+            <li class="st-mcard" style="text-align:center; color:var(--st-muted); padding:20px 12px;">
+                Abhi koi stream configure nahi hui hai।
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<!-- Status Message Dialog -->
+{% if messages %}
+<div id="statusMsgDialog"
+     title="{% for message in messages %}{% if forloop.first %}{% if 'success' in message.tags %}Success{% elif 'error' in message.tags or 'danger' in message.tags %}Error{% elif 'warning' in message.tags %}Warning{% else %}Info{% endif %}{% endif %}{% endfor %}"
+     class="st-hidden">
+    <div class="st-msg-body">
+        {% for message in messages %}
+            {% if forloop.first %}
+                {% if 'success' in message.tags %}
+                    <div class="st-msg-icon success">✓</div>
+                {% elif 'error' in message.tags or 'danger' in message.tags %}
+                    <div class="st-msg-icon error">✕</div>
+                {% elif 'warning' in message.tags %}
+                    <div class="st-msg-icon warning">!</div>
+                {% else %}
+                    <div class="st-msg-icon info">i</div>
+                {% endif %}
+            {% endif %}
+            <p class="st-msg-text">{{ message }}</p>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Edit Stream Dialog -->
+<div id="editStreamDialog" title="Edit Stream" class="st-hidden">
+    <form method="post" id="editStreamForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="stream_id" id="editStreamId">
+
+        <div class="st-field">
+            <label for="editStreamName">Stream Name *</label>
+            <input type="text" name="name" id="editStreamName" class="st-input" maxlength="100" required>
+        </div>
+
+        <div class="st-two-col">
+            <div class="st-field">
+                <label for="editStreamCode">Code</label>
+                <input type="text" name="code" id="editStreamCode" class="st-input" maxlength="32">
+            </div>
+            <div class="st-field">
+                <label for="editStreamOrder">Order</label>
+                <input type="number" name="numeric_order" id="editStreamOrder" class="st-input" min="0" required>
+            </div>
+        </div>
+
+        <label class="st-checks">
+            <input type="checkbox" name="is_active" id="editStreamActive">
+            <span>Active Stream</span>
+        </label>
+    </form>
+</div>
+
+<!-- Toggle Confirm Dialog -->
+<div id="toggleStreamDialog" title="Confirm Status Change" class="st-hidden">
+    <div class="st-msg-body">
+        <div class="st-msg-icon warning">?</div>
+        <p class="st-msg-text">क्या आप वाकई <strong id="toggleStreamLabel"></strong> को <strong id="toggleStreamAction"></strong> करना चाहते हैं?</p>
+    </div>
+</div>
+
+<!-- Delete Confirm Dialog -->
+<div id="delStreamDialog" title="Confirm Delete" class="st-hidden">
+    <div class="st-msg-body">
+        <div class="st-msg-icon error">!</div>
+        <p class="st-msg-text">Is stream (<strong id="delStreamName"></strong>) ko delete karna hai?</p>
+    </div>
+    <form method="post" id="delStreamForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="stream_id" id="delStreamId">
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(function () {
+    function dialogWidth(maxW) {
+        return Math.min(maxW || 380, Math.max(280, $(window).width() - 24));
+    }
+
+    if ($("#statusMsgDialog").length) {
+        $("#statusMsgDialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: dialogWidth(360), dialogClass: "st-dialog",
+            buttons: { "OK": function () { $(this).dialog("close"); } }
+        });
+    }
+
+    $("#stSearchInput").on("input", function () {
+        var q = $(this).val().toLowerCase().trim();
+        $(".st-row").each(function () {
+            var hay = String($(this).data("search") || "");
+            $(this).toggle(!q || hay.indexOf(q) !== -1);
+        });
+    });
+
+    $("#stClearSearch").on("click", function () {
+        $("#stSearchInput").val("").trigger("input");
+    });
+
+    $("#editStreamDialog").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: dialogWidth(420), dialogClass: "st-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save Changes": function () { $("#editStreamForm").trigger("submit"); }
+        }
+    });
+
+    $(document).on("click", ".js-edit-stream", function () {
+        var $btn = $(this);
+        $("#editStreamId").val($btn.data("id") || "");
+        $("#editStreamName").val($btn.data("name") || "");
+        $("#editStreamCode").val($btn.data("code") || "");
+        $("#editStreamOrder").val($btn.data("order") || 0);
+        $("#editStreamActive").prop("checked", String($btn.data("active")) === "1");
+        $("#editStreamDialog").dialog("open");
+    });
+
+    var pendingToggleForm = null;
+    $("#toggleStreamDialog").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: dialogWidth(360), dialogClass: "st-dialog",
+        buttons: {
+            "Cancel": function () {
+                pendingToggleForm = null;
+                $(this).dialog("close");
+            },
+            "Confirm": function () {
+                if (pendingToggleForm) {
+                    var formToSubmit = pendingToggleForm;
+                    pendingToggleForm = null;
+                    $(this).dialog("close");
+                    formToSubmit.submit();
+                }
+            }
+        }
+    });
+
+    $(document).on("submit", ".js-toggle-stream-form", function (e) {
+        e.preventDefault();
+        pendingToggleForm = this;
+        $("#toggleStreamLabel").text($(this).data("label") || "stream");
+        $("#toggleStreamAction").text($(this).data("next") || "update");
+        $("#toggleStreamDialog").dialog("open");
+    });
+
+    $("#delStreamDialog").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: dialogWidth(360), dialogClass: "st-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Yes, Delete": function () { $("#delStreamForm").trigger("submit"); }
+        }
+    });
+
+    $(document).on("click", ".js-del-stream", function () {
+        $("#delStreamId").val($(this).data("id") || "");
+        $("#delStreamName").text($(this).data("name") || "");
+        $("#delStreamDialog").dialog("open");
+    });
+});
+</script>
+{% endblock %}
+```[cite: 29, 30]

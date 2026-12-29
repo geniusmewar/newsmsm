@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>{% block title %}{{ school.name }}{% endblock %}</title>
+
+    <!-- Core Libraries: jQuery, jQuery UI, jQuery Mobile Structure CSS -->
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+    <link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile.structure-1.4.5.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+    <script>
+        // Disable jQuery Mobile auto-AJAX so Django URLs and CSRF work cleanly
+        $(document).on("mobileinit", function () {
+            $.mobile.ajaxEnabled = false;
+            $.mobile.hashListeningEnabled = false;
+            $.mobile.pushStateEnabled = false;
+            $.mobile.autoInitializePage = false;
+        });
+    </script>
+    <script src="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #1a237e;
+            --primary-light: #3949ab;
+            --secondary: #ff6f00;
+            --accent: #00bcd4;
+            --bg-dark: #0f1624;
+            --surface-solid: #0f172a;
+            --surface-alt: #0b1121;
+            --border-solid: #1e3a8a;
+            --text-light: #e8eaf6;
+            --text-muted: #9fa8da;
+            --header-h: 58px;
+            --bottom-nav-h: 64px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            padding-top: var(--header-h);
+            padding-bottom: calc(var(--bottom-nav-h) + 18px + env(safe-area-inset-bottom));
+            overflow-x: hidden;
+        }
+        body.drawer-open { overflow: hidden; }
+
+        /* ── Fixed Mobile App Header ── */
+        .m-header {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: var(--header-h);
+            background: #0a1024;
+            border-bottom: 1px solid var(--border-solid);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 14px;
+            z-index: 1000;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+        }
+        .m-header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, #598cff, #00bcd4, #26de81, #00bcd4, #598cff);
+            background-size: 200% 100%;
+            animation: headerGlow 4s linear infinite;
+        }
+        @keyframes headerGlow {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 200% 0%; }
+        }
+        .m-header-left, .m-header-right { display: flex; align-items: center; gap: 10px; }
+        .m-icon-btn {
+            width: 38px; height: 38px;
+            border-radius: 10px;
+            background: #131c31;
+            border: 1px solid #263554;
+            color: #e2e8f0;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 16px; cursor: pointer; text-decoration: none;
+        }
+        .m-icon-btn:active { background: #1e293b; border-color: var(--accent); }
+        .m-title {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 19px; font-weight: 700; color: #fff;
+            max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        /* ── Thin Transparent Theme Scrollbar ── */
+        html, body, .m-sheet, .ui-dialog-content {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 188, 212, 0.45) transparent;
+        }
+        html::-webkit-scrollbar,
+        body::-webkit-scrollbar,
+        .m-sheet::-webkit-scrollbar,
+        .ui-dialog-content::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        html::-webkit-scrollbar-track,
+        body::-webkit-scrollbar-track,
+        .m-sheet::-webkit-scrollbar-track,
+        .ui-dialog-content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        html::-webkit-scrollbar-thumb,
+        body::-webkit-scrollbar-thumb,
+        .m-sheet::-webkit-scrollbar-thumb,
+        .ui-dialog-content::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, rgba(57, 73, 171, 0.72), rgba(0, 188, 212, 0.72));
+            border-radius: 999px;
+        }
+        body::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 188, 212, 0.9);
+        }
+
+        /* ── Main Mobile Content ── */
+        .m-content { padding: 14px 12px; max-width: 640px; margin: 0 auto; }
+        .m-card {
+            background: var(--surface-solid);
+            border: 1px solid var(--border-solid);
+            border-radius: 16px;
+            padding: 15px;
+            margin-bottom: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+        .m-card-title {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 18px; font-weight: 700; color: #fff;
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        /* ── Scrollable Tabbar ── */
+        .m-tabbar {
+            display: flex; gap: 8px;
+            overflow-x: auto; padding-bottom: 4px;
+            margin-bottom: 12px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .m-tabbar::-webkit-scrollbar { display: none; }
+        .m-tab-btn {
+            flex: 0 0 auto;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: #131c31;
+            border: 1px solid #263554;
+            color: #9fb4d4;
+            font-size: 12px; font-weight: 600;
+            cursor: pointer; white-space: nowrap;
+        }
+        .m-tab-btn.active {
+            background: linear-gradient(135deg, #3949ab, #00838f);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .m-tab-pane { display: none; }
+        .m-tab-pane.active { display: block; }
+
+        /* ── Forms & Buttons ── */
+        .m-form-group { margin-bottom: 13px; }
+        .m-form-group label { display: block; font-size: 12px; font-weight: 600; color: #cbd5e1; margin-bottom: 5px; }
+        .m-input {
+            width: 100%; padding: 11px 13px;
+            background: var(--surface-alt);
+            border: 1px solid #334155;
+            border-radius: 10px;
+            color: #fff; font-size: 14px; font-family: inherit;
+        }
+        .m-input:focus { outline: none; border-color: var(--accent); }
+        .m-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+            padding: 10px 16px; border-radius: 10px;
+            font-size: 13px; font-weight: 600; border: none;
+            cursor: pointer; text-decoration: none;
+        }
+        .m-btn-block { width: 100%; }
+        .m-btn-primary { background: linear-gradient(135deg, #3949ab, #00838f); color: #fff; }
+        .m-btn-secondary { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; }
+        .m-btn-danger { background: #4c1d24; color: #ff8a80; border: 1px solid #ef4444; }
+
+        /* ── Solid Bottom Sheet Modal ── */
+        .m-sheet-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(2, 6, 23, 0.85); z-index: 1500;
+        }
+        .m-sheet-overlay.active { display: block; }
+        .m-sheet {
+            position: fixed; left: 0; right: 0; bottom: 0;
+            background: var(--surface-solid);
+            border-top: 2px solid var(--accent);
+            border-radius: 20px 20px 0 0;
+            padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+            max-height: 85vh; overflow-y: auto;
+            transform: translateY(100%);
+            transition: transform 0.25s ease;
+            z-index: 1501;
+        }
+        .m-sheet.active { transform: translateY(0); }
+        .m-sheet-handle {
+            width: 44px; height: 4px; border-radius: 99px;
+            background: #475569; margin: 0 auto 12px;
+        }
+
+        /* ── Solid jQuery UI Dialog ── */
+        .ui-widget-overlay { background: #020617 !important; opacity: 0.85 !important; z-index: 2000 !important; }
+        .ui-dialog.erp-dialog {
+            background: var(--surface-solid) !important;
+            border: 2px solid var(--accent) !important;
+            border-radius: 16px !important; padding: 0 !important;
+            z-index: 2001 !important; overflow: hidden;
+        }
+        .ui-dialog.erp-dialog .ui-dialog-titlebar {
+            background: #172554 !important; color: #fff !important;
+            border: none !important; border-bottom: 1px solid var(--accent) !important;
+            padding: 12px 16px !important; font-family: 'Rajdhani', sans-serif; font-size: 18px;
+        }
+        .ui-dialog.erp-dialog .ui-dialog-content { background: var(--surface-solid) !important; color: #f1f5f9 !important; padding: 18px !important; }
+        .ui-dialog.erp-dialog .ui-dialog-buttonpane { background: var(--surface-alt) !important; border-top: 1px solid #1e293b !important; margin: 0 !important; padding: 10px 14px !important; }
+        .ui-dialog.erp-dialog .ui-dialog-buttonset button {
+            background: linear-gradient(135deg, #3949ab, #00838f) !important;
+            border: 1px solid var(--accent) !important; color: #fff !important;
+            border-radius: 8px !important; padding: 7px 14px !important; font-weight: 600 !important;
+        }
+        .erp-hidden { display: none; }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body data-enhance="false">
+
+    <!-- Fixed Mobile Top Bar with Backspace/Back Button -->
+    <header class="m-header">
+        <div class="m-header-left">
+            <button type="button"
+                    class="m-icon-btn"
+                    onclick="handleWebviewBack()"
+                    aria-label="Go back">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <div class="m-title">{% block header_title %}{{ school.name }}{% endblock %}</div>
+        </div>
+        <div class="m-header-right">
+            {% block header_actions %}{% endblock %}
+        </div>
+    </header>
+
+    <!-- Page Body -->
+    <main class="m-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Global Status Dialog -->
+    <div id="m-status-dialog" class="erp-hidden" title="Notice">
+        <p id="m-status-text" style="text-align:center; font-size:14px; line-height:1.5;"></p>
+    </div>
+
+    <script>
+        function handleWebviewBack() {
+            var fallbackUrl = "{% block back_url %}{% url 'erpSchoolMobile:school-dashboard' %}{% endblock %}";
+            if (window.history.length > 1) {
+                window.history.back();
+            } else if (fallbackUrl) {
+                window.location.href = fallbackUrl;
+            }
+        }
+
+        function openBottomSheet(id) {
+            $('#' + id + ', .m-sheet-overlay').addClass('active');
+            $('body').addClass('drawer-open');
+        }
+
+        function closeBottomSheet() {
+            $('.m-sheet, .m-sheet-overlay').removeClass('active');
+            $('body').removeClass('drawer-open');
+        }
+
+        // Dynamic Tabs
+        $(document).on('click', '.m-tabbar .m-tab-btn', function () {
+            var target = $(this).data('tab');
+            var $bar = $(this).closest('.m-tabbar');
+            $bar.find('.m-tab-btn').removeClass('active');
+            $(this).addClass('active');
+            var $scope = $bar.parent();
+            $scope.find('.m-tab-pane').removeClass('active');
+            $scope.find('#tab-' + target).addClass('active');
+        });
+
+        function showMobileAlert(title, message, onClose) {
+            $('#m-status-text').text(message);
+            $('#m-status-dialog').dialog({
+                autoOpen: true,
+                modal: true,
+                resizable: false,
+                width: Math.min(340, $(window).width() - 32),
+                dialogClass: 'erp-dialog',
+                title: title || 'Notice',
+                buttons: {
+                    'OK': function () {
+                        $(this).dialog('close');
+                        if (typeof onClose === 'function') onClose();
+                    }
+                }
+            });
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

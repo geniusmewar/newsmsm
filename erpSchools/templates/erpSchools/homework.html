@@ -1,0 +1,518 @@
+{% extends "erpSchools/base.html" %}
+
+{% block title %}{{ school.name|default:"Admin" }} - Homework Management{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile.structure-1.4.5.min.css">
+<style>
+    .hw-wrap { max-width: 1380px; margin: 0 auto; color: #f1f5f9; padding: 14px 10px 56px; font-family: inherit; }
+    .hw-hero, .hw-card {
+        background: #0f172a;
+        border: 1px solid #1e3a8a;
+        border-radius: 20px; padding: 22px; margin-bottom: 20px;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+    .hw-hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .hw-hero h1 { margin: 0; font-family: 'Rajdhani', sans-serif; font-size: clamp(1.6rem, 2.4vw, 2.2rem); color: #fff; display: flex; align-items: center; gap: 12px; }
+    .hw-hero h1 i { color: #00bcd4; }
+    .hw-hero p { margin: 4px 0 0; font-size: 13px; color: #9fb4d4; }
+
+    /* KPIs */
+    .hw-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .hw-kpi {
+        background: #141c34; border: 1px solid #263554; border-radius: 16px; padding: 18px;
+        cursor: pointer; transition: transform 0.2s, border-color 0.2s;
+    }
+    .hw-kpi:hover { transform: translateY(-3px); border-color: #00bcd4; }
+    .hw-kpi strong { display: block; font-family: 'Rajdhani', sans-serif; font-size: 32px; color: #fff; line-height: 1.05; }
+    .hw-kpi span { font-size: 11px; color: #9fb4d4; text-transform: uppercase; letter-spacing: 0.7px; }
+
+    /* Dynamic Tabbar */
+    .hw-tabbar {
+        display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px;
+        background: #090f20; border: 1px solid #1e3a8a;
+        border-radius: 16px; margin-bottom: 18px; scrollbar-width: thin;
+        -webkit-overflow-scrolling: touch;
+    }
+    .hw-tab-btn {
+        flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px;
+        padding: 10px 15px; border-radius: 11px; border: 1px solid #1e293b;
+        background: #131c31; color: #9fb4d4;
+        font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+        transition: all 0.2s ease;
+    }
+    .hw-tab-btn:hover { color: #fff; background: #1e293b; border-color: #00bcd4; }
+    .hw-tab-btn.active {
+        color: #fff; background: linear-gradient(135deg, #3949ab, #00838f);
+        border-color: #00bcd4;
+    }
+
+    .hw-head {
+        display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+        margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #1e293b;
+    }
+    .hw-head h3 { margin: 0; font-family: 'Rajdhani', sans-serif; font-size: 22px; color: #fff; display: flex; align-items: center; gap: 8px; }
+
+    .hw-btn {
+        display: inline-flex; align-items: center; gap: 7px; padding: 9px 15px;
+        border: none; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+        text-decoration: none; transition: transform 0.2s, opacity 0.2s;
+    }
+    .hw-btn:hover { transform: translateY(-1px); opacity: 0.95; }
+    .hw-btn-primary { background: linear-gradient(135deg, #3949ab, #5c6bc0); color: #fff !important; }
+    .hw-btn-info { background: #1e3a5f; color: #7dd3fc !important; border: 1px solid #3b82f6; }
+    .hw-btn-danger { background: #4c1d24; color: #ff8a80 !important; border: 1px solid #ef4444; }
+    .hw-btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* Table & Mobile Cards */
+    .hw-table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid #1e293b; background: #0b1121; }
+    .hw-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .hw-table th {
+        background: #172554; color: #cbd5e1; text-transform: uppercase;
+        font-size: 11px; letter-spacing: 0.6px; padding: 12px; text-align: left; white-space: nowrap;
+    }
+    .hw-table td { padding: 12px; border-bottom: 1px solid #1e293b; color: #e2e8f0; vertical-align: middle; }
+    .hw-table tr:hover td { background: #13203d; }
+
+    .hw-mobile-list { display: none; list-style: none; padding: 0; margin: 0; gap: 10px; }
+    .hw-mcard { background: #131c31; border: 1px solid #263554; border-radius: 14px; padding: 14px; }
+
+    /* Badges & Priorities */
+    .priority-High { color: #ff6b6b; font-weight: 700; }
+    .priority-Normal { color: #ffd93d; font-weight: 600; }
+    .priority-Low { color: #6bc1ff; font-weight: 600; }
+
+    .hw-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .status-Published { background: #064e3b; color: #34d399; border: 1px solid #10b981; }
+    .status-Draft { background: #334155; color: #e2e8f0; border: 1px solid #64748b; }
+    .status-Closed { background: #4c1d24; color: #ff8a80; border: 1px solid #ef4444; }
+
+    /* jQuery UI Dialog - 100% Solid Non-Transparent Dark Theme */
+    .ui-widget-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        background: #020617 !important;
+        opacity: 0.88 !important;
+        z-index: 2000 !important;
+    }
+    .ui-dialog.hw-dialog {
+        background: #0f172a !important;
+        color: #f1f5f9 !important;
+        border: 2px solid #00bcd4 !important;
+        border-radius: 18px !important;
+        padding: 0 !important;
+        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.92) !important;
+        max-width: 96vw !important;
+        z-index: 2001 !important;
+        overflow: hidden;
+    }
+    .ui-dialog.hw-dialog .ui-dialog-titlebar {
+        background: #172554 !important;
+        border: none !important;
+        border-bottom: 1px solid #00bcd4 !important;
+        color: #ffffff !important;
+        padding: 14px 18px !important;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 19px; font-weight: 700;
+    }
+    .ui-dialog.hw-dialog .ui-dialog-titlebar-close {
+        background: #1e293b !important;
+        border: 1px solid #475569 !important;
+        color: #fff !important;
+        border-radius: 8px !important;
+        width: 30px !important; height: 30px !important;
+        right: 14px !important;
+    }
+    .ui-dialog.hw-dialog .ui-dialog-content {
+        background: #0f172a !important;
+        color: #f1f5f9 !important;
+        padding: 20px !important;
+        max-height: 75vh; overflow-y: auto;
+    }
+    .ui-dialog.hw-dialog .ui-dialog-buttonpane {
+        background: #0b1121 !important;
+        border-top: 1px solid #1e293b !important;
+        margin: 0 !important;
+        padding: 12px 18px !important;
+    }
+    .ui-dialog.hw-dialog .ui-dialog-buttonset button {
+        background: #1e293b !important;
+        color: #f1f5f9 !important;
+        border: 1px solid #475569 !important;
+        border-radius: 9px !important;
+        padding: 8px 16px !important;
+        font-weight: 600 !important; font-size: 13px !important;
+        cursor: pointer;
+    }
+    .ui-dialog.hw-dialog .ui-dialog-buttonset button:last-child {
+        background: linear-gradient(135deg, #3949ab, #00838f) !important;
+        border-color: #00bcd4 !important;
+        color: #ffffff !important;
+    }
+
+    /* Form Fields Inside Solid Dialogs */
+    .hw-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .hw-field { margin-bottom: 12px; }
+    .hw-field label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 5px; font-weight: 600; }
+    .hw-input {
+        width: 100%; box-sizing: border-box; padding: 10px 12px;
+        background: #0b1121 !important;
+        border: 1px solid #334155 !important;
+        border-radius: 10px; color: #ffffff !important;
+        font-size: 14px; font-family: inherit;
+    }
+    .hw-input option { background: #0f172a; color: #ffffff; }
+    .hw-input:focus { outline: none; border-color: #00bcd4 !important; box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.25); }
+
+    .hw-msg-body { text-align: center; padding: 12px 6px 6px; }
+    .hw-msg-icon {
+        width: 58px; height: 58px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 28px; font-weight: bold; margin-bottom: 12px;
+    }
+    .hw-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+    .hw-msg-icon.error { background: #4c1d24; color: #ff8a80; border: 2px solid #ef4444; }
+    .hw-msg-icon.warning { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+    .hw-hidden { display: none; }
+
+    @media (max-width: 768px) {
+        .hw-desktop { display: none; }
+        .hw-mobile-list { display: grid; }
+        .hw-row-2 { grid-template-columns: 1fr; }
+        .hw-hero, .hw-card { padding: 16px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hw-wrap" data-role="page" data-enhance="false">
+    <!-- Hero -->
+    <div class="hw-hero">
+        <div>
+            <h1><i class="fas fa-book-open"></i> Homework Management</h1>
+            <p>Manage and track homework assignments for all classes & sections.</p>
+        </div>
+        <button type="button" class="hw-btn hw-btn-primary" id="btnAssignHomework">
+            <i class="fas fa-plus"></i> Assign New Homework
+        </button>
+    </div>
+
+    <!-- KPIs -->
+    <div class="hw-kpis">
+        <div class="hw-kpi" data-filter="all">
+            <strong>{{ homeworks.count|default:0 }}</strong>
+            <span>Total Assignments</span>
+        </div>
+        <div class="hw-kpi" data-filter="Published">
+            <strong>{{ published_count|default:0 }}</strong>
+            <span>Published</span>
+        </div>
+        <div class="hw-kpi" data-filter="Draft">
+            <strong>{{ draft_count|default:0 }}</strong>
+            <span>Drafts</span>
+        </div>
+    </div>
+
+    <!-- Dynamic Tabbar -->
+    <div class="hw-tabbar" data-role="navbar" role="tablist">
+        <button type="button" class="hw-tab-btn active" data-filter="all"><i class="fas fa-layer-group"></i> All Assignments</button>
+        <button type="button" class="hw-tab-btn" data-filter="Published"><i class="fas fa-check-circle"></i> Published</button>
+        <button type="button" class="hw-tab-btn" data-filter="Draft"><i class="fas fa-clock"></i> Drafts</button>
+        <button type="button" class="hw-tab-btn" data-filter="Closed"><i class="fas fa-lock"></i> Closed</button>
+    </div>
+
+    <!-- Assignment List Card -->
+    <div class="hw-card">
+        <div class="hw-head">
+            <h3><i class="fas fa-list"></i> Assignment List</h3>
+            <input type="text" id="hwSearch" class="hw-input" style="max-width: 260px; padding: 8px 12px;" placeholder="Search title, class, subject...">
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="hw-table-wrap hw-desktop">
+            <table class="hw-table">
+                <thead>
+                    <tr>
+                        <th>Homework Title</th>
+                        <th>Class & Section</th>
+                        <th>Subject</th>
+                        <th>Teacher</th>
+                        <th>Due Date</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="hwTableBody">
+                    {% for hw in homeworks %}
+                    <tr class="hw-row" data-status="{{ hw.status }}" data-search="{{ hw.title|lower }} {{ hw.class_id.name|lower }} {{ hw.subject.name|lower }}">
+                        <td>
+                            <div style="font-weight: 600; color: #fff;">{{ hw.title }}</div>
+                            <div style="font-size: 12px; color: #9fb4d4;">{{ hw.homework_type|default:"Regular" }}</div>
+                        </td>
+                        <td>{{ hw.class_id.name }} - {{ hw.section_id.name }}</td>
+                        <td>{{ hw.subject.name }}</td>
+                        <td>{{ hw.teacher.first_name }} {{ hw.teacher.last_name }}</td>
+                        <td>{{ hw.due_date|date:"d M Y, H:i" }}</td>
+                        <td><span class="priority-{{ hw.priority }}">{{ hw.priority }}</span></td>
+                        <td><span class="hw-badge status-{{ hw.status }}">{{ hw.status }}</span></td>
+                        <td style="white-space:nowrap;">
+                            <button type="button" class="hw-btn hw-btn-sm hw-btn-info js-edit-hw"
+                                data-id="{{ hw.id }}"
+                                data-title="{{ hw.title|escapejs }}"
+                                data-type="{{ hw.homework_type|default:'Regular'|escapejs }}"
+                                data-class="{{ hw.class_id.id|default:'' }}"
+                                data-section="{{ hw.section_id.id|default:'' }}"
+                                data-subject="{{ hw.subject.id|default:'' }}"
+                                data-due="{{ hw.due_date|date:'Y-m-d\TH:i' }}"
+                                data-priority="{{ hw.priority }}"
+                                data-status="{{ hw.status }}"
+                                title="Edit"><i class="fas fa-edit"></i></button>
+                            <button type="button" class="hw-btn hw-btn-sm hw-btn-danger js-del-hw"
+                                data-id="{{ hw.id }}"
+                                data-title="{{ hw.title|escapejs }}"
+                                title="Delete"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" style="text-align:center; padding: 36px; color: #9fb4d4;">
+                            <i class="fas fa-folder-open" style="display:block; font-size:32px; margin-bottom:10px; opacity:0.6;"></i>
+                            No homework assignments found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Mobile Listview Cards -->
+        <ul class="hw-mobile-list" data-role="listview" data-inset="true" id="hwMobileList">
+            {% for hw in homeworks %}
+            <li class="hw-mcard hw-row" data-status="{{ hw.status }}" data-search="{{ hw.title|lower }} {{ hw.class_id.name|lower }} {{ hw.subject.name|lower }}">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                    <div>
+                        <strong style="color:#fff; font-size:15px;">{{ hw.title }}</strong>
+                        <div style="font-size:12px; color:#9fb4d4; margin-top:2px;">{{ hw.homework_type|default:"Regular" }}</div>
+                    </div>
+                    <span class="hw-badge status-{{ hw.status }}">{{ hw.status }}</span>
+                </div>
+                <div style="font-size:12px; color:#cbd5e1; margin: 10px 0; line-height:1.5;">
+                    <div><i class="fas fa-chalkboard"></i> {{ hw.class_id.name }} - {{ hw.section_id.name }} · {{ hw.subject.name }}</div>
+                    <div><i class="fas fa-user"></i> {{ hw.teacher.first_name }} {{ hw.teacher.last_name }}</div>
+                    <div><i class="fas fa-clock"></i> Due: {{ hw.due_date|date:"d M Y, H:i" }} · <span class="priority-{{ hw.priority }}">{{ hw.priority }}</span></div>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="hw-btn hw-btn-sm hw-btn-info js-edit-hw"
+                        data-id="{{ hw.id }}"
+                        data-title="{{ hw.title|escapejs }}"
+                        data-type="{{ hw.homework_type|default:'Regular'|escapejs }}"
+                        data-class="{{ hw.class_id.id|default:'' }}"
+                        data-section="{{ hw.section_id.id|default:'' }}"
+                        data-subject="{{ hw.subject.id|default:'' }}"
+                        data-due="{{ hw.due_date|date:'Y-m-d\TH:i' }}"
+                        data-priority="{{ hw.priority }}"
+                        data-status="{{ hw.status }}">Edit</button>
+                    <button type="button" class="hw-btn hw-btn-sm hw-btn-danger js-del-hw"
+                        data-id="{{ hw.id }}"
+                        data-title="{{ hw.title|escapejs }}">Delete</button>
+                </div>
+            </li>
+            {% empty %}
+            <li class="hw-mcard" style="text-align:center; color:#9fb4d4;">No homework assignments found.</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<!-- Dialog 1: Add / Edit Homework (Solid Background) -->
+<div id="dialog-homework" title="Assign Homework" class="hw-hidden">
+    <form id="homeworkForm">
+        {% csrf_token %}
+        <input type="hidden" name="homework_id" id="hwId">
+        <div class="hw-field">
+            <label>Homework Title *</label>
+            <input type="text" name="title" id="hwTitle" class="hw-input" placeholder="e.g. Chapter 5 Exercise 5.2" required>
+        </div>
+        <div class="hw-row-2">
+            <div class="hw-field">
+                <label>Homework Type</label>
+                <select name="homework_type" id="hwType" class="hw-input">
+                    <option value="Regular">Regular</option>
+                    <option value="Project">Project</option>
+                    <option value="Revision">Revision</option>
+                    <option value="Worksheet">Worksheet</option>
+                </select>
+            </div>
+            <div class="hw-field">
+                <label>Due Date & Time *</label>
+                <input type="datetime-local" name="due_date" id="hwDueDate" class="hw-input" required>
+            </div>
+        </div>
+        <div class="hw-row-2">
+            <div class="hw-field">
+                <label>Class ID *</label>
+                <input type="number" name="class_id" id="hwClassId" class="hw-input" placeholder="Class ID" required>
+            </div>
+            <div class="hw-field">
+                <label>Section ID</label>
+                <input type="number" name="section_id" id="hwSectionId" class="hw-input" placeholder="Section ID">
+            </div>
+        </div>
+        <div class="hw-row-2">
+            <div class="hw-field">
+                <label>Priority *</label>
+                <select name="priority" id="hwPriority" class="hw-input" required>
+                    <option value="Normal">Normal</option>
+                    <option value="High">High</option>
+                    <option value="Low">Low</option>
+                </select>
+            </div>
+            <div class="hw-field">
+                <label>Status *</label>
+                <select name="status" id="hwStatus" class="hw-input" required>
+                    <option value="Published">Published</option>
+                    <option value="Draft">Draft</option>
+                    <option value="Closed">Closed</option>
+                </select>
+            </div>
+        </div>
+        <div class="hw-field">
+            <label>Description / Instructions</label>
+            <textarea name="description" id="hwDescription" class="hw-input" rows="3" placeholder="Enter detailed instructions..."></textarea>
+        </div>
+    </form>
+</div>
+
+<!-- Status Dialog (Success / Failed / Warning) -->
+<div id="hw-msg-dialog" title="Status" class="hw-hidden">
+    <div class="hw-msg-body">
+        <div id="hw-msg-icon" class="hw-msg-icon success">✓</div>
+        <p id="hw-msg-text" style="margin:0; font-size:15px; line-height:1.5;"></p>
+    </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div id="hw-confirm-dialog" title="Confirm Action" class="hw-hidden">
+    <div class="hw-msg-body">
+        <div class="hw-msg-icon warning">?</div>
+        <p id="hw-confirm-text" style="margin:0; font-size:15px; line-height:1.5;"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script>
+$(function () {
+    function showStatus(type, title, msg, onClose) {
+        const icons = { success: "✓", error: "✕", warning: "!" };
+        $("#hw-msg-icon").attr("class", "hw-msg-icon " + type).text(icons[type] || "i");
+        $("#hw-msg-text").text(msg);
+        $("#hw-msg-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "hw-dialog", title: title,
+            buttons: {
+                "OK": function () {
+                    $(this).dialog("close");
+                    if (typeof onClose === "function") onClose();
+                }
+            }
+        });
+    }
+
+    function showConfirm(msg, onConfirm) {
+        $("#hw-confirm-text").text(msg);
+        $("#hw-confirm-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "hw-dialog",
+            buttons: {
+                "Cancel": function () { $(this).dialog("close"); },
+                "Confirm": function () {
+                    $(this).dialog("close");
+                    if (typeof onConfirm === "function") onConfirm();
+                }
+            }
+        });
+    }
+
+    // Dynamic Tabbar & KPI Filter
+    function applyFilter(status, query) {
+        const q = (query || "").toLowerCase().trim();
+        $(".hw-row").each(function () {
+            const rowStatus = $(this).data("status");
+            const rowSearch = String($(this).data("search") || "");
+            const matchStatus = (status === "all" || rowStatus === status);
+            const matchSearch = (!q || rowSearch.indexOf(q) !== -1);
+            $(this).toggle(matchStatus && matchSearch);
+        });
+    }
+
+    let currentFilter = "all";
+    $(".hw-tab-btn, .hw-kpi").on("click", function () {
+        const filter = $(this).data("filter");
+        if (!filter) return;
+        currentFilter = filter;
+        $(".hw-tab-btn").removeClass("active");
+        $('.hw-tab-btn[data-filter="' + filter + '"]').addClass("active");
+        applyFilter(currentFilter, $("#hwSearch").val());
+    });
+
+    $("#hwSearch").on("input", function () {
+        applyFilter(currentFilter, $(this).val());
+    });
+
+    // Solid Form Dialog
+    $("#dialog-homework").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: Math.min(580, $(window).width() - 24),
+        dialogClass: "hw-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save Homework": function () { $("#homeworkForm").trigger("submit"); }
+        }
+    });
+
+    $("#btnAssignHomework").on("click", function () {
+        $("#homeworkForm")[0].reset();
+        $("#hwId").val("");
+        $("#dialog-homework").dialog("option", "title", "Assign New Homework").dialog("open");
+    });
+
+    $(document).on("click", ".js-edit-hw", function () {
+        const $b = $(this);
+        $("#hwId").val($b.data("id"));
+        $("#hwTitle").val($b.data("title"));
+        $("#hwType").val($b.data("type") || "Regular");
+        $("#hwClassId").val($b.data("class") || "");
+        $("#hwSectionId").val($b.data("section") || "");
+        $("#hwDueDate").val($b.data("due") || "");
+        $("#hwPriority").val($b.data("priority") || "Normal");
+        $("#hwStatus").val($b.data("status") || "Published");
+        $("#dialog-homework").dialog("option", "title", "Edit Homework").dialog("open");
+    });
+
+    $("#homeworkForm").on("submit", function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        const title = $("#hwTitle").val().trim();
+        const isEdit = Boolean($("#hwId").val());
+        $("#dialog-homework").dialog("close");
+        showStatus("success", "Success", isEdit
+            ? "Homework '" + title + "' updated successfully!"
+            : "Homework '" + title + "' assigned successfully!");
+    });
+
+    $(document).on("click", ".js-del-hw", function () {
+        const title = $(this).data("title");
+        showConfirm("Are you sure you want to delete '" + title + "'?", function () {
+            showStatus("success", "Deleted", "Homework '" + title + "' has been removed.");
+        });
+    });
+});
+</script>
+{% endblock %}

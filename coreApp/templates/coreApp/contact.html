@@ -1,0 +1,100 @@
+{% extends 'coreApp/base.html' %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">
+      <div class="badge-dot"></div>
+      <span>Contact Us</span>
+    </div>
+    <h1 class="hero-title">
+      <span class="line1">Get In Touch</span>
+      <span class="line2">With Genius Mewar</span>
+    </h1>
+    <p class="hero-sub">
+      Ready to transform your business with our Web, iOS, Android development, 3D design, or graphic design services? Let's discuss your digital project today.
+    </p>
+    <div class="hero-btns">
+      <a href="#contact-form" class="btn-primary" style="text-decoration: none;">Send Message</a>
+      {% comment %} <a href="tel:+918764118160" class="btn-outline" style="text-decoration: none;">Call Now</a> {% endcomment %}
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section class="contact-section">
+  <div class="section-header">
+    <div class="section-tag">Contact Information</div>
+    <h2 class="section-title">We're Here to Help</h2>
+    <p style="text-align: center; color: #666; max-width: 600px; margin: 10px auto;">For any queries regarding our software subscriptions, app development, or digital payments, reach out to us below.</p>
+  </div>
+
+  <div class="contact-grid" style="display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; margin-bottom: 40px;">
+    
+    <!-- Email Card -->
+    <div class="contact-card" style="flex: 1; min-width: 250px; text-align: center; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
+      <div class="contact-icon" style="font-size: 2rem; margin-bottom: 10px;">📧</div>
+      <h3>Email Support</h3>
+      <p style="margin: 0;"><strong>geniusmewar1@gmail.com</strong></p>
+      <p style="font-size: 0.85rem; color: #888;">We typically reply within 24 hours</p>
+    </div>
+    
+    <!-- Phone Card -->
+    <div class="contact-card" style="flex: 1; min-width: 250px; text-align: center; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
+      <div class="contact-icon" style="font-size: 2rem; margin-bottom: 10px;">📞</div>
+      <h3>Call Us</h3>
+      <p style="margin: 0;"><strong>+91 8764118160</strong></p>
+      <p style="font-size: 0.85rem; color: #888;">Mon - Sat, 09:00 AM to 05:00 PM</p>
+    </div>
+    
+    <!-- Address Card -->
+    <div class="contact-card" style="flex: 1; min-width: 250px; text-align: center; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
+      <div class="contact-icon" style="font-size: 2rem; margin-bottom: 10px;">📍</div>
+      <h3>Registered Office</h3>
+      <p style="margin: 0; font-size: 0.95rem;">Old Chittorgarh Road (Ghosundi), Near Indian Petrol Pump Bassi, Chittorgarh, Rajasthan, India - 312022</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- PHONEPE GATEWAY REQUIREMENT: CONTACT / SUPPORT FORM -->
+<div class="divider"></div>
+
+{% comment %} <section id="contact-form" class="form-section" style="max-width: 800px; margin: 0 auto 50px auto; padding: 30px; background: #f9f9f9; border-radius: 10px;">
+  <h3 style="text-align: center; margin-bottom: 20px;">Send Us a Message</h3>
+  <form action="#" method="POST" style="display: flex; flex-direction: column; gap: 15px;">
+    <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+      <div style="flex: 1; min-width: 200px;">
+        <label for="name" style="font-weight: bold; font-size: 0.9rem;">Full Name *</label>
+        <input type="text" id="name" name="name" required style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+      </div>
+      <div style="flex: 1; min-width: 200px;">
+        <label for="email" style="font-weight: bold; font-size: 0.9rem;">Email Address *</label>
+        <input type="email" id="email" name="email" required style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+      </div>
+    </div>
+    
+    <div>
+      <label for="subject" style="font-weight: bold; font-size: 0.9rem;">Subject / Query Type *</label>
+      <select id="subject" name="subject" required style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+        <option value="">Select an option</option>
+        <option value="software_dev">Software & App Development</option>
+        <option value="design">3D & Graphic Design Services</option>
+        <option value="subscription">Subscription Plans</option>
+        <option value="payment_billing">Payment, Billing & Refunds</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+    
+    <div>
+      <label for="message" style="font-weight: bold; font-size: 0.9rem;">Your Message *</label>
+      <textarea id="message" name="message" rows="5" required style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;"></textarea>
+    </div>
+    
+    <button type="submit" style="background-color: #0056b3; color: white; padding: 12px 20px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.3s;">
+      Submit Inquiry
+    </button>
+  </form>
+</section> {% endcomment %}
+{% endblock %}

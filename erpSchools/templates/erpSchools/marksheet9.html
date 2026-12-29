@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>3D A4 Progress Report - AMAN FATIMA</title>
+
+    <!-- jQuery Mobile & jQuery UI CSS -->
+    <link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.css" media="screen">
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/smoothness/jquery-ui.css" media="screen">
+
+    <!-- jQuery & JS Libraries -->
+    <script src="https://code.jquery.com/jquery-1.11.3.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+    <script src="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #e4e9f2;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* A4 Fixed Dimensions for Print and Preview */
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            padding: 12mm 15mm;
+            box-sizing: border-box;
+            position: relative;
+            transition: all 0.5s ease;
+        }
+
+        /* ---------------------------------------------------------
+           THEME 1: 3D Neumorphism Embossed
+           --------------------------------------------------------- */
+        .theme-neumorph {
+            background: #e0e5ec;
+            color: #333;
+            box-shadow: 15px 15px 30px #a3b1c6, -15px -15px 30px #ffffff;
+            border-radius: 15px;
+        }
+        .theme-neumorph .header-box {
+            background: #e0e5ec;
+            box-shadow: inset 5px 5px 10px #a3b1c6, inset -5px -5px 10px #ffffff;
+            border-radius: 10px;
+        }
+        .theme-neumorph .card-3d {
+            background: #e0e5ec;
+            box-shadow: inset 4px 4px 8px #a3b1c6, inset -4px -4px 8px #ffffff;
+            border-radius: 8px;
+        }
+        .theme-neumorph th { background: #d1d9e6; color: #1e293b; }
+        .theme-neumorph td { border: 1px solid #cbd5e1; background: #e0e5ec; }
+
+        /* ---------------------------------------------------------
+           THEME 2: 3D Glassmorphism
+           --------------------------------------------------------- */
+        .theme-glass {
+            background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+            color: #1e293b;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            border-radius: 15px;
+        }
+        .theme-glass .header-box, .theme-glass .card-3d {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 8px 20px rgba(31, 38, 135, 0.1);
+            border-radius: 10px;
+        }
+        .theme-glass th { background: rgba(255, 255, 255, 0.7); color: #0f172a; }
+        .theme-glass td { background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.4); }
+
+        /* ---------------------------------------------------------
+           THEME 3: 3D Vibrant Gradient Cards
+           --------------------------------------------------------- */
+        .theme-vibrant {
+            background: #f8fafc;
+            color: #0f172a;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            border: 3px solid #3b82f6;
+            border-radius: 15px;
+        }
+        .theme-vibrant .header-box {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3);
+        }
+        .theme-vibrant .card-3d {
+            background: #ffffff;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.08);
+            border-left: 5px solid #3b82f6;
+            border-radius: 8px;
+        }
+        .theme-vibrant th { background: #1e293b; color: white; }
+        .theme-vibrant td { border: 1px solid #e2e8f0; background: #ffffff; }
+
+        /* Layout Structure */
+        .header-box { text-align: center; padding: 15px; margin-bottom: 15px; }
+        .header-box h1 { margin: 0; font-size: 22px; text-transform: uppercase; font-weight: 700; }
+        .header-box h3 { margin: 5px 0 0; font-size: 14px; font-weight: 500; }
+
+        .student-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            padding: 12px;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+        .student-grid p { margin: 4px 0; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+            font-size: 12px;
+        }
+        th, td { padding: 8px 4px; text-align: center; }
+        th { font-weight: 700; text-transform: uppercase; font-size: 11px; }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+            font-size: 12px;
+        }
+        .card-3d { padding: 10px; }
+        .card-3d h4 { margin: 0 0 6px 0; font-size: 13px; border-bottom: 1px solid rgba(0,0,0,0.1); padding-bottom: 4px; }
+        .card-3d p { margin: 3px 0; }
+
+        .signatures {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            text-align: center;
+            font-size: 12px;
+            border-top: 2px dashed rgba(0,0,0,0.2);
+            padding-top: 15px;
+        }
+        .sig-block { width: 30%; }
+
+        /* Print Settings for A4 Paper */
+        @media print {
+            @page { size: A4; margin: 0; }
+            body { background: white; margin: 0; padding: 0; }
+            .no-print, .ui-header, .ui-footer, .theme-switcher-panel { display: none !important; }
+            .a4-page {
+                width: 210mm;
+                height: 297mm;
+                margin: 0;
+                padding: 12mm 15mm;
+                box-shadow: none;
+                border-radius: 0;
+            }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+
+        .theme-switcher-panel { text-align: center; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+<div data-role="page" style="background: transparent;">
+    <div data-role="main" class="ui-content" style="padding:0;">
+        
+        <!-- Controls Panel (Hidden on Print) -->
+        <div class="theme-switcher-panel no-print">
+            <fieldset data-role="controlgroup" data-type="horizontal" data-mini="true">
+                <input type="radio" name="theme-choice" id="t-neu" value="theme-neumorph" checked="checked">
+                <label for="t-neu">3D Neumorphism</label>
+                
+                <input type="radio" name="theme-choice" id="t-glass" value="theme-glass">
+                <label for="t-glass">3D Glass</label>
+                
+                <input type="radio" name="theme-choice" id="t-vib" value="theme-vibrant">
+                <label for="t-vib">3D Vibrant</label>
+            </fieldset>
+            <button class="ui-btn ui-btn-inline ui-icon-action ui-btn-icon-left ui-corner-all" style="background:#10b981; color:white; text-shadow:none;" onclick="window.print()">Print A4 Marksheet</button>
+        </div>
+
+        <!-- A4 Page Container -->
+        <div class="a4-page theme-neumorph" id="marksheet-wrapper">
+            
+            <!-- School Header -->
+            <div class="header-box">
+                <h1>Adarsh Public U. P. School Bassi[cite: 1]</h1>
+                <h3>Progress Report • Session: 2025-26[cite: 1]</h3>
+            </div>
+
+            <!-- Student Details Grid -->
+            <div class="student-grid card-3d">
+                <div>
+                    <p><strong>Student Name:</strong> AMAN FATIMA[cite: 1]</p>
+                    <p><strong>Father's Name:</strong> MOHAMMAD AKRAM[cite: 1]</p>
+                    <p><strong>Mother's Name:</strong> BUSHRA BANU[cite: 1]</p>
+                    <p><strong>Date of Birth:</strong> 17 Dec 2016[cite: 1]</p>
+                </div>
+                <div>
+                    <p><strong>Roll No:</strong> 62[cite: 1]</p>
+                    <p><strong>Class & Section:</strong> IV-A[cite: 1]</p>
+                    <p><strong>Admission No:</strong> 1558[cite: 1]</p>
+                    <p><strong>Date:</strong> 25/03/2026[cite: 1]</p>
+                </div>
+            </div>
+
+            <!-- Academic Marks Table -->
+            <table>
+                <thead>
+                    <tr>
+                        <th rowspan="2">Subject[cite: 1]</th>
+                        <th colspan="3">Test[cite: 1]</th>
+                        <th colspan="2">Half Yearly[cite: 1]</th>
+                        <th colspan="2">Yearly[cite: 1]</th>
+                        <th rowspan="2">Total[cite: 1]</th>
+                        <th rowspan="2">Grade[cite: 1]</th>
+                    </tr>
+                    <tr>
+                        <th>First[cite: 1]</th><th>Second[cite: 1]</th><th>Third[cite: 1]</th>
+                        <th>Oral[cite: 1]</th><th>Written[cite: 1]</th>
+                        <th>Oral[cite: 1]</th><th>Written[cite: 1]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="text-align:left; font-weight:600;">Hindi[cite: 1]</td>
+                        <td>10[cite: 1]</td><td>8[cite: 1]</td><td>8[cite: 1]</td>
+                        <td>10[cite: 1]</td><td>40[cite: 1]</td>
+                        <td>8[cite: 1]</td><td>47[cite: 1]</td>
+                        <td><strong>163</strong>[cite: 1]</td>
+                        <td><strong>B</strong>[cite: 1]</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left; font-weight:600;">English[cite: 1]</td>
+                        <td>10[cite: 1]</td><td>8[cite: 1]</td><td>9[cite: 1]</td>
+                        <td>10[cite: 1]</td><td>45[cite: 1]</td>
+                        <td>10[cite: 1]</td><td>38[cite: 1]</td>
+                        <td><strong>178</strong>[cite: 1]</td>
+                        <td><strong>A</strong>[cite: 1]</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left; font-weight:600;">Mathematics[cite: 1]</td>
+                        <td>10[cite: 1]</td><td>7[cite: 1]</td><td>10[cite: 1]</td>
+                        <td>10[cite: 1]</td><td>37[cite: 1]</td>
+                        <td>7[cite: 1]</td><td>53[cite: 1]</td>
+                        <td><strong>166</strong>[cite: 1]</td>
+                        <td><strong>B</strong>[cite: 1]</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left; font-weight:600;">Environmental Study[cite: 1]</td>
+                        <td>10[cite: 1]</td><td>8[cite: 1]</td><td>9[cite: 1]</td>
+                        <td>10[cite: 1]</td><td>41[cite: 1]</td>
+                        <td>10[cite: 1]</td><td>38[cite: 1]</td>
+                        <td><strong>174</strong>[cite: 1]</td>
+                        <td><strong>A</strong>[cite: 1]</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Summary Blocks -->
+            <div class="summary-grid">
+                <div class="card-3d">
+                    <h4>Overall Summary[cite: 1]</h4>
+                    <p><strong>Total Marks:</strong> 681 / 800[cite: 1]</p>
+                    <p><strong>Percentage:</strong> 85.12%[cite: 1]</p>
+                    <p><strong>Class Rank:</strong> 7/23[cite: 1]</p>
+                    <p><strong>Status:</strong> <span style="color:#059669; font-weight:bold;">PASS</span>[cite: 1]</p>
+                </div>
+                
+                <div class="card-3d">
+                    <h4>Co-Scholastic[cite: 1]</h4>
+                    <p><strong>Work Exp:</strong> 93 (A)[cite: 1]</p>
+                    <p><strong>Health & PE:</strong> 95 (A)[cite: 1]</p>
+                    <p><strong>Art Edu:</strong> 95 (A)[cite: 1]</p>
+                </div>
+
+                <div class="card-3d">
+                    <h4>Attendance[cite: 1]</h4>
+                    <p><strong>Annual Present:</strong> 322.0[cite: 1]</p>
+                    <p><strong>Total Days:</strong> 346.0[cite: 1]</p>
+                </div>
+            </div>
+
+            <!-- Signatures Section -->
+            <div class="signatures">
+                <div class="sig-block">
+                    <p><strong>वन्दना बाबर</strong>[cite: 1]</p>
+                    <p><small>Class Teacher[cite: 1]</small></p>
+                </div>
+                <div class="sig-block">
+                    <p><strong>मनासोनी</strong>[cite: 1]</p>
+                    <p><small>परीक्षा प्रभारी (Head of Exam)[cite: 1]</small></p>
+                </div>
+                <div class="sig-block">
+                    <p><strong>ताड</strong>[cite: 1]</p>
+                    <p><small>प्रधानाध्यापक, आदर्श पब्लिक उ.प्रा.वि. बस्सी, चित्तौड़गढ़[cite: 1]</small></p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        // Theme Switcher using jQuery UI effect
+        $('input[name="theme-choice"]').on("change", function() {
+            var selectedTheme = $(this).val();
+            $("#marksheet-wrapper").effect("pulsate", { times: 1 }, 300, function() {
+                $(this).removeClass("theme-neumorph theme-glass theme-vibrant").addClass(selectedTheme);
+            });
+        });
+    });
+</script>
+
+</body>
+</html>

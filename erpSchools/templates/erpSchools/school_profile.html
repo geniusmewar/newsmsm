@@ -1,0 +1,590 @@
+{% extends 'erpSchools/base.html' %}
+{% load static %}
+
+{% block title %}School Profile - {{ school.name|default:"School" }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile.structure-1.4.5.min.css">
+<style>
+    .sp-wrap { max-width: 1320px; margin: 0 auto; color: #f1f5f9; padding: 14px 10px 56px; font-family: inherit; }
+    .sp-hero, .sp-card {
+        background: #0f172a;
+        border: 1px solid #1e3a8a;
+        border-radius: 20px;
+        padding: 22px;
+        margin-bottom: 20px;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+    .sp-hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+    .sp-hero-left { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .sp-logo-box {
+        width: 76px; height: 76px;
+        border-radius: 18px;
+        background: linear-gradient(135deg, #0077b6, #00bcd4);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 34px; overflow: hidden;
+        border: 2px solid #38bdf8;
+        flex-shrink: 0;
+    }
+    .sp-logo-box img { width: 100%; height: 100%; object-fit: cover; }
+    .sp-hero h1 {
+        margin: 0;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: clamp(1.5rem, 2.4vw, 2.1rem);
+        color: #fff;
+    }
+    .sp-hero p { margin: 4px 0 0; font-size: 13px; color: #9fb4d4; }
+
+    /* KPI / Quick Status */
+    .sp-kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+    .sp-kpi {
+        background: #141c34;
+        border: 1px solid #263554;
+        border-radius: 16px;
+        padding: 16px 18px;
+    }
+    .sp-kpi strong {
+        display: block;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 24px;
+        color: #fff;
+        line-height: 1.15;
+    }
+    .sp-kpi span {
+        font-size: 11px;
+        color: #9fb4d4;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+    }
+
+    /* Dynamic Tabbar */
+    .sp-tabbar {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 10px 12px;
+        background: #090f20;
+        border: 1px solid #1e3a8a;
+        border-radius: 16px;
+        margin-bottom: 18px;
+        scrollbar-width: thin;
+        -webkit-overflow-scrolling: touch;
+    }
+    .sp-tab-btn {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 10px 16px;
+        border-radius: 11px;
+        border: 1px solid #1e293b;
+        background: #131c31;
+        color: #9fb4d4;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+    }
+    .sp-tab-btn:hover { color: #fff; background: #1e293b; border-color: #00bcd4; }
+    .sp-tab-btn.active {
+        color: #fff;
+        background: linear-gradient(135deg, #3949ab, #00838f);
+        border-color: #00bcd4;
+    }
+
+    .sp-pane { display: none; }
+    .sp-pane.active { display: block; animation: spFade 0.2s ease; }
+    @keyframes spFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .sp-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #1e293b;
+    }
+    .sp-head h3 {
+        margin: 0;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 21px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* Info List */
+    .sp-info-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+    }
+    .sp-info-item {
+        background: #0b1121;
+        border: 1px solid #1e293b;
+        border-radius: 12px;
+        padding: 13px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .sp-info-item span { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.6px; }
+    .sp-info-item strong { font-size: 15px; color: #f8fafc; word-break: break-word; }
+
+    /* Buttons */
+    .sp-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border: none;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        transition: transform 0.2s, opacity 0.2s;
+    }
+    .sp-btn:hover { transform: translateY(-1px); opacity: 0.95; }
+    .sp-btn-primary { background: linear-gradient(135deg, #3949ab, #00838f); color: #fff !important; }
+    .sp-btn-success { background: linear-gradient(135deg, #1b5e20, #26de81); color: #fff !important; }
+    .sp-btn-secondary { background: #1e293b; color: #f1f5f9 !important; border: 1px solid #475569; }
+
+    .sp-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+    .badge-ok { background: #064e3b; color: #34d399; border: 1px solid #10b981; }
+    .badge-no { background: #4c1d24; color: #ff8a80; border: 1px solid #ef4444; }
+
+    /* jQuery UI Dialog - 100% Solid Non-Transparent Theme */
+    .ui-widget-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        background: #020617 !important;
+        opacity: 0.88 !important;
+        z-index: 2000 !important;
+    }
+    .ui-dialog.sp-dialog {
+        background: #0f172a !important;
+        color: #f1f5f9 !important;
+        border: 2px solid #00bcd4 !important;
+        border-radius: 18px !important;
+        padding: 0 !important;
+        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.92) !important;
+        max-width: 96vw !important;
+        z-index: 2001 !important;
+        overflow: hidden;
+    }
+    .ui-dialog.sp-dialog .ui-dialog-titlebar {
+        background: #172554 !important;
+        border: none !important;
+        border-bottom: 1px solid #00bcd4 !important;
+        color: #ffffff !important;
+        padding: 14px 18px !important;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 19px;
+        font-weight: 700;
+    }
+    .ui-dialog.sp-dialog .ui-dialog-titlebar-close {
+        background: #1e293b !important;
+        border: 1px solid #475569 !important;
+        color: #fff !important;
+        border-radius: 8px !important;
+        width: 30px !important;
+        height: 30px !important;
+        right: 14px !important;
+    }
+    .ui-dialog.sp-dialog .ui-dialog-content {
+        background: #0f172a !important;
+        color: #f1f5f9 !important;
+        padding: 20px !important;
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+    .ui-dialog.sp-dialog .ui-dialog-buttonpane {
+        background: #0b1121 !important;
+        border-top: 1px solid #1e293b !important;
+        margin: 0 !important;
+        padding: 12px 18px !important;
+    }
+    .ui-dialog.sp-dialog .ui-dialog-buttonset button {
+        background: #1e293b !important;
+        color: #f1f5f9 !important;
+        border: 1px solid #475569 !important;
+        border-radius: 9px !important;
+        padding: 8px 16px !important;
+        font-weight: 600 !important;
+        font-size: 13px !important;
+        cursor: pointer;
+    }
+    .ui-dialog.sp-dialog .ui-dialog-buttonset button:last-child {
+        background: linear-gradient(135deg, #3949ab, #00838f) !important;
+        border-color: #00bcd4 !important;
+        color: #ffffff !important;
+    }
+
+    /* Form Fields Inside Solid Dialog */
+    .sp-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .sp-field { margin-bottom: 12px; }
+    .sp-field label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 5px; font-weight: 600; }
+    .sp-input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        background: #0b1121 !important;
+        border: 1px solid #334155 !important;
+        border-radius: 10px;
+        color: #ffffff !important;
+        font-size: 14px;
+        font-family: inherit;
+    }
+    .sp-input:focus { outline: none; border-color: #00bcd4 !important; box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.25); }
+
+    .sp-msg-body { text-align: center; padding: 12px 6px 6px; }
+    .sp-msg-icon {
+        width: 58px; height: 58px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        font-weight: bold;
+        margin-bottom: 12px;
+    }
+    .sp-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+    .sp-msg-icon.error { background: #4c1d24; color: #ff8a80; border: 2px solid #ef4444; }
+    .sp-msg-icon.warning { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+    .sp-hidden { display: none; }
+
+    @media (max-width: 768px) {
+        .sp-row-2 { grid-template-columns: 1fr; }
+        .sp-hero, .sp-card { padding: 16px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sp-wrap" data-role="page" data-enhance="false">
+    <!-- Hero -->
+    <div class="sp-hero">
+        <div class="sp-hero-left">
+            <div class="sp-logo-box">
+                {% if school and school.logo %}
+                    <img src="{{ school.logo.url }}" alt="School Logo">
+                {% else %}
+                    🏫
+                {% endif %}
+            </div>
+            <div>
+                <h1>{{ school.name|default:"School" }} - School Profile</h1>
+                <p>Manage your institution's basic information, address, and tax details.</p>
+            </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="sp-btn sp-btn-primary" id="btnEditProfile">
+                <i class="fas fa-edit"></i> Edit Profile
+            </button>
+            <a href="{% url 'erpSchools:wallet' %}" class="sp-btn sp-btn-success">
+                <i class="fas fa-wallet"></i> Go to Wallet
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Status KPIs -->
+    <div class="sp-kpis">
+        <div class="sp-kpi">
+            <strong>{{ school.name|default:"Not Set" }}</strong>
+            <span>School Name</span>
+        </div>
+        <div class="sp-kpi">
+            <strong>{{ school.udise|default:"Not Set" }}</strong>
+            <span>Udise Number</span>
+        </div>
+        <div class="sp-kpi">
+            <strong><span class="sp-badge {% if school.is_verified %}badge-ok{% else %}badge-no{% endif %}">{% if school.is_verified %}Yes{% else %}No{% endif %}</span></strong>
+            <span>Verified</span>
+        </div>
+        <div class="sp-kpi">
+            <strong><span class="sp-badge {% if school.is_active %}badge-ok{% else %}badge-no{% endif %}">{% if school.is_active %}Yes{% else %}No{% endif %}</span></strong>
+            <span>Active Status</span>
+        </div>
+    </div>
+
+    <!-- Dynamic Tabbar -->
+    <div class="sp-tabbar" data-role="navbar" role="tablist">
+        <button type="button" class="sp-tab-btn active" data-tab="overview"><i class="fas fa-school"></i> Basic Info</button>
+        <button type="button" class="sp-tab-btn" data-tab="address"><i class="fas fa-map-marker-alt"></i> Address & Location</button>
+        <button type="button" class="sp-tab-btn" data-tab="compliance"><i class="fas fa-file-invoice"></i> Tax & Verification</button>
+    </div>
+
+    <!-- TAB 1: Basic Info -->
+    <div id="tab-overview" class="sp-pane active">
+        <div class="sp-card">
+            <div class="sp-head">
+                <h3><i class="fas fa-info-circle"></i> Institution Details</h3>
+            </div>
+            <ul class="sp-info-list" data-role="listview" data-inset="true">
+                <li class="sp-info-item"><span>Name</span><strong>{{ school.name|default:"Not Set" }}</strong></li>
+                <li class="sp-info-item"><span>Udise</span><strong>{{ school.udise|default:"Not Set" }}</strong></li>
+                <li class="sp-info-item"><span>Email</span><strong>{{ school.email|default:"Not Set" }}</strong></li>
+                <li class="sp-info-item"><span>Phone</span><strong>{{ school.phone|default:"Not Set" }}</strong></li>
+                <li class="sp-info-item"><span>Owner Username</span><strong>{{ school.owner.username|default:"Not Set" }}</strong></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- TAB 2: Address & Location -->
+    <div id="tab-address" class="sp-pane">
+        <div class="sp-card">
+            <div class="sp-head">
+                <h3><i class="fas fa-map-marker-alt"></i> Address & Location</h3>
+            </div>
+            <ul class="sp-info-list" data-role="listview" data-inset="true">
+                <li class="sp-info-item"><span>Address</span><strong>{{ school.address_line_1|default:"Not Set" }}</strong></li>
+                <li class="sp-info-item"><span>City</span><strong>{{ school.city|default:"Not Set" }}</strong></li>
+                <li class="sp-info-item"><span>District</span><strong>{{ school.district|default:"Not Set" }}</strong></li>
+                <li class="sp-info-item"><span>State</span><strong>{{ school.state|default:"Not Set" }}</strong></li>
+                <li class="sp-info-item"><span>Country</span><strong>{{ school.country|default:"Not Set" }}</strong></li>
+                <li class="sp-info-item"><span>Postal Code</span><strong>{{ school.postal_code|default:"Not Set" }}</strong></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- TAB 3: Tax & Verification -->
+    <div id="tab-compliance" class="sp-pane">
+        <div class="sp-card">
+            <div class="sp-head">
+                <h3><i class="fas fa-file-invoice"></i> Tax & Verification</h3>
+            </div>
+            <ul class="sp-info-list" data-role="listview" data-inset="true">
+                <li class="sp-info-item"><span>GSTIN</span><strong>{{ school.gstin|default:"Not Set" }}</strong></li>
+                <li class="sp-info-item"><span>PAN</span><strong>{{ school.pan_number|default:"Not Set" }}</strong></li>
+                <li class="sp-info-item"><span>Verified</span><strong>{% if school.is_verified %}Yes{% else %}No{% endif %}</strong></li>
+                <li class="sp-info-item"><span>Active</span><strong>{% if school.is_active %}Yes{% else %}No{% endif %}</strong></li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Solid Edit School Profile Dialog (Zero Transparency) -->
+<div id="dialog-profile" title="Edit School Profile" class="sp-hidden">
+    <form id="profileForm" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="sp-row-2">
+            <div class="sp-field">
+                <label>Name *</label>
+                <input type="text" name="name" id="profileName" class="sp-input" value="{{ school.name|default:'' }}" required>
+            </div>
+            <div class="sp-field">
+                <label>Email *</label>
+                <input type="email" name="email" id="profileEmail" class="sp-input" value="{{ school.email|default:'' }}" required>
+            </div>
+        </div>
+        <div class="sp-row-2">
+            <div class="sp-field">
+                <label>Phone</label>
+                <input type="text" name="phone" id="profilePhone" class="sp-input" value="{{ school.phone|default:'' }}">
+            </div>
+            <div class="sp-field">
+                <label>Address Line 1</label>
+                <input type="text" name="address_line_1" id="profileAddress" class="sp-input" value="{{ school.address_line_1|default:'' }}">
+            </div>
+        </div>
+        <div class="sp-row-2">
+            <div class="sp-field">
+                <label>City</label>
+                <input type="text" name="city" id="profileCity" class="sp-input" value="{{ school.city|default:'' }}">
+            </div>
+            <div class="sp-field">
+                <label>District</label>
+                <input type="text" name="district" id="profileDistrict" class="sp-input" value="{{ school.district|default:'' }}">
+            </div>
+        </div>
+        <div class="sp-row-2">
+            <div class="sp-field">
+                <label>State</label>
+                <input type="text" name="state" id="profileState" class="sp-input" value="{{ school.state|default:'' }}">
+            </div>
+            <div class="sp-field">
+                <label>Country</label>
+                <input type="text" name="country" id="profileCountry" class="sp-input" value="{{ school.country|default:'India' }}">
+            </div>
+        </div>
+        <div class="sp-row-2">
+            <div class="sp-field">
+                <label>Postal Code</label>
+                <input type="text" name="postal_code" id="profilePostalCode" class="sp-input" value="{{ school.postal_code|default:'' }}">
+            </div>
+            <div class="sp-field">
+                <label>GSTIN</label>
+                <input type="text" name="gstin" id="profileGstin" class="sp-input" maxlength="15" value="{{ school.gstin|default:'' }}">
+            </div>
+        </div>
+        <div class="sp-row-2">
+            <div class="sp-field">
+                <label>PAN Number</label>
+                <input type="text" name="pan_number" id="profilePan" class="sp-input" maxlength="10" value="{{ school.pan_number|default:'' }}">
+            </div>
+            <div class="sp-field">
+                <label>Logo</label>
+                <input type="file" name="logo" id="profileLogo" class="sp-input" accept="image/*">
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Status Dialog (Success / Failed / Warning) -->
+<div id="sp-msg-dialog" title="Status" class="sp-hidden">
+    <div class="sp-msg-body">
+        <div id="sp-msg-icon" class="sp-msg-icon success">✓</div>
+        <p id="sp-msg-text" style="margin:0; font-size:15px; line-height:1.5;"></p>
+    </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div id="sp-confirm-dialog" title="Confirm Action" class="sp-hidden">
+    <div class="sp-msg-body">
+        <div class="sp-msg-icon warning">?</div>
+        <p id="sp-confirm-text" style="margin:0; font-size:15px; line-height:1.5;"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script>
+$(function () {
+    const csrfToken = "{{ csrf_token }}";
+
+    function showStatus(type, title, msg, onClose) {
+        const icons = { success: "✓", error: "✕", warning: "!" };
+        $("#sp-msg-icon").attr("class", "sp-msg-icon " + type).text(icons[type] || "i");
+        $("#sp-msg-text").text(msg);
+        $("#sp-msg-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "sp-dialog", title: title,
+            buttons: {
+                "OK": function () {
+                    $(this).dialog("close");
+                    if (typeof onClose === "function") onClose();
+                }
+            }
+        });
+    }
+
+    function showConfirm(msg, onConfirm) {
+        $("#sp-confirm-text").text(msg);
+        $("#sp-confirm-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "sp-dialog",
+            buttons: {
+                "Cancel": function () { $(this).dialog("close"); },
+                "Confirm": function () {
+                    $(this).dialog("close");
+                    if (typeof onConfirm === "function") onConfirm();
+                }
+            }
+        });
+    }
+
+    // Dynamic Tabbar Switching
+    $(".sp-tab-btn").on("click", function () {
+        const tab = $(this).data("tab");
+        $(".sp-tab-btn").removeClass("active");
+        $(this).addClass("active");
+        $(".sp-pane").removeClass("active");
+        $("#tab-" + tab).addClass("active");
+    });
+
+    // Solid Edit Profile Dialog
+    $("#dialog-profile").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: Math.min(640, $(window).width() - 24),
+        dialogClass: "sp-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save Profile": function () { $("#profileForm").trigger("submit"); }
+        }
+    });
+
+    $("#btnEditProfile").on("click", function () {
+        fetch('{% url "erpSchools:get_school_profile" %}')
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res.success && res.data) {
+                    $("#profileName").val(res.data.name || "");
+                    $("#profileEmail").val(res.data.email || "");
+                    $("#profilePhone").val(res.data.phone || "");
+                    $("#profileAddress").val(res.data.address_line_1 || "");
+                    $("#profileCity").val(res.data.city || "");
+                    $("#profileDistrict").val(res.data.district || "");
+                    $("#profileState").val(res.data.state || "");
+                    $("#profileCountry").val(res.data.country || "India");
+                    $("#profilePostalCode").val(res.data.postal_code || "");
+                    $("#profileGstin").val(res.data.gstin || "");
+                    $("#profilePan").val(res.data.pan_number || "");
+                }
+                $("#dialog-profile").dialog("open");
+            })
+            .catch(function () {
+                $("#dialog-profile").dialog("open");
+            });
+    });
+
+    $("#profileForm").on("submit", function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        const formEl = this;
+        showConfirm("Are you sure you want to save these profile changes?", function () {
+            const fd = new FormData(formEl);
+            fetch('{% url "erpSchools:save_school_profile" %}', {
+                method: "POST",
+                body: fd,
+                headers: { "X-CSRFToken": csrfToken }
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d.success) {
+                    $("#dialog-profile").dialog("close");
+                    showStatus("success", "Success", d.message || "Profile saved!", function () {
+                        location.reload();
+                    });
+                } else {
+                    showStatus("error", "Failed", d.message || "Could not save profile.");
+                }
+            })
+            .catch(function () {
+                showStatus("error", "Failed", "Network error. Please try again.");
+            });
+        });
+    });
+});
+</script>
+{% endblock %}

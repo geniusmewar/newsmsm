@@ -1,0 +1,456 @@
+{% extends "erpSchools/base.html" %}
+
+{% block title %}Add Exam Schedule - {{ school.name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.css">
+<style>
+    /* Keep jQuery Mobile scoped to the schedule form and avoid overriding base.html layout */
+    .ui-page,
+    .ui-page-theme-a,
+    .ui-overlay-a {
+        position: static !important;
+        min-height: auto !important;
+        background: transparent !important;
+        color: var(--text-light) !important;
+        text-shadow: none !important;
+    }
+
+    .schedule-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .schedule-subtitle {
+        color: var(--text-muted);
+        font-size: 13px;
+        margin-top: 4px;
+    }
+
+    .schedule-actions-top {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .alert-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+
+    .alert-msg {
+        padding: 12px 16px;
+        border-radius: 12px;
+        font-size: 13px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.06);
+    }
+
+    .alert-msg.success {
+        border-color: rgba(76, 175, 80, 0.45);
+        background: rgba(76, 175, 80, 0.15);
+        color: #c8e6c9;
+    }
+
+    .alert-msg.error,
+    .alert-msg.danger {
+        border-color: rgba(244, 67, 54, 0.45);
+        background: rgba(244, 67, 54, 0.15);
+        color: #ffcdd2;
+    }
+
+    .schedule-form .ui-field-contain,
+    .schedule-form .ui-input-text,
+    .schedule-form .ui-select,
+    .schedule-form .ui-radio {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .schedule-form .ui-btn {
+        background: rgba(255, 255, 255, 0.08) !important;
+        color: #fff !important;
+        border: 1px solid rgba(255, 255, 255, 0.18) !important;
+        text-shadow: none !important;
+        font-family: 'Poppins', sans-serif !important;
+        font-size: 13px !important;
+        border-radius: 10px !important;
+    }
+
+    .schedule-form .ui-btn-active,
+    .schedule-form .ui-radio-on {
+        background: linear-gradient(135deg, var(--primary-light), var(--accent)) !important;
+        border-color: var(--accent) !important;
+        color: #fff !important;
+    }
+
+    .schedule-form .form-control.ui-input-text {
+        background: rgba(255, 255, 255, 0.1) !important;
+        color: #fff !important;
+        border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    }
+
+    .radio-inline-group {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        align-items: center;
+        padding-top: 4px;
+    }
+
+    .radio-inline-group label {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 8px;
+        margin: 0 !important;
+        padding: 10px 16px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        cursor: pointer;
+        color: #fff !important;
+        font-size: 13px;
+    }
+
+    .radio-inline-group input[type="radio"] {
+        accent-color: var(--accent);
+        width: 16px;
+        height: 16px;
+        margin: 0;
+    }
+
+    .ui-datepicker {
+        background: #121b33 !important;
+        border: 1px solid rgba(0, 188, 212, 0.45) !important;
+        color: #e8eaf6 !important;
+        z-index: 9999 !important;
+    }
+
+    .ui-datepicker .ui-state-default {
+        background: rgba(255, 255, 255, 0.06) !important;
+        color: #e8eaf6 !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+    }
+
+    .ui-datepicker .ui-state-active {
+        background: var(--accent) !important;
+        color: #0b1020 !important;
+        font-weight: 600;
+    }
+
+    .ui-autocomplete {
+        background: #121b33 !important;
+        border: 1px solid rgba(0, 188, 212, 0.45) !important;
+        color: #e8eaf6 !important;
+        max-height: 220px;
+        overflow-y: auto;
+        z-index: 9999 !important;
+    }
+
+    .ui-autocomplete .ui-menu-item-wrapper:hover,
+    .ui-autocomplete .ui-state-active {
+        background: rgba(0, 188, 212, 0.25) !important;
+        color: #fff !important;
+        border: none !important;
+    }
+
+    .submit-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: flex-end;
+        margin-top: 22px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="schedule-top">
+        <div>
+            <h2 class="panel-title" style="margin-bottom: 0;">
+                <i class="fas fa-calendar-plus"></i> Add Exam Schedule
+            </h2>
+            <p class="schedule-subtitle">
+                Schedule examinations and subjects for {{ school.name|default:"your institution" }}.
+            </p>
+        </div>
+        <div class="schedule-actions-top">
+            <a href="{% url 'erpSchools:exams' %}" class="btn btn-secondary" data-ajax="false">
+                <i class="fas fa-arrow-left"></i> Back to Examinations
+            </a>
+        </div>
+    </div>
+
+    {% if messages %}
+    <div class="alert-stack">
+        {% for message in messages %}
+            <div class="alert-msg {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" action="" id="examScheduleForm" class="schedule-form" data-ajax="false" novalidate>
+        {% csrf_token %}
+
+        <div class="form-section-title">
+            <i class="fas fa-clipboard-check"></i> Term, Examination & Subject Details
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="id_term">Academic Term *</label>
+                <select name="term" id="id_term" class="form-control" data-native-menu="true" required>
+                    <option value="">-- Select Term --</option>
+                    {% for term in terms %}
+                        <option value="{{ term.pk }}"{% if selected_term_id|stringformat:"s" == term.pk|stringformat:"s" %} selected{% endif %}>
+                            {{ term.name }}{% if term.code %} ({{ term.code }}){% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="id_examination">Examination *</label>
+                <select name="examination" id="id_examination" class="form-control" data-native-menu="true" required>
+                    <option value="">-- Select Examination --</option>
+                    {% for exam in exams %}
+                        <option value="{{ exam.pk }}" data-term-id="{{ exam.term_id|default:'' }}">{{ exam.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="id_subject">Subject *</label>
+                <select name="subject" id="id_subject" class="form-control" data-native-menu="true" required>
+                    <option value="">-- Select Subject --</option>
+                    {% for subj in subjects %}
+                        <option value="{{ subj.pk }}" data-code="{{ subj.code|default:'' }}">{{ subj.name }}{% if subj.code %} ({{ subj.code }}){% endif %}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" id="subjectQuickSearch" class="form-control" style="margin-top: 8px;" placeholder="Quick search subject..." data-role="none">
+            </div>
+
+            <div class="form-group">
+                <label for="id_exam_date">Exam Date *</label>
+                <input type="text" name="exam_date" id="id_exam_date" class="form-control" placeholder="YYYY-MM-DD" autocomplete="off" required>
+            </div>
+        </div>
+
+        <div class="form-section-title">
+            <i class="fas fa-clock"></i> Timing, Room & Marks
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="id_room_number">Room / Hall Number</label>
+                <input type="text" name="room_number" id="id_room_number" class="form-control" placeholder="e.g., Hall A, Room 102">
+            </div>
+
+            <div class="form-group">
+                <label for="id_start_time">Start Time</label>
+                <input type="time" name="start_time" id="id_start_time" class="form-control">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="id_end_time">End Time</label>
+                <input type="time" name="end_time" id="id_end_time" class="form-control">
+            </div>
+
+            <div class="form-group">
+                <label for="id_max_marks">Maximum Marks</label>
+                <input type="number" step="0.01" min="0" name="max_marks" id="id_max_marks" class="form-control" value="100">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="id_pass_marks">Passing Marks</label>
+                <input type="number" step="0.01" min="0" name="pass_marks" id="id_pass_marks" class="form-control" value="33">
+            </div>
+
+            <div class="form-group">
+                <label>Subject Optional</label>
+                <div class="radio-inline-group">
+                    <label for="id_is_optional_true">
+                        <input type="radio" name="is_optional" id="id_is_optional_true" value="true" data-role="none">
+                        True
+                    </label>
+                    <label for="id_is_optional_false">
+                        <input type="radio" name="is_optional" id="id_is_optional_false" value="false" checked data-role="none">
+                        False
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group" style="grid-column: 1 / -1;">
+                <label for="id_remarks">Remarks / Instructions</label>
+                <input type="text" name="remarks" id="id_remarks" class="form-control" placeholder="Optional invigilation notes">
+            </div>
+        </div>
+
+        <div class="submit-bar">
+            <button type="reset" class="btn btn-secondary" id="resetScheduleBtn" data-role="none">
+                <i class="fas fa-rotate-left"></i> Reset
+            </button>
+            <button type="submit" class="btn btn-primary" data-role="none">
+                <i class="fas fa-save"></i> Save Exam Schedule
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script>
+    // Configure jQuery Mobile safely before loading mobile script
+    $(document).on("mobileinit", function () {
+        $.mobile.ajaxEnabled = false;
+        $.mobile.hashListeningEnabled = false;
+        $.mobile.linkBindingEnabled = false;
+        $.mobile.pushStateEnabled = false;
+        $.mobile.autoInitializePage = false;
+    });
+</script>
+<script src="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.js"></script>
+<script>
+    $(function () {
+        var $form = $("#examScheduleForm");
+        if ($.mobile && typeof $.mobile.enhanceWithin === "function") {
+            $.mobile.enhanceWithin($form);
+        }
+
+        // jQuery UI Datepicker
+        $("#id_exam_date").datepicker({
+            dateFormat: "yy-mm-dd",
+            changeMonth: true,
+            changeYear: true
+        });
+
+        // Optional term -> examination filtering if Examination options carry data-term-id
+        var allExamOptions = $("#id_examination option").clone();
+        function filterExaminationsByTerm(preferredExamId) {
+            var selectedTerm = String($("#id_term").val() || "");
+            var $examSelect = $("#id_examination");
+            var targetExam = preferredExamId !== undefined ? String(preferredExamId) : String($examSelect.val() || "");
+
+            $examSelect.empty().append(allExamOptions.filter('[value=""]').clone());
+
+            allExamOptions.not('[value=""]').each(function () {
+                var examTerm = String($(this).data("term-id") || "");
+                if (!selectedTerm || !examTerm || examTerm === selectedTerm) {
+                    $examSelect.append($(this).clone());
+                }
+            });
+
+            if (targetExam && $examSelect.find('option[value="' + targetExam + '"]').length) {
+                $examSelect.val(targetExam);
+            } else {
+                $examSelect.val("");
+            }
+        }
+
+        $("#id_term").on("change", function () {
+            filterExaminationsByTerm();
+        });
+        filterExaminationsByTerm();
+
+        // jQuery UI Autocomplete for subjects
+        var subjectItems = [];
+        $("#id_subject option").each(function () {
+            var val = $(this).val();
+            if (val) {
+                subjectItems.push({
+                    label: $(this).text().trim(),
+                    value: $(this).text().trim(),
+                    id: val
+                });
+            }
+        });
+
+        $("#subjectQuickSearch").autocomplete({
+            source: subjectItems,
+            minLength: 0,
+            select: function (event, ui) {
+                $("#id_subject").val(ui.item.id).trigger("change");
+                $("#subjectQuickSearch").val(ui.item.label);
+                return false;
+            }
+        }).on("focus", function () {
+            $(this).autocomplete("search", $(this).val());
+        });
+
+        // Client-side validation using base.html customAlert
+        $form.on("submit", function (e) {
+            var termId = $("#id_term").val();
+            var examId = $("#id_examination").val();
+            var subjectId = $("#id_subject").val();
+            var examDate = $.trim($("#id_exam_date").val());
+            var maxMarks = parseFloat($("#id_max_marks").val());
+            var passMarks = parseFloat($("#id_pass_marks").val());
+            var startTime = $("#id_start_time").val();
+            var endTime = $("#id_end_time").val();
+
+            if (!termId) {
+                e.preventDefault();
+                customAlert("Please select an academic term.");
+                return false;
+            }
+            if (!examId) {
+                e.preventDefault();
+                customAlert("Please select an examination.");
+                return false;
+            }
+            if (!subjectId) {
+                e.preventDefault();
+                customAlert("Please select a subject.");
+                return false;
+            }
+            if (!examDate) {
+                e.preventDefault();
+                customAlert("Please choose an exam date.");
+                return false;
+            }
+            if (startTime && endTime && endTime <= startTime) {
+                e.preventDefault();
+                customAlert("End time must be after start time.");
+                return false;
+            }
+            if (!isNaN(maxMarks) && !isNaN(passMarks) && passMarks > maxMarks) {
+                e.preventDefault();
+                customAlert("Passing marks cannot be greater than maximum marks.");
+                return false;
+            }
+        });
+
+        $("#resetScheduleBtn").on("click", function (e) {
+            e.preventDefault();
+            $form[0].reset();
+            $("#subjectQuickSearch").val("");
+            $("#id_term").val("");
+            filterExaminationsByTerm("");
+            $("#id_subject").val("");
+            $("#id_is_optional_false").prop("checked", true);
+            $("#id_is_optional_true").prop("checked", false);
+        });
+    });
+</script>
+{% endblock %}
+

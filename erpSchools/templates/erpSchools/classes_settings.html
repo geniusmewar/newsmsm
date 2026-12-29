@@ -1,0 +1,471 @@
+{% extends 'erpSchools/base.html' %}
+
+{% block title %}Classes Settings - {{ school.name|default:"ERP Schools" }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .classes-wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 24px 16px;
+    }
+
+    .classes-card {
+        background: rgba(20, 28, 52, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 20px;
+        padding: 24px;
+        color: #fff;
+        margin-bottom: 20px;
+    }
+
+    .classes-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .stats-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .stat-pill {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 13px;
+        color: #cde0f7;
+    }
+
+    .add-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr auto auto;
+        gap: 12px;
+        align-items: end;
+    }
+
+    .classes-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .classes-table th,
+    .classes-table td {
+        padding: 12px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        text-align: left;
+        vertical-align: middle;
+    }
+
+    .classes-table th {
+        color: #9ab3d3;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .badge-active {
+        background: rgba(38, 222, 129, 0.15);
+        color: #26de81;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+    }
+
+    .badge-inactive {
+        background: rgba(255, 107, 107, 0.15);
+        color: #ff6b6b;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+    }
+
+    .action-group {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    /* Shared Modal Backdrop */
+    .edit-modal-backdrop,
+    .msg-modal-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.78);
+        z-index: 2100;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+
+    .msg-modal-backdrop {
+        z-index: 2200;
+    }
+
+    .edit-modal-backdrop.active,
+    .msg-modal-backdrop.active {
+        display: flex;
+    }
+
+    .edit-modal-card {
+        width: 100%;
+        max-width: 540px;
+        background: #141c34;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 18px;
+        padding: 22px;
+        color: #fff;
+    }
+
+    /* Message Dialog Card */
+    .msg-modal-card {
+        width: 100%;
+        max-width: 400px;
+        background: #141c34;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 18px;
+        padding: 28px 24px 22px;
+        color: #fff;
+        text-align: center;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        animation: popIn 0.2s ease-out;
+    }
+
+    @keyframes popIn {
+        from {
+            opacity: 0;
+            transform: scale(0.92);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    .msg-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        font-weight: bold;
+        margin-bottom: 14px;
+    }
+
+    .msg-icon.success {
+        background: rgba(38, 222, 129, 0.15);
+        color: #26de81;
+        border: 2px solid rgba(38, 222, 129, 0.4);
+    }
+
+    .msg-icon.error,
+    .msg-icon.danger {
+        background: rgba(255, 107, 107, 0.15);
+        color: #ff6b6b;
+        border: 2px solid rgba(255, 107, 107, 0.4);
+    }
+
+    .msg-icon.warning {
+        background: rgba(254, 202, 87, 0.15);
+        color: #feca57;
+        border: 2px solid rgba(254, 202, 87, 0.4);
+    }
+
+    .msg-icon.info {
+        background: rgba(84, 160, 255, 0.15);
+        color: #54a0ff;
+        border: 2px solid rgba(84, 160, 255, 0.4);
+    }
+
+    .msg-title {
+        margin: 0 0 8px;
+        font-size: 20px;
+        font-weight: 600;
+    }
+
+    .msg-body {
+        margin: 0 0 20px;
+        color: #cde0f7;
+        font-size: 15px;
+        line-height: 1.5;
+    }
+
+    .edit-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 12px;
+    }
+
+    .edit-grid .full {
+        grid-column: 1 / -1;
+    }
+
+    @media (max-width: 900px) {
+        .add-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .add-grid,
+        .edit-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="classes-wrap">
+    <div class="classes-card">
+        <div class="classes-header">
+            <div>
+                <h2 style="margin: 0;">Academic Classes Settings</h2>
+                <p style="margin: 4px 0 0; color: #9ab3d3; font-size: 14px;">
+                    Nursery, LKG, 1st से 12th तक classes add, edit, enable/disable या delete करें।
+                </p>
+            </div>
+            <div class="stats-row">
+                <span class="stat-pill">Total: <strong>{{ total_count }}</strong></span>
+                <span class="stat-pill">Active: <strong>{{ active_count }}</strong></span>
+            </div>
+        </div>
+
+        <form method="post" class="add-grid">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+            <div>
+                <label class="form-label">Class Name *</label>
+                <input type="text" name="name" class="form-control" maxlength="100" placeholder="e.g., Nursery, LKG, 1st" required>
+            </div>
+            <div>
+                <label class="form-label">Code</label>
+                <input type="text" name="code" class="form-control" maxlength="32" placeholder="e.g., CLS-01">
+            </div>
+            <div>
+                <label class="form-label">Order</label>
+                <input type="number" name="numeric_order" class="form-control" min="0" value="0">
+            </div>
+            <div class="form-check" style="padding-bottom: 8px;">
+                <input class="form-check-input" type="checkbox" name="is_active" id="addIsActive" checked>
+                <label class="form-check-label" for="addIsActive">Active</label>
+            </div>
+            <button type="submit" class="btn btn-primary">Add Class</button>
+        </form>
+    </div>
+
+    <div class="classes-card">
+        <div class="table-responsive">
+            <table class="classes-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Name</th>
+                        <th>Code</th>
+                        <th>Order</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in classes %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ item.name }}</strong></td>
+                        <td>{{ item.code|default:"-" }}</td>
+                        <td>{{ item.numeric_order }}</td>
+                        <td>
+                            {% if item.is_active %}
+                                <span class="badge-active">Active</span>
+                            {% else %}
+                                <span class="badge-inactive">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-group">
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-info js-edit-class"
+                                    data-id="{{ item.pk }}"
+                                    data-name="{{ item.name }}"
+                                    data-code="{{ item.code }}"
+                                    data-order="{{ item.numeric_order }}"
+                                    data-active="{% if item.is_active %}1{% else %}0{% endif %}">
+                                    Edit
+                                </button>
+
+                                <form method="post" style="display: inline;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="toggle">
+                                    <input type="hidden" name="class_id" value="{{ item.pk }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-light">
+                                        {% if item.is_active %}Disable{% else %}Enable{% endif %}
+                                    </button>
+                                </form>
+
+                                <form method="post" style="display: inline;" onsubmit="return confirm('Is class ko delete karna hai?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="class_id" value="{{ item.pk }}">
+                                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: #9ab3d3; padding: 24px;">
+                            Abhi koi class configure nahi hui hai।
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Message Dialog Box -->
+{% if messages %}
+<div class="msg-modal-backdrop active" id="messageDialogModal" role="dialog" aria-modal="true">
+    <div class="msg-modal-card">
+        {% for message in messages %}
+            {% if forloop.first %}
+                {% if 'success' in message.tags %}
+                    <div class="msg-icon success">✓</div>
+                    <h4 class="msg-title">Success!</h4>
+                {% elif 'error' in message.tags or 'danger' in message.tags %}
+                    <div class="msg-icon error">✕</div>
+                    <h4 class="msg-title">Error</h4>
+                {% elif 'warning' in message.tags %}
+                    <div class="msg-icon warning">!</div>
+                    <h4 class="msg-title">Warning</h4>
+                {% else %}
+                    <div class="msg-icon info">i</div>
+                    <h4 class="msg-title">Info</h4>
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+
+        <div class="msg-body">
+            {% for message in messages %}
+                <p style="margin: 0 0 6px;">{{ message }}</p>
+            {% endfor %}
+        </div>
+
+        <button type="button" class="btn btn-primary" id="closeMessageDialogBtn" style="min-width: 110px;">OK</button>
+    </div>
+</div>
+{% endif %}
+
+<!-- Edit Class Modal -->
+<div class="edit-modal-backdrop" id="editClassModal" aria-hidden="true">
+    <div class="edit-modal-card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h4 style="margin: 0;">Edit Class</h4>
+            <button type="button" class="btn-close btn-close-white" id="closeEditClassModal" aria-label="Close"></button>
+        </div>
+
+        <form method="post" id="editClassForm">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="class_id" id="editClassId">
+
+            <div class="edit-grid">
+                <div class="full">
+                    <label class="form-label">Class Name *</label>
+                    <input type="text" name="name" id="editClassName" class="form-control" maxlength="100" required>
+                </div>
+                <div>
+                    <label class="form-label">Code</label>
+                    <input type="text" name="code" id="editClassCode" class="form-control" maxlength="32">
+                </div>
+                <div>
+                    <label class="form-label">Order</label>
+                    <input type="number" name="numeric_order" id="editClassOrder" class="form-control" min="0" required>
+                </div>
+                <div class="full form-check">
+                    <input class="form-check-input" type="checkbox" name="is_active" id="editClassActive">
+                    <label class="form-check-label" for="editClassActive">Active</label>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+                <button type="button" class="btn btn-secondary" id="cancelEditClassModal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    // Message Dialog Logic
+    const msgModal = document.getElementById('messageDialogModal');
+    const closeMsgBtn = document.getElementById('closeMessageDialogBtn');
+
+    function closeMsgModal() {
+        msgModal?.classList.remove('active');
+    }
+
+    closeMsgBtn?.addEventListener('click', closeMsgModal);
+    msgModal?.addEventListener('click', (e) => {
+        if (e.target === msgModal) closeMsgModal();
+    });
+
+    // Edit Class Modal Logic
+    const modal = document.getElementById('editClassModal');
+    const closeBtn = document.getElementById('closeEditClassModal');
+    const cancelBtn = document.getElementById('cancelEditClassModal');
+
+    const idInput = document.getElementById('editClassId');
+    const nameInput = document.getElementById('editClassName');
+    const codeInput = document.getElementById('editClassCode');
+    const orderInput = document.getElementById('editClassOrder');
+    const activeInput = document.getElementById('editClassActive');
+
+    function closeModal() {
+        modal?.classList.remove('active');
+    }
+
+    document.querySelectorAll('.js-edit-class').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            idInput.value = btn.dataset.id || '';
+            nameInput.value = btn.dataset.name || '';
+            codeInput.value = btn.dataset.code || '';
+            orderInput.value = btn.dataset.order || '0';
+            activeInput.checked = btn.dataset.active === '1';
+            modal?.classList.add('active');
+        });
+    });
+
+    closeBtn?.addEventListener('click', closeModal);
+    cancelBtn?.addEventListener('click', closeModal);
+
+    modal?.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (msgModal?.classList.contains('active')) {
+                closeMsgModal();
+            } else if (modal?.classList.contains('active')) {
+                closeModal();
+            }
+        }
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'erpSchools/base.html' %}
+
+{% block title %}Communication Center - {{ school.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .comm-container {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    .comm-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+    }
+    .comm-title {
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 28px;
+        color: #fff;
+    }
+    .placeholder-box {
+        background: rgba(255, 255, 255, 0.05);
+        border: 2px dashed rgba(57, 73, 171, 0.3);
+        border-radius: 24px;
+        padding: 60px;
+        text-align: center;
+        color: #9ab3d3;
+    }
+    .placeholder-box i {
+        font-size: 48px;
+        color: var(--accent);
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="comm-container">
+    <div class="comm-header">
+        <h1 class="comm-title"><i class="fas fa-envelope"></i> Communication Center</h1>
+    </div>
+
+    <div class="panel">
+        <div class="placeholder-box">
+            <i class="fas fa-comments"></i>
+            <h2>Communication Module Under Development</h2>
+            <p>The communication center is being integrated. You will soon be able to manage conversations with parents and staff here.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

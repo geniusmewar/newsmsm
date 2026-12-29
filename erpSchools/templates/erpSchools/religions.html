@@ -1,0 +1,193 @@
+{% extends 'erpSchools/base.html' %}
+
+{% block title %}Religions - {{ school.name|default:"ERP Schools" }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .religions-wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 24px 16px;
+    }
+
+    .religions-card {
+        background: rgba(20, 28, 52, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 20px;
+        padding: 24px;
+        color: #fff;
+        margin-bottom: 20px;
+    }
+
+    .religions-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .stats-row {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .stat-pill {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 13px;
+        color: #cde0f7;
+    }
+
+    .add-form {
+        display: grid;
+        grid-template-columns: 2fr 1fr auto;
+        gap: 12px;
+        align-items: end;
+    }
+
+    .religions-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 8px;
+    }
+
+    .religions-table th,
+    .religions-table td {
+        padding: 12px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        text-align: left;
+    }
+
+    .religions-table th {
+        color: #9ab3d3;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .badge-active {
+        background: rgba(38, 222, 129, 0.15);
+        color: #26de81;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+    }
+
+    .badge-inactive {
+        background: rgba(255, 107, 107, 0.15);
+        color: #ff6b6b;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+    }
+
+    .action-group {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    @media (max-width: 720px) {
+        .add-form {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="religions-wrap">
+    <div class="religions-card">
+        <div class="religions-header">
+            <div>
+                <h2 style="margin: 0;">Religions Management</h2>
+                <p style="margin: 4px 0 0; color: #9ab3d3; font-size: 14px;">
+                    Student admission aur records ke liye religion master list.
+                </p>
+            </div>
+            <div class="stats-row">
+                <span class="stat-pill">Total: <strong>{{ total_count }}</strong></span>
+                <span class="stat-pill">Active: <strong>{{ active_count }}</strong></span>
+            </div>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post" class="add-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+            <div>
+                <label class="form-label">Religion Name *</label>
+                <input type="text" name="name" class="form-control" placeholder="e.g., Hindu, Muslim, Sikh, Christian" required>
+            </div>
+            <div>
+                <label class="form-label">Code (Optional)</label>
+                <input type="text" name="code" class="form-control" maxlength="20" placeholder="e.g., HND">
+            </div>
+            <button type="submit" class="btn btn-primary">Add Religion</button>
+        </form>
+    </div>
+
+    <div class="religions-card">
+        <table class="religions-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Code</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in religions %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td><strong>{{ item.name }}</strong></td>
+                    <td>{{ item.code|default:"-" }}</td>
+                    <td>
+                        {% if item.is_active %}
+                            <span class="badge-active">Active</span>
+                        {% else %}
+                            <span class="badge-inactive">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="action-group">
+                            <form method="post" style="display: inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle">
+                                <input type="hidden" name="religion_id" value="{{ item.pk }}">
+                                <button type="submit" class="btn btn-sm btn-outline-light">
+                                    {% if item.is_active %}Disable{% else %}Enable{% endif %}
+                                </button>
+                            </form>
+                            <form method="post" style="display: inline;" onsubmit="return confirm('Is religion ko delete karna hai?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="religion_id" value="{{ item.pk }}">
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align: center; color: #9ab3d3; padding: 24px;">
+                        Abhi koi religion add nahi hua hai.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

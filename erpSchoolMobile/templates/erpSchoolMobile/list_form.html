@@ -1,0 +1,77 @@
+
+### 3. `mobile_list_form.html` (Mobile Search List + Bottom-Sheet Form)
+
+```html
+{% extends "base.html" %}
+{% block title %}Students - {% endblock %}
+{% block header_title %}Students{% endblock %}
+
+{% block header_actions %}
+<button type="button" class="m-icon-btn" onclick="openBottomSheet('add-student-sheet')" title="Add Student">
+    <i class="fas fa-plus"></i>
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="m-card" style="padding:12px;">
+    <input type="search" id="student-search" class="m-input" placeholder="Search student name or roll no...">
+</div>
+
+<div id="student-list">
+    <div class="m-card student-item" data-name="rohit sharma 101">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+                <div style="font-weight:600; font-size:15px; color:#fff;">Rohit Sharma</div>
+                <div style="font-size:12px; color:var(--text-muted);">Class 10-A • Roll #101</div>
+            </div>
+            <button type="button" class="m-btn m-btn-secondary" style="padding:6px 10px;" onclick="showMobileAlert('Student Info', 'Rohit Sharma - Class 10-A')">
+                <i class="fas fa-eye"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Sheet Overlay & Form -->
+<div class="m-sheet-overlay" onclick="closeBottomSheet()"></div>
+<div id="add-student-sheet" class="m-sheet">
+    <div class="m-sheet-handle"></div>
+    <div class="m-card-title">
+        <span>Add New Student</span>
+        <button type="button" class="m-icon-btn" style="width:30px;height:30px;" onclick="closeBottomSheet()">×</button>
+    </div>
+    <form id="mobile-student-form">
+        <div class="m-form-group">
+            <label>Student Name</label>
+            <input type="text" class="m-input" name="name" required placeholder="Enter full name">
+        </div>
+        <div class="m-form-group">
+            <label>Class</label>
+            <select class="m-input" name="class_id">
+                <option value="10">Class 10</option>
+                <option value="9">Class 9</option>
+            </select>
+        </div>
+        <button type="submit" class="m-btn m-btn-primary m-btn-block">Save Student</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Live search filter with jQuery
+    $('#student-search').on('keyup input', function () {
+        var q = $(this).val().toLowerCase().trim();
+        $('.student-item').each(function () {
+            var text = $(this).data('name') || '';
+            $(this).toggle(text.indexOf(q) !== -1);
+        });
+    });
+
+    // Form submit example
+    $('#mobile-student-form').on('submit', function (e) {
+        e.preventDefault();
+        closeBottomSheet();
+        showMobileAlert('Success', 'Student saved successfully.');
+    });
+</script>
+{% endblock %}

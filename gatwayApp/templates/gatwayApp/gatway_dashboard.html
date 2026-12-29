@@ -1,0 +1,617 @@
+{% extends  'gatwayApp/base.html' %}
+
+{% block title %}Dashboard - {{ school.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        perspective: 1400px;
+        pointer-events: auto;
+    }
+
+    .scene-3d {
+        perspective: 1400px;
+        width: 100%;
+    }
+
+    .panel-3d {
+        transform-style: preserve-3d;
+        transform: rotateX(8deg) rotateY(-5deg);
+        box-shadow: 0 36px 80px rgba(0, 0, 0, 0.35);
+        border-radius: 32px;
+        overflow: hidden;
+        background: rgba(12, 18, 38, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 30px;
+    }
+
+    .hero-3d {
+        padding: 36px 42px;
+        background: linear-gradient(180deg, rgba(56, 75, 152, 0.16), rgba(22, 29, 58, 0.96));
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        backdrop-filter: blur(14px);
+    }
+
+    .hero-3d h1 {
+        margin: 0;
+        font-size: clamp(2rem, 2.8vw, 3.2rem);
+        letter-spacing: -0.04em;
+        font-family: 'Rajdhani', sans-serif;
+    }
+
+    .hero-3d p {
+        margin: 14px 0 0;
+        color: #9ab3d3;
+        max-width: 720px;
+        line-height: 1.7;
+    }
+
+    .stats-grid-3d {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 25px;
+        padding: 32px 42px;
+        transform: translateZ(1px);
+    }
+
+    .stat-card-3d {
+        background: rgba(20, 28, 52, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 28px;
+        padding: 28px;
+        text-align: center;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        pointer-events: auto;
+    }
+
+    .stat-card-3d::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, transparent, var(--accent-color, #6d8cff), transparent);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .stat-card-3d:hover::before {
+        opacity: 1;
+    }
+
+    .stat-card-3d:hover {
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+    }
+
+    .stat-card-3d.blue { --accent-color: #59d0ff; }
+    .stat-card-3d.orange { --accent-color: #ff9f43; }
+    .stat-card-3d.green { --accent-color: #26de81; }
+    .stat-card-3d.purple { --accent-color: #a55eea; }
+
+    .stat-icon-3d {
+        width: 65px;
+        height: 65px;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        margin: 0 auto 18px;
+        transform: translateZ(3px);
+    }
+
+    .stat-card-3d.blue .stat-icon-3d { background: linear-gradient(135deg, #0077b6, #59d0ff); box-shadow: 0 10px 30px rgba(0, 119, 182, 0.4); }
+    .stat-card-3d.orange .stat-icon-3d { background: linear-gradient(135deg, #e65100, #ff9f43); box-shadow: 0 10px 30px rgba(230, 81, 0, 0.4); }
+    .stat-card-3d.green .stat-icon-3d { background: linear-gradient(135deg, #1b5e20, #26de81); box-shadow: 0 10px 30px rgba(27, 94, 32, 0.4); }
+    .stat-card-3d.purple .stat-icon-3d { background: linear-gradient(135deg, #6a1b9a, #a55eea); box-shadow: 0 10px 30px rgba(106, 27, 154, 0.4); }
+
+    .stat-value-3d {
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 38px;
+        font-weight: 700;
+        color: #fff;
+        margin-bottom: 6px;
+        transform: translateZ(2px);
+    }
+
+    .stat-label-3d {
+        font-size: 13px;
+        color: #9ab3d3;
+        font-weight: 500;
+        transform: translateZ(1px);
+    }
+
+    .info-grid-3d {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 25px;
+        padding: 0 42px 42px;
+    }
+
+    .info-card-3d {
+        background: rgba(20, 28, 52, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 28px;
+        padding: 28px;
+        transform: translateZ(1px);
+        transition: all 0.3s ease;
+    }
+
+    .info-card-3d:hover {
+        transform: translateY(-5px) translateZ(5px);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    }
+
+    .info-card-3d h3 {
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 20px;
+        color: #fff;
+        margin: 0 0 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .info-card-3d h3 i {
+        color: #6d8cff;
+    }
+
+    .info-list-3d {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .info-list-3d li {
+        padding: 14px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .info-list-3d li:last-child {
+        border-bottom: none;
+    }
+
+    .info-list-3d li span {
+        color: #9ab3d3;
+        font-size: 14px;
+    }
+
+    .info-list-3d li strong {
+        color: #fff;
+        font-weight: 500;
+    }
+
+    .badge-3d {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: rgba(109, 140, 255, 0.14);
+        color: #6d8cff;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 15px;
+    }
+
+    .activity-list {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .activity-item {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .activity-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        background: rgba(109, 140, 255, 0.15);
+        color: #6d8cff;
+    }
+
+    .activity-text {
+        flex: 1;
+    }
+
+    .activity-text strong {
+        display: block;
+        color: #fff;
+        font-size: 14px;
+        margin-bottom: 3px;
+    }
+
+    .activity-text span {
+        color: #9ab3d3;
+        font-size: 12px;
+    }
+
+    .activity-time {
+        color: #6d8cff;
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    @media (max-width: 1024px) {
+        .stats-grid-3d {
+            grid-template-columns: repeat(2, 1fr);
+            padding: 25px 30px;
+        }
+
+        .info-grid-3d {
+            grid-template-columns: 1fr;
+            padding: 0 30px 30px;
+        }
+
+        .panel-3d {
+            transform: rotateX(4deg) rotateY(-2deg);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .dashboard-container,
+        .scene-3d,
+        .panel-3d,
+        .stat-card-3d,
+        .carousel-arrow-3d {
+            transform: none !important;
+            transform-style: flat !important;
+        }
+
+        .stats-grid-3d {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            padding: 20px;
+        }
+
+        .stat-card-3d {
+            padding: 20px;
+            border-radius: 20px;
+        }
+
+        .stat-icon-3d {
+            width: 50px;
+            height: 50px;
+            font-size: 20px;
+        }
+
+        .stat-value-3d {
+            font-size: 28px;
+        }
+
+        .info-grid-3d {
+            padding: 0 20px 20px;
+        }
+
+        .info-card-3d {
+            padding: 20px;
+            border-radius: 20px;
+        }
+
+        .panel-3d {
+            transform: none;
+            border-radius: 20px;
+        }
+
+        .hero-3d {
+            padding: 25px 20px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .stats-grid-3d {
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .stat-card-3d {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            text-align: left;
+            padding: 15px;
+        }
+
+        .stat-card-3d .stat-icon-3d {
+            margin: 0;
+            width: 45px;
+            height: 45px;
+        }
+
+        .stat-card-3d .stat-content {
+            flex: 1;
+        }
+
+        .stat-value-3d {
+            font-size: 24px;
+        }
+    }
+
+    /* 3D Carousel Styles */
+    .ads-carousel-3d {
+        perspective: 1200px;
+        height: 300px;
+        margin: 30px 0;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .carousel-container-3d {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        transition: transform 0.8s ease-in-out;
+    }
+
+    .carousel-slide-3d {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, rgba(109, 140, 255, 0.1), rgba(255, 107, 107, 0.1));
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 20px;
+        backdrop-filter: blur(10px);
+        transform-style: preserve-3d;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        opacity: 0.7;
+        transition: all 0.8s ease;
+    }
+
+    .carousel-slide-3d.active {
+        opacity: 1;
+        transform: translateZ(50px) rotateY(0deg);
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+    }
+
+    .carousel-slide-3d.prev {
+        transform: translateZ(-50px) rotateY(-15deg) translateX(-100px);
+    }
+
+    .carousel-slide-3d.next {
+        transform: translateZ(-50px) rotateY(15deg) translateX(100px);
+    }
+
+    .ad-content-3d {
+        text-align: center;
+        color: #fff;
+        padding: 30px;
+        transform: translateZ(20px);
+    }
+
+    .ad-content-3d h3 {
+        font-size: 24px;
+        margin-bottom: 10px;
+        font-family: 'Rajdhani', sans-serif;
+    }
+
+    .ad-content-3d p {
+        font-size: 16px;
+        margin-bottom: 20px;
+        color: #9ab3d3;
+    }
+
+    .ad-button-3d {
+        display: inline-block;
+        padding: 12px 24px;
+        background: linear-gradient(135deg, #6d8cff, #a55eea);
+        color: #fff;
+        text-decoration: none;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        transform: translateZ(10px);
+    }
+
+    .ad-button-3d:hover {
+        transform: translateZ(15px) translateY(-2px);
+        box-shadow: 0 10px 30px rgba(109, 140, 255, 0.4);
+    }
+
+    .carousel-nav-3d {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 10px;
+        z-index: 10;
+    }
+
+    .carousel-dot-3d {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.3);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        pointer-events: auto;
+    }
+
+    .carousel-dot-3d.active {
+        background: #6d8cff;
+        transform: scale(1.2);
+        box-shadow: 0 0 15px rgba(109, 140, 255, 0.6);
+    }
+
+    .carousel-arrow-3d {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 40px;
+        height: 40px;
+        background: rgba(255, 255, 255, 0.1);
+        border: none;
+        border-radius: 50%;
+        color: #fff;
+        font-size: 18px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        backdrop-filter: blur(10px);
+        z-index: 10;
+        pointer-events: auto;
+    }
+
+    .carousel-arrow-3d:hover {
+        background: rgba(255, 255, 255, 0.2);
+        transform: translateY(-50%) scale(1.1);
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .carousel-arrow-3d.left {
+        left: 20px;
+    }
+
+    .carousel-arrow-3d.right {
+        right: 20px;
+    }
+
+    @media (max-width: 768px) {
+        .ads-carousel-3d {
+            height: 250px;
+            margin: 20px 0;
+        }
+
+        .ad-content-3d {
+            padding: 20px;
+        }
+
+        .ad-content-3d h3 {
+            font-size: 20px;
+        }
+
+        .ad-content-3d p {
+            font-size: 14px;
+        }
+    }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="scene-3d">
+        <div class="panel-3d">
+            <div class="hero-3d">
+                <div class="badge-3d">
+                    <i class="fas fa-rocket"></i> Dashboard 3D
+                </div>
+                <h1>Welcome, {{ school.name }}</h1>
+            </div>
+
+            <!-- 3D Ads Carousel -->
+            <div class="ads-carousel-3d">
+                <div class="carousel-container-3d" id="adsCarousel">
+                    <div class="carousel-slide-3d active">
+                        <div class="ad-content-3d">
+                            <h3>🎓 Premium Learning Tools</h3>
+                            <p>Enhance your teaching with our advanced digital tools and interactive content.</p>
+                            <a href="#" class="ad-button-3d">Learn More</a>
+                        </div>
+                    </div>
+                    <div class="carousel-slide-3d next">
+                        <div class="ad-content-3d">
+                            <h3>📊 Smart Analytics</h3>
+                            <p>Get detailed insights into student performance and attendance patterns.</p>
+                            <a href="#" class="ad-button-3d">View Reports</a>
+                        </div>
+                    </div>
+                    <div class="carousel-slide-3d">
+                        <div class="ad-content-3d">
+                            <h3>💰 Fee Management</h3>
+                            <p>Streamline fee collection and generate automated receipts with ease.</p>
+                            <a href="#" class="ad-button-3d">Manage Fees</a>
+                        </div>
+                    </div>
+                    <div class="carousel-slide-3d">
+                        <div class="ad-content-3d">
+                            <h3>📱 Mobile App</h3>
+                            <p>Access your dashboard anywhere with our mobile app for teachers and erp_parents.</p>
+                            <a href="#" class="ad-button-3d">Download Now</a>
+                        </div>
+                    </div>
+                </div>
+                <button class="carousel-arrow-3d left" onclick="prevAd()">&#10094;</button>
+                <button class="carousel-arrow-3d right" onclick="nextAd()">&#10095;</button>
+                <div class="carousel-nav-3d">
+                    <div class="carousel-dot-3d active" onclick="goToAd(0)"></div>
+                    <div class="carousel-dot-3d" onclick="goToAd(1)"></div>
+                    <div class="carousel-dot-3d" onclick="goToAd(2)"></div>
+                    <div class="carousel-dot-3d" onclick="goToAd(3)"></div>
+                </div>
+            </div>
+
+</div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentAd = 0;
+    const totalAds = 4;
+    const carousel = document.getElementById('adsCarousel');
+    const slides = document.querySelectorAll('.carousel-slide-3d');
+    const dots = document.querySelectorAll('.carousel-dot-3d');
+
+    function updateCarousel() {
+        slides.forEach((slide, index) => {
+            slide.classList.remove('active', 'prev', 'next');
+            dots[index].classList.remove('active');
+
+            if (index === currentAd) {
+                slide.classList.add('active');
+                dots[index].classList.add('active');
+            } else if (index === (currentAd - 1 + totalAds) % totalAds) {
+                slide.classList.add('prev');
+            } else if (index === (currentAd + 1) % totalAds) {
+                slide.classList.add('next');
+            }
+        });
+    }
+
+    function nextAd() {
+        currentAd = (currentAd + 1) % totalAds;
+        updateCarousel();
+    }
+
+    function prevAd() {
+        currentAd = (currentAd - 1 + totalAds) % totalAds;
+        updateCarousel();
+    }
+
+    function goToAd(index) {
+        currentAd = index;
+        updateCarousel();
+    }
+
+    // Auto-play carousel
+    setInterval(nextAd, 5000);
+
+    // Initialize
+    updateCarousel();
+</script>
+{% endblock %}

@@ -1,0 +1,996 @@
+{% extends 'erpSchools/base.html' %}
+
+{% block title %}Students - {{ school.name|default:"ERP Schools" }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile.structure-1.4.5.min.css">
+<style>
+    .stu-wrap { max-width: 1400px; margin: 0 auto; color: #f1f5f9; padding: 14px 10px 56px; font-family: inherit; }
+
+    /* Hero */
+    .stu-hero {
+        background: #0f172a;
+        border: 1px solid #1e3a8a;
+        border-radius: 22px;
+        padding: 24px 26px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+    .stu-badge {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 6px 14px; border-radius: 999px;
+        background: #172554; border: 1px solid #3b82f6;
+        color: #7dd3fc; font-size: 12px; font-weight: 600; margin-bottom: 8px;
+    }
+    .stu-hero h1 { margin: 0; font-family: 'Rajdhani', sans-serif; font-size: clamp(1.6rem, 2.5vw, 2.3rem); color: #fff; }
+    .stu-limit-box {
+        margin-top: 12px; padding: 10px 14px; border-radius: 12px; font-size: 13px;
+        display: inline-flex; align-items: center; gap: 8px;
+    }
+    .stu-limit-box.warn { background: #4c1d24; border: 1px solid #ef4444; color: #fca5a5; }
+    .stu-limit-box.ok { background: #064e3b; border: 1px solid #10b981; color: #6ee7b7; }
+
+    /* KPIs */
+    .stu-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stu-kpi {
+        background: #141c34; border: 1px solid #263554; border-radius: 16px;
+        padding: 18px; display: flex; align-items: center; gap: 14px;
+    }
+    .stu-kpi-icon {
+        width: 50px; height: 50px; border-radius: 14px;
+        display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; flex-shrink: 0;
+    }
+    .stu-kpi-icon.blue { background: linear-gradient(135deg, #0077b6, #59d0ff); }
+    .stu-kpi-icon.green { background: linear-gradient(135deg, #1b5e20, #26de81); }
+    .stu-kpi-icon.orange { background: linear-gradient(135deg, #e65100, #ff9f43); }
+    .stu-kpi-icon.purple { background: linear-gradient(135deg, #6a1b9a, #a55eea); }
+    .stu-kpi-val { font-family: 'Rajdhani', sans-serif; font-size: 28px; font-weight: 700; color: #fff; line-height: 1.1; }
+    .stu-kpi-lbl { font-size: 11px; color: #9fb4d4; text-transform: uppercase; letter-spacing: 0.6px; }
+
+    /* Dynamic Tabbar */
+    .stu-tabbar {
+        display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px;
+        background: #090f20; border: 1px solid #1e3a8a; border-radius: 16px; margin-bottom: 18px;
+    }
+    .stu-tab-btn {
+        flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px;
+        padding: 10px 16px; border-radius: 11px; border: 1px solid #1e293b;
+        background: #131c31; color: #9fb4d4; font-size: 13px; font-weight: 600;
+        cursor: pointer; white-space: nowrap; transition: all 0.2s ease;
+    }
+    .stu-tab-btn:hover { color: #fff; background: #1e293b; border-color: #00bcd4; }
+    .stu-tab-btn.active { color: #fff; background: linear-gradient(135deg, #3949ab, #00838f); border-color: #00bcd4; }
+
+    .stu-pane { display: none; }
+    .stu-pane.active { display: block; animation: stuFade 0.2s ease; }
+    @keyframes stuFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .stu-card {
+        background: #0f172a; border: 1px solid #1e3a8a; border-radius: 20px;
+        padding: 22px; margin-bottom: 20px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+    .stu-head {
+        display: flex; justify-content: space-between; align-items: center;
+        flex-wrap: wrap; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #1e293b;
+    }
+    .stu-head h3 { margin: 0; font-family: 'Rajdhani', sans-serif; font-size: 21px; color: #fff; }
+
+    /* Buttons */
+    .stu-btn {
+        display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px;
+        border: none; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .stu-btn-primary { background: linear-gradient(135deg, #3949ab, #00838f); color: #fff; }
+    .stu-btn-success { background: linear-gradient(135deg, #1b5e20, #26de81); color: #fff; }
+    .stu-btn-purple { background: linear-gradient(135deg, #6a1b9a, #a55eea); color: #fff; }
+
+    /* Table & Mobile Cards */
+    .stu-table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid #1e293b; background: #0b1121; }
+    .stu-table { width: 100%; border-collapse: collapse; }
+    .stu-table th {
+        padding: 13px 15px; text-align: left; font-size: 11px; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.8px; background: #172554; color: #cbd5e1; white-space: nowrap;
+    }
+    .stu-table td { padding: 13px 15px; font-size: 14px; color: #e2e8f0; border-bottom: 1px solid #1e293b; }
+    .stu-table tr:hover td { background: #13203d; }
+
+    .stu-avatar {
+        width: 40px; height: 40px; border-radius: 12px;
+        background: linear-gradient(135deg, #3949ab, #00838f);
+        display: inline-flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    .stu-info { display: flex; align-items: center; gap: 12px; }
+    .stu-name { font-weight: 600; color: #fff; display: block; }
+    .stu-sub { font-size: 12px; color: #94a3b8; }
+
+    .pill-class { display: inline-flex; padding: 4px 10px; border-radius: 999px; background: #172554; color: #7dd3fc; font-size: 12px; font-weight: 600; }
+    .pill-sec { display: inline-flex; padding: 4px 10px; border-radius: 999px; background: #064e3b; color: #34d399; font-size: 12px; font-weight: 600; }
+    .pill-roll { font-weight: 700; color: #fbbf24; }
+
+    .btn-act { width: 34px; height: 34px; border-radius: 9px; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-act.edit { background: #78350f; color: #fbbf24; border: 1px solid #f59e0b; }
+    .btn-act.del { background: #4c1d24; color: #ff8a80; border: 1px solid #ef4444; }
+
+    .stu-mobile-list { display: none; list-style: none; padding: 0; margin: 0; gap: 12px; }
+    .stu-mcard { background: #131c31; border: 1px solid #263554; border-radius: 14px; padding: 14px; }
+
+    /* Solid jQuery UI Dialogs (No Transparent Background) */
+    .ui-widget-overlay {
+        position: fixed !important; inset: 0 !important;
+        background: #020617 !important; opacity: 0.9 !important; z-index: 2000 !important;
+    }
+    .ui-dialog.stu-dialog {
+        background: #0f172a !important; color: #f1f5f9 !important;
+        border: 2px solid #00bcd4 !important; border-radius: 18px !important;
+        padding: 0 !important; box-shadow: 0 25px 70px rgba(0, 0, 0, 0.92) !important;
+        max-width: 96vw !important; z-index: 2001 !important; overflow: hidden;
+    }
+    .ui-dialog.stu-dialog .ui-dialog-titlebar {
+        background: #172554 !important; border: none !important; border-bottom: 1px solid #00bcd4 !important;
+        color: #fff !important; padding: 14px 18px !important; font-family: 'Rajdhani', sans-serif; font-size: 19px; font-weight: 700;
+    }
+    .ui-dialog.stu-dialog .ui-dialog-titlebar-close {
+        background: #1e293b !important; border: 1px solid #475569 !important; color: #fff !important; border-radius: 8px !important;
+    }
+    .ui-dialog.stu-dialog .ui-dialog-content {
+        background: #0f172a !important; color: #f1f5f9 !important; padding: 20px !important; max-height: 75vh; overflow-y: auto;
+    }
+    .ui-dialog.stu-dialog .ui-dialog-buttonpane {
+        background: #0b1121 !important; border-top: 1px solid #1e293b !important; margin: 0 !important; padding: 12px 18px !important;
+    }
+    .ui-dialog.stu-dialog .ui-dialog-buttonset button {
+        background: #1e293b !important; color: #f1f5f9 !important; border: 1px solid #475569 !important;
+        border-radius: 9px !important; padding: 8px 16px !important; font-weight: 600 !important; font-size: 13px !important; cursor: pointer;
+    }
+    .ui-dialog.stu-dialog .ui-dialog-buttonset button:last-child {
+        background: linear-gradient(135deg, #3949ab, #00838f) !important; border-color: #00bcd4 !important; color: #fff !important;
+    }
+
+    /* Form Fields inside Solid Dialogs */
+    .stu-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .stu-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .stu-field { margin-bottom: 12px; }
+    .stu-field label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 5px; font-weight: 600; }
+    .stu-input {
+        width: 100%; box-sizing: border-box; padding: 9px 12px;
+        background: #0b1121 !important; border: 1px solid #334155 !important;
+        border-radius: 9px; color: #fff !important; font-size: 13px; font-family: inherit;
+    }
+    .stu-input:focus { outline: none; border-color: #00bcd4 !important; box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.22); }
+    .stu-input option { background: #0f172a; color: #fff; }
+    .stu-sec { color: #7dd3fc; font-size: 13px; font-weight: 700; margin: 14px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #1e293b; }
+    .stu-checks { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+    .stu-checks label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #cbd5e1; }
+
+    .stu-box-list {
+        max-height: 220px; overflow-y: auto; background: #0b1121;
+        border: 1px solid #1e293b; border-radius: 12px; padding: 10px; margin-bottom: 12px;
+    }
+    .stu-verify-row { padding: 10px; border-bottom: 1px solid #1e293b; cursor: pointer; }
+    .stu-verify-row:hover { background: #13203d; }
+
+    .stu-msg-body { text-align: center; padding: 10px 4px; }
+    .stu-msg-icon {
+        width: 56px; height: 56px; border-radius: 50%; display: inline-flex;
+        align-items: center; justify-content: center; font-size: 26px; font-weight: 700; margin-bottom: 10px;
+    }
+    .stu-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+    .stu-msg-icon.error { background: #4c1d24; color: #ff8a80; border: 2px solid #ef4444; }
+    .stu-msg-icon.warning { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+    .stu-hidden { display: none; }
+
+    @media (max-width: 768px) {
+        .stu-row-3, .stu-row-2 { grid-template-columns: 1fr; }
+        .stu-desktop { display: none; }
+        .stu-mobile-list { display: grid; }
+        .stu-hero, .stu-card { padding: 16px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="stu-wrap" data-role="page" data-enhance="false">
+    <!-- Hero -->
+    <div class="stu-hero">
+        <div>
+            <div class="stu-badge"><i class="fas fa-user-graduate"></i> Student Management</div>
+            <h1>Students Management</h1>
+            {% if remaining_slots <= 0 %}
+            <div class="stu-limit-box warn">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span><strong>Limit reached!</strong> Free plan limit ({{ student_limit }}/academic year).</span>
+            </div>
+            {% else %}
+            <div class="stu-limit-box ok">
+                <i class="fas fa-info-circle"></i>
+                <span>{{ remaining_slots }} slots remaining (max {{ student_limit }}/academic year)</span>
+            </div>
+            {% endif %}
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="stu-btn stu-btn-primary" id="btnOpenVerify"><i class="fas fa-user-check"></i> Verify</button>
+            <button type="button" class="stu-btn stu-btn-success" id="btnOpenImport"><i class="fas fa-file-excel"></i> Import (.xlsx)</button>
+            {% if not is_free_plan %}
+            <button type="button" class="stu-btn stu-btn-purple" id="btnOpenPromote"><i class="fas fa-arrow-up"></i> Promote</button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="stu-kpis">
+        <div class="stu-kpi">
+            <div class="stu-kpi-icon blue"><i class="fas fa-users"></i></div>
+            <div><div class="stu-kpi-val">{{ total_students|default:0 }}</div><div class="stu-kpi-lbl">Total Students</div></div>
+        </div>
+        <div class="stu-kpi">
+            <div class="stu-kpi-icon green"><i class="fas fa-male"></i></div>
+            <div><div class="stu-kpi-val">{{ male_count|default:0 }}</div><div class="stu-kpi-lbl">Male</div></div>
+        </div>
+        <div class="stu-kpi">
+            <div class="stu-kpi-icon orange"><i class="fas fa-female"></i></div>
+            <div><div class="stu-kpi-val">{{ female_count|default:0 }}</div><div class="stu-kpi-lbl">Female</div></div>
+        </div>
+        <div class="stu-kpi">
+            <div class="stu-kpi-icon purple"><i class="fas fa-door-open"></i></div>
+            <div><div class="stu-kpi-val">{{ classes|length }}</div><div class="stu-kpi-lbl">Active Classes</div></div>
+        </div>
+    </div>
+
+    <!-- Dynamic Tabbar -->
+    <div class="stu-tabbar" data-role="navbar" role="tablist">
+        <button type="button" class="stu-tab-btn active" data-tab="directory"><i class="fas fa-list"></i> All Students</button>
+        {% comment %} <button type="button" class="stu-tab-btn" data-tab="operations"><i class="fas fa-cogs"></i> Bulk Operations</button> {% endcomment %}
+    </div>
+
+    <!-- Tab 1: Directory -->
+    <div id="tab-directory" class="stu-pane active">
+        <div class="stu-card">
+            <div class="stu-head"><h3><i class="fas fa-id-card"></i> Student Records</h3></div>
+
+            {% if students %}
+            <div class="stu-table-wrap stu-desktop">
+                <table class="stu-table">
+                    <thead>
+                        <tr>
+                            <th>Student</th><th>Class</th><th>Section</th><th>Roll No</th><th>Phone</th><th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr>
+                            <td>
+                                <div class="stu-info">
+                                    <div class="stu-avatar">{{ student.full_name|make_list|first|upper }}</div>
+                                    <div>
+                                        <span class="stu-name">{{ student.full_name }}</span>
+                                        <span class="stu-sub">{{ student.email_address|default:"No email" }}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="pill-class">{{ student.current_class.name|default:"-" }}</span></td>
+                            <td><span class="pill-sec">{{ student.current_section.name|default:"-" }}</span></td>
+                            <td><span class="pill-roll">{{ student.roll_no|default:"-" }}</span></td>
+                            <td>{{ student.mobile_number|default:"-" }}</td>
+                            <td>
+                                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                    <button type="button" class="btn-act edit btn-edit-stu"
+                                        data-student-id="{{ student.id }}"
+                                        data-name="{{ student.full_name|escapejs }}"
+                                        data-father-name=""
+                                        data-mother-name=""
+                                        data-dob="{{ student.date_of_birth|date:'Y-m-d' }}"
+                                        data-gender="{{ student.gender }}"
+                                        data-class-id="{{ student.current_class.id|default:'' }}"
+                                        data-section-id="{{ student.current_section.id|default:'' }}"
+                                        data-roll-number="{{ student.roll_no|escapejs }}"
+                                        data-admission-number=""
+                                        data-phone="{{ student.mobile_number|escapejs }}"
+                                        data-email="{{ student.email_address|escapejs }}"
+                                        data-address=""
+                                        data-uniform-sets="1"
+                                        data-is-bpl="false"
+                                        data-is-disadvantaged="false"
+                                        data-free-education="{{ student.is_rte|yesno:'true,false' }}"
+                                        title="Edit Profile"><i class="fas fa-user-edit"></i></button>
+                                    <button type="button" class="btn-act edit btn-edit-address" data-id="{{ student.id }}" title="Address"><i class="fas fa-map-marker-alt"></i></button>
+                                    <button type="button" class="btn-act edit btn-edit-admission" data-id="{{ student.id }}" title="Admission"><i class="fas fa-school"></i></button>
+                                    <button type="button" class="btn-act edit btn-edit-fitness" data-id="{{ student.id }}" title="Fitness"><i class="fas fa-heartbeat"></i></button>
+                                    <button type="button" class="btn-act edit btn-edit-oldexam" data-id="{{ student.id }}" title="Old Exam"><i class="fas fa-file-alt"></i></button>
+                                    <button type="button" class="btn-act edit btn-edit-parentlink" data-id="{{ student.id }}" title="Parent Link"><i class="fas fa-users"></i></button>
+                                    <button type="button" class="btn-act edit btn-edit-welfare" data-id="{{ student.id }}" title="Welfare"><i class="fas fa-hands-helping"></i></button>
+                                    <button type="button" class="btn-act del btn-del-stu" data-id="{{ student.id }}" title="Delete"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <ul class="stu-mobile-list" data-role="listview" data-inset="true">
+                {% for student in students %}
+                <li class="stu-mcard">
+                    <div class="stu-info" style="margin-bottom:8px;">
+                        <div class="stu-avatar">{{ student.full_name|make_list|first|upper }}</div>
+                        <div>
+                            <span class="stu-name">{{ student.full_name }}</span>
+                            <span class="stu-sub">{{ student.current_class.name|default:"-" }} • Sec {{ student.current_section.name|default:"-" }} • Roll {{ student.roll_no|default:"-" }}</span>
+                        </div>
+                    </div>
+                    <div style="font-size:12px; color:#cbd5e1; margin-bottom:10px;">Phone: {{ student.mobile_number|default:"-" }}</div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn-act edit btn-edit-stu"
+                            data-student-id="{{ student.id }}"
+                            data-name="{{ student.full_name|escapejs }}"
+                            data-father-name=""
+                            data-mother-name=""
+                            data-dob="{{ student.date_of_birth|date:'Y-m-d' }}"
+                            data-gender="{{ student.gender }}"
+                            data-class-id="{{ student.current_class.id|default:'' }}"
+                            data-section-id="{{ student.current_section.id|default:'' }}"
+                            data-roll-number="{{ student.roll_no|escapejs }}"
+                            data-admission-number=""
+                            data-phone="{{ student.mobile_number|escapejs }}"
+                            data-email="{{ student.email_address|escapejs }}"
+                            data-address=""
+                            data-uniform-sets="1"
+                            data-is-bpl="false"
+                            data-is-disadvantaged="false"
+                            data-free-education="{{ student.is_rte|yesno:'true,false' }}"><i class="fas fa-user-edit"></i></button>
+                        <button type="button" class="btn-act edit btn-edit-address" data-id="{{ student.id }}" title="Address"><i class="fas fa-map-marker-alt"></i></button>
+                        <button type="button" class="btn-act edit btn-edit-admission" data-id="{{ student.id }}" title="Admission"><i class="fas fa-school"></i></button>
+                        <button type="button" class="btn-act edit btn-edit-fitness" data-id="{{ student.id }}" title="Fitness"><i class="fas fa-heartbeat"></i></button>
+                        <button type="button" class="btn-act edit btn-edit-oldexam" data-id="{{ student.id }}" title="Old Exam"><i class="fas fa-file-alt"></i></button>
+                        <button type="button" class="btn-act edit btn-edit-parentlink" data-id="{{ student.id }}" title="Parent Link"><i class="fas fa-users"></i></button>
+                        <button type="button" class="btn-act edit btn-edit-welfare" data-id="{{ student.id }}" title="Welfare"><i class="fas fa-hands-helping"></i></button>
+                        <button type="button" class="btn-act del btn-del-stu" data-id="{{ student.id }}"><i class="fas fa-trash"></i></button>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div style="text-align:center; padding:42px 16px; color:#94a3b8;">
+                <i class="fas fa-user-slash" style="font-size:44px; margin-bottom:12px;"></i>
+                <h4 style="color:#fff; margin:0 0 6px;">No Students Found</h4>
+                <p style="margin:0; font-size:13px;">Import students from Excel or verify records.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Tab 2: Bulk Operations -->
+    {% comment %} <div id="tab-operations" class="stu-pane">
+        <div class="stu-card">
+            <div class="stu-head"><h3><i class="fas fa-bolt"></i> Student Operations</h3></div>
+            <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                <button type="button" class="stu-btn stu-btn-success" onclick="$('#btnOpenImport').trigger('click');"><i class="fas fa-file-excel"></i> Import Excel</button>
+                <button type="button" class="stu-btn stu-btn-primary" onclick="$('#btnOpenVerify').trigger('click');"><i class="fas fa-user-check"></i> Verify Students</button>
+                {% if not is_free_plan %}
+                <button type="button" class="stu-btn stu-btn-purple" onclick="$('#btnOpenPromote').trigger('click');"><i class="fas fa-arrow-up"></i> Promote Class</button>
+                {% endif %}
+            </div>
+        </div>
+    </div> {% endcomment %}
+</div>
+
+<!-- Solid Dialog 1: Import Students -->
+<div id="dialog-import-stu" title="Import Students (.xlsx)" class="stu-hidden">
+    <form id="importStudentForm" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="stu-row-2">
+            <div class="stu-field">
+                <label>Class *</label>
+                <select name="class_id" id="importClassName" class="stu-input" required>
+                    <option value="">Select Class</option>
+                    {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="stu-field">
+                <label>Section *</label>
+                <select name="section_id" id="importSectionName" class="stu-input" required>
+                    <option value="">Select Section</option>
+                    {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="stu-field">
+            <label>Excel File (.xlsx) *</label>
+            <input type="file" name="import_file" accept=".xls,.xlsx" class="stu-input" required>
+        </div>
+    </form>
+</div>
+
+<!-- Solid Dialog 2: Edit Student -->
+<div id="dialog-edit-stu" title="Edit Student" class="stu-hidden">
+    <form id="editStudentForm" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="student_id" id="editStudentId">
+        <div class="stu-sec">Personal & Family</div>
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Name *</label><input type="text" name="name" id="editName" class="stu-input" required></div>
+            <div class="stu-field"><label>Date of Birth *</label><input type="date" name="date_of_birth" id="editDob" class="stu-input" required></div>
+            <div class="stu-field">
+                <label>Gender *</label>
+                <select name="gender" id="editGender" class="stu-input" required>
+                    <option value="">Select Gender</option>
+                    <option value="male">Male</option><option value="female">Female</option><option value="other">Other</option>
+                </select>
+            </div>
+        </div>
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Father's Name *</label><input type="text" name="father_name" id="editFatherName" class="stu-input" required></div>
+            <div class="stu-field"><label>Mother's Name</label><input type="text" name="mother_name" id="editMotherName" class="stu-input"></div>
+            <div class="stu-field"><label>Government ID</label><input type="text" name="national_id_update" id="editNationalId" class="stu-input" placeholder="Leave blank to keep"></div>
+        </div>
+        <div class="stu-sec">Academic & Contact</div>
+        <div class="stu-row-3">
+            <div class="stu-field">
+                <label>Class</label>
+                <select name="class_name" id="editClassName" class="stu-input">
+                    <option value="">Select Class</option>
+                    {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="stu-field">
+                <label>Section</label>
+                <select name="section" id="editSection" class="stu-input">
+                    <option value="">Select Section</option>
+                    {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="stu-field"><label>Roll Number</label><input type="text" name="roll_number" id="editRollNumber" class="stu-input"></div>
+        </div>
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Admission No.</label><input type="text" name="admission_number" id="editAdmissionNumber" class="stu-input"></div>
+            <div class="stu-field"><label>Phone</label><input type="text" name="phone" id="editPhone" class="stu-input"></div>
+            <div class="stu-field"><label>Email</label><input type="email" name="email" id="editEmail" class="stu-input"></div>
+        </div>
+        <div class="stu-row-2">
+            <div class="stu-field"><label>Uniform Sets</label><input type="number" name="uniform_sets" id="editUniformSets" class="stu-input" value="1"></div>
+            <div class="stu-field"><label>Address</label><input type="text" name="address" id="editAddress" class="stu-input"></div>
+        </div>
+        <div class="stu-checks">
+            <label><input type="checkbox" name="is_bpl" id="editIsBpl"> BPL</label>
+            <label><input type="checkbox" name="is_disadvantaged" id="editIsDisadvantaged"> Disadvantaged</label>
+            <label><input type="checkbox" name="free_education" id="editFreeEducation"> Free Education</label>
+        </div>
+    </form>
+</div>
+
+<!-- Solid Dialog 5: Edit Address -->
+<div id="dialog-edit-address" title="Edit Address" class="stu-hidden">
+    <form id="editAddressForm" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="student_id" id="addrStudentId">
+        <div class="stu-row-3">
+            <div class="stu-field">
+                <label>Address Type</label>
+                <select name="address_type" id="addrType" class="stu-input">
+                    <option value="both">Both (Current & Permanent)</option>
+                    <option value="current">Current Address</option>
+                    <option value="permanent">Permanent Address</option>
+                </select>
+            </div>
+            <div class="stu-field">
+                <label>Area Type</label>
+                <select name="area_type" id="addrAreaType" class="stu-input">
+                    <option value="">Select</option>
+                    <option value="rural">Rural</option>
+                    <option value="urban">Urban</option>
+                </select>
+            </div>
+            <div class="stu-field"><label>Habitation / Locality</label><input type="text" name="habitation_or_locality" id="addrLocality" class="stu-input"></div>
+        </div>
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Address Line 1</label><input type="text" name="address_line_1" id="addrLine1" class="stu-input"></div>
+            <div class="stu-field"><label>Address Line 2</label><input type="text" name="address_line_2" id="addrLine2" class="stu-input"></div>
+            <div class="stu-field"><label>Landmark</label><input type="text" name="landmark" id="addrLandmark" class="stu-input"></div>
+        </div>
+        <div class="stu-row-3">
+            <div class="stu-field"><label>City</label><input type="text" name="city" id="addrCity" class="stu-input"></div>
+            <div class="stu-field"><label>District</label><input type="text" name="district" id="addrDistrict" class="stu-input"></div>
+            <div class="stu-field"><label>State</label><input type="text" name="state" id="addrState" class="stu-input"></div>
+        </div>
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Country</label><input type="text" name="country" id="addrCountry" class="stu-input" value="India"></div>
+            <div class="stu-field"><label>Postal Code</label><input type="text" name="postal_code" id="addrPincode" class="stu-input"></div>
+        </div>
+    </form>
+</div>
+<!-- Solid Dialog 6: Edit Admission -->
+<div id="dialog-edit-admission" title="Edit Admission" class="stu-hidden">
+    <form id="editAdmissionForm" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="student_id" id="admStudentId">
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Admission No.</label><input type="text" name="admission_no" id="admNo" class="stu-input"></div>
+            <div class="stu-field"><label>Date of Admission</label><input type="date" name="admission_date" id="admDate" class="stu-input"></div>
+            <div class="stu-field"><label>Academic Session</label><input type="text" name="academic_session" id="admSession" class="stu-input" value="2026-27"></div>
+        </div>
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Studying in Class</label><input type="text" name="studying_in_class_name" id="admClassName" class="stu-input"></div>
+            <div class="stu-field"><label>Class Studied Prev. Year</label><input type="text" name="class_studied_prev_year" id="admPrevClass" class="stu-input"></div>
+            <div class="stu-field"><label>Days Attended Prev. Year</label><input type="number" name="days_attended_prev_year" id="admDays" class="stu-input"></div>
+        </div>
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Medium of Instruction</label><input type="text" name="medium_of_instruction" id="admMedium" class="stu-input" value="Hindi"></div>
+            <div class="stu-field"><label>Stream (11-12)</label><input type="text" name="stream_name" id="admStream" class="stu-input"></div>
+            <div class="stu-field"><label>Trade/Sector (9-12)</label><input type="text" name="trade_or_sector" id="admTrade" class="stu-input"></div>
+        </div>
+    </form>
+</div>
+<!-- Solid Dialog 7: Edit Fitness -->
+<div id="dialog-edit-fitness" title="Edit Fitness & Health" class="stu-hidden">
+    <form id="editFitnessForm" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="student_id" id="fitStudentId">
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Checkup Date</label><input type="date" name="checkup_date" id="fitDate" class="stu-input"></div>
+            <div class="stu-field"><label>Height (cm)</label><input type="number" name="height_cm" id="fitHeight" class="stu-input" step="0.1"></div>
+            <div class="stu-field"><label>Weight (kg)</label><input type="number" name="weight_kg" id="fitWeight" class="stu-input" step="0.1"></div>
+        </div>
+        <div class="stu-row-3">
+            <div class="stu-field"><label>BMI</label><input type="number" name="bmi" id="fitBmi" class="stu-input" step="0.1"></div>
+            <div class="stu-field"><label>Vision Left</label><input type="text" name="vision_left" id="fitVisionLeft" class="stu-input"></div>
+            <div class="stu-field"><label>Vision Right</label><input type="text" name="vision_right" id="fitVisionRight" class="stu-input"></div>
+        </div>
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Dental Status</label><input type="text" name="dental_status" id="fitDental" class="stu-input"></div>
+            <div class="stu-field"><label>Type of Disability</label><input type="text" name="type_of_disability" id="fitDisability" class="stu-input"></div>
+            <div class="stu-field"><label>CWSN Facilities</label><input type="text" name="cwsn_facilities" id="fitCwsn" class="stu-input"></div>
+        </div>
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Iron & Folic Acid Tablets</label><input type="text" name="iron_folic_acid_tablets" id="fitIfa" class="stu-input"></div>
+            <div class="stu-field"><label>Deworming Tablets</label><input type="text" name="deworming_tablets" id="fitDeworming" class="stu-input"></div>
+            <div class="stu-field"><label>Vitamin-A Supplement</label><input type="text" name="vitamin_a_supplement" id="fitVitA" class="stu-input"></div>
+        </div>
+        <div class="stu-row-2">
+            <div class="stu-field"><label>Allergies</label><input type="text" name="allergies" id="fitAllergies" class="stu-input"></div>
+            <div class="stu-field"><label>Remarks</label><input type="text" name="remarks" id="fitRemarks" class="stu-input"></div>
+        </div>
+    </form>
+</div>
+<!-- Solid Dialog 8: Edit Old Exam -->
+<div id="dialog-edit-oldexam" title="Edit Last Examination" class="stu-hidden">
+    <form id="editOldExamForm" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="student_id" id="examStudentId">
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Exam Name</label><input type="text" name="exam_name" id="examName" class="stu-input" value="Last Examination"></div>
+            <div class="stu-field"><label>Board / School</label><input type="text" name="board_or_school" id="examBoard" class="stu-input"></div>
+            <div class="stu-field"><label>Passing Year</label><input type="number" name="passing_year" id="examYear" class="stu-input"></div>
+        </div>
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Roll No.</label><input type="text" name="roll_no" id="examRoll" class="stu-input"></div>
+            <div class="stu-field"><label>Appeared</label><input type="text" name="appeared_in_last_exam" id="examAppeared" class="stu-input"></div>
+            <div class="stu-field"><label>Passed</label><input type="text" name="passed_in_last_exam" id="examPassed" class="stu-input"></div>
+        </div>
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Max Marks</label><input type="number" name="max_marks" id="examMax" class="stu-input" step="0.01"></div>
+            <div class="stu-field"><label>Obtained Marks</label><input type="number" name="obtained_marks" id="examObt" class="stu-input" step="0.01"></div>
+            <div class="stu-field"><label>Percentage</label><input type="number" name="percentage" id="examPct" class="stu-input" step="0.01"></div>
+        </div>
+        <div class="stu-row-2">
+            <div class="stu-field"><label>Grade / Division</label><input type="text" name="grade_or_division" id="examGrade" class="stu-input"></div>
+            <div class="stu-field"><label>Result Status</label><input type="text" name="result_status" id="examResult" class="stu-input" value="Pass"></div>
+        </div>
+    </form>
+</div>
+<!-- Solid Dialog 9: Edit Parent Link -->
+<div id="dialog-edit-parentlink" title="Edit Parent Link" class="stu-hidden">
+    <form id="editParentLinkForm" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="student_id" id="plStudentId">
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Parent ID</label><input type="text" name="parent_id" id="plParentId" class="stu-input" placeholder="Parent UUID"></div>
+            <div class="stu-field">
+                <label>Relation</label>
+                <select name="relation" id="plRelation" class="stu-input">
+                    <option value="father">Father</option>
+                    <option value="mother">Mother</option>
+                    <option value="guardian">Guardian</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+            <div class="stu-checks">
+                <label><input type="checkbox" name="is_primary_contact" id="plPrimary"> Primary Contact</label>
+                <label><input type="checkbox" name="is_emergency_contact" id="plEmergency"> Emergency Contact</label>
+            </div>
+        </div>
+    </form>
+</div>
+<!-- Solid Dialog 10: Edit Welfare Benefit -->
+<div id="dialog-edit-welfare" title="Edit Welfare Benefit" class="stu-hidden">
+    <form id="editWelfareForm" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="student_id" id="welStudentId">
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Academic Session</label><input type="text" name="academic_session" id="welSession" class="stu-input" value="2026-27"></div>
+            <div class="stu-field"><label>Belong to BPL</label><input type="text" name="belong_to_bpl" id="welBpl" class="stu-input"></div>
+            <div class="stu-field"><label>Disadvantaged Group</label><input type="text" name="belong_to_disadvantaged_group" id="welDisadv" class="stu-input"></div>
+        </div>
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Free Education</label><input type="text" name="getting_free_education" id="welFreeEdu" class="stu-input"></div>
+            <div class="stu-field"><label>Uniform Sets</label><input type="number" name="no_of_uniform_sets" id="welUniforms" class="stu-input" step="0.1"></div>
+            <div class="stu-field"><label>Free Text Books</label><input type="text" name="free_text_books" id="welBooks" class="stu-input"></div>
+        </div>
+        <div class="stu-row-3">
+            <div class="stu-field"><label>Free Transport</label><input type="text" name="free_transport" id="welTransport" class="stu-input"></div>
+            <div class="stu-field"><label>Free Escort</label><input type="text" name="free_escort" id="welEscort" class="stu-input"></div>
+            <div class="stu-field"><label>MDM Beneficiary</label><input type="text" name="mdm_beneficiary" id="welMdm" class="stu-input"></div>
+        </div>
+        <div class="stu-row-2">
+            <div class="stu-field"><label>Free Hostel Facility</label><input type="text" name="free_hostel_facility" id="welHostel" class="stu-input"></div>
+            <div class="stu-field"><label>Special Training</label><input type="text" name="child_attended_special_training" id="welTraining" class="stu-input"></div>
+        </div>
+    </form>
+</div>
+<div id="dialog-verify-stu" title="Verify Students" class="stu-hidden">
+    <div class="stu-row-3">
+        <div class="stu-field">
+            <label>Class *</label>
+            <select id="verifyClassName" class="stu-input">
+                <option value="">Select Class</option>
+                {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="stu-field">
+            <label>Section</label>
+            <select id="verifySection" class="stu-input">
+                <option value="">All Sections</option>
+                {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="stu-field" style="display:flex; align-items:flex-end;">
+            <button type="button" class="stu-btn stu-btn-primary" id="btnLoadUnverified" style="width:100%; justify-content:center;"><i class="fas fa-search"></i> Load</button>
+        </div>
+    </div>
+    <div id="unverifiedStudentsList" class="stu-box-list">Select class and click Load.</div>
+    <div id="verifyStudentDetail" class="stu-hidden">
+        <div id="verifyDetailContent" class="stu-box-list"></div>
+        <form id="verifyStudentForm">
+            {% csrf_token %}
+            <input type="hidden" name="student_id" id="verifyStudentId">
+            <div class="stu-row-2">
+                <div class="stu-field"><label>Date of Admission *</label><input type="date" name="date_of_admission" id="verifyDateOfAdmission" class="stu-input" required></div>
+                <div class="stu-field"><label>Remarks</label><input type="text" name="remarks" id="verifyRemarks" class="stu-input" placeholder="Documents checked"></div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Solid Dialog 4: Promote Students -->
+<div id="dialog-promote-stu" title="Promote Verified Students" class="stu-hidden">
+    <div class="stu-row-3">
+        <div class="stu-field">
+            <label>From Class *</label>
+            <select id="promoteFromClass" class="stu-input">
+                <option value="">Select Class</option>
+                {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="stu-field">
+            <label>From Section</label>
+            <select id="promoteFromSection" class="stu-input">
+                <option value="">All Sections</option>
+                {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="stu-field" style="display:flex; align-items:flex-end;">
+            <button type="button" class="stu-btn stu-btn-primary" id="btnLoadVerified" style="width:100%; justify-content:center;"><i class="fas fa-search"></i> Load</button>
+        </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px; font-size:13px; color:#fbbf24;">
+        <input type="checkbox" id="selectAllPromote">
+        <label for="selectAllPromote">Select All</label>
+        <span id="promoteCountBadge" style="margin-left:auto; color:#7dd3fc;">0 selected</span>
+    </div>
+    <div id="promoteStudentsList" class="stu-box-list">Select class and click Load.</div>
+    <div class="stu-row-3">
+        <div class="stu-field">
+            <label>To Session *</label>
+            <select id="promoteToSession" class="stu-input">
+                <option value="">Select Session</option>
+                {% for academic_year in academic_years %}<option value="{{ academic_year.id }}">{{ academic_year.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="stu-field">
+            <label>To Class *</label>
+            <select id="promoteToClass" class="stu-input">
+                <option value="">Select Class</option>
+                {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="stu-field">
+            <label>To Section</label>
+            <select id="promoteToSection" class="stu-input">
+                <option value="">Keep Same</option>
+                {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+            </select>
+        </div>
+    </div>
+</div>
+
+<!-- Status Dialog -->
+<div id="stu-msg-dialog" title="Status" class="stu-hidden">
+    <div class="stu-msg-body">
+        <div id="stu-msg-icon" class="stu-msg-icon success">✓</div>
+        <p id="stu-msg-text" style="margin:0; font-size:15px;"></p>
+    </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div id="stu-confirm-dialog" title="Confirm Action" class="stu-hidden">
+    <div class="stu-msg-body">
+        <div class="stu-msg-icon warning">?</div>
+        <p id="stu-confirm-text" style="margin:0; font-size:15px;"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script>
+$(function () {
+    const csrfToken = "{{ csrf_token }}";
+    const IMPORT_URL = "{% url 'erpSchools:import_students_csv' %}";
+    const EDIT_URL = "{% url 'erpSchools:edit_student' %}";
+    const DELETE_URL = "{% url 'erpSchools:delete_student' %}";
+    const VERIFY_URL = "{% url 'erpSchools:verify_student' %}";
+    const PROMOTE_URL = "{% url 'erpSchools:promote_students' %}";
+    const EDIT_ADDRESS_URL = "{% url 'erpSchools:edit_student_address' '00000000-0000-0000-0000-000000000000' %}".replace("/00000000-0000-0000-0000-000000000000/", "/");
+    const EDIT_ADMISSION_URL = "{% url 'erpSchools:edit_student_admission' '00000000-0000-0000-0000-000000000000' %}".replace("/00000000-0000-0000-0000-000000000000/", "/");
+    const EDIT_FITNESS_URL = "{% url 'erpSchools:edit_student_fitness' '00000000-0000-0000-0000-000000000000' %}".replace("/00000000-0000-0000-0000-000000000000/", "/");
+    const EDIT_OLDEXAM_URL = "{% url 'erpSchools:edit_student_old_exam' '00000000-0000-0000-0000-000000000000' %}".replace("/00000000-0000-0000-0000-000000000000/", "/");
+    const EDIT_PARENTLINK_URL = "{% url 'erpSchools:edit_student_parent_link' '00000000-0000-0000-0000-000000000000' %}".replace("/00000000-0000-0000-0000-000000000000/", "/");
+    const EDIT_WELFARE_URL = "{% url 'erpSchools:edit_student_welfare_benefit' '00000000-0000-0000-0000-000000000000' %}".replace("/00000000-0000-0000-0000-000000000000/", "/");
+
+    function showStatus(type, title, msg, onClose) {
+        const icons = { success: "✓", error: "✕", warning: "!" };
+        $("#stu-msg-icon").attr("class", "stu-msg-icon " + type).text(icons[type] || "i");
+        $("#stu-msg-text").text(msg);
+        $("#stu-msg-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "stu-dialog", title: title,
+            buttons: { "OK": function () { $(this).dialog("close"); if (typeof onClose === "function") onClose(); } }
+        });
+    }
+
+    function showConfirm(msg, onConfirm) {
+        $("#stu-confirm-text").text(msg);
+        $("#stu-confirm-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "stu-dialog",
+            buttons: {
+                "Cancel": function () { $(this).dialog("close"); },
+                "Confirm": function () { $(this).dialog("close"); if (typeof onConfirm === "function") onConfirm(); }
+            }
+        });
+    }
+
+    function filterSections(classSel, secSel, selectedVal) {
+        const classId = $(classSel).val();
+        const $sec = $(secSel);
+        const firstText = $sec.find("option:not([data-class])").first().text() || "Select Section";
+        $sec.empty().append($("<option>", { value: "", text: firstText }));
+        if (!classId) return;
+        $sec.data("all-opts")?.forEach(function (opt) {
+            if (String(opt.classId) === String(classId)) {
+                $sec.append($("<option>", { value: opt.value, text: opt.text, selected: String(opt.value) === String(selectedVal) }));
+            }
+        });
+    }
+
+    ["#importSectionName", "#editSection", "#verifySection", "#promoteFromSection", "#promoteToSection"].forEach(function (sel) {
+        const opts = [];
+        $(sel).find("option[data-class]").each(function () {
+            opts.push({ value: $(this).val(), text: $(this).text(), classId: $(this).data("class") });
+        });
+        $(sel).data("all-opts", opts);
+        filterSections(sel === "#importSectionName" ? "#importClassName" : sel === "#editSection" ? "#editClassName" : sel === "#verifySection" ? "#verifyClassName" : sel === "#promoteFromSection" ? "#promoteFromClass" : "#promoteToClass", sel, "");
+    });
+
+    $("#importClassName").on("change", () => filterSections("#importClassName", "#importSectionName", ""));
+    $("#editClassName").on("change", () => filterSections("#editClassName", "#editSection", ""));
+    $("#verifyClassName").on("change", () => filterSections("#verifyClassName", "#verifySection", ""));
+    $("#promoteFromClass").on("change", () => filterSections("#promoteFromClass", "#promoteFromSection", ""));
+    $("#promoteToClass").on("change", () => filterSections("#promoteToClass", "#promoteToSection", ""));
+
+    // Dynamic Tabbar
+    $(".stu-tab-btn").on("click", function () {
+        const tab = $(this).data("tab");
+        $(".stu-tab-btn").removeClass("active");
+        $(this).addClass("active");
+        $(".stu-pane").removeClass("active");
+        $("#tab-" + tab).addClass("active");
+    });
+
+    // Dialogs
+    $("#dialog-import-stu").dialog({
+        autoOpen: false, modal: true, resizable: false, width: Math.min(580, $(window).width() - 24), dialogClass: "stu-dialog",
+        buttons: { "Cancel": function () { $(this).dialog("close"); }, "Start Import": function () { $("#importStudentForm").trigger("submit"); } }
+    });
+    $("#dialog-edit-stu").dialog({
+        autoOpen: false, modal: true, resizable: false, width: Math.min(760, $(window).width() - 24), dialogClass: "stu-dialog",
+        buttons: { "Cancel": function () { $(this).dialog("close"); }, "Update Student": function () { $("#editStudentForm").trigger("submit"); } }
+    });
+    $("#dialog-verify-stu").dialog({
+        autoOpen: false, modal: true, resizable: false, width: Math.min(720, $(window).width() - 24), dialogClass: "stu-dialog",
+        buttons: { "Close": function () { $(this).dialog("close"); }, "Verify Selected": function () { $("#verifyStudentForm").trigger("submit"); } }
+    });
+    $("#dialog-promote-stu").dialog({
+        autoOpen: false, modal: true, resizable: false, width: Math.min(720, $(window).width() - 24), dialogClass: "stu-dialog",
+        buttons: { "Cancel": function () { $(this).dialog("close"); }, "Promote Selected": confirmPromote }
+    });
+
+    $(\"#dialog-edit-address\").dialog({\n        autoOpen: false, modal: true, resizable: false, width: Math.min(640, $(window).width() - 24), dialogClass: "stu-dialog",\n        buttons: { "Cancel": function () { $(this).dialog("close"); }, "Save Address": function () { $("#editAddressForm").trigger("submit"); } }\n    });\n    $(\"#dialog-edit-admission\").dialog({\n        autoOpen: false, modal: true, resizable: false, width: Math.min(640, $(window).width() - 24), dialogClass: "stu-dialog",\n        buttons: { "Cancel": function () { $(this).dialog("close"); }, "Save Admission": function () { $("#editAdmissionForm").trigger("submit"); } }\n    });\n    $(\"#dialog-edit-fitness\").dialog({\n        autoOpen: false, modal: true, resizable: false, width: Math.min(640, $(window).width() - 24), dialogClass: "stu-dialog",\n        buttons: { "Cancel": function () { $(this).dialog("close"); }, "Save Fitness": function () { $("#editFitnessForm").trigger("submit"); } }\n    });\n    $(\"#dialog-edit-oldexam\").dialog({\n        autoOpen: false, modal: true, resizable: false, width: Math.min(640, $(window).width() - 24), dialogClass: "stu-dialog",\n        buttons: { "Cancel": function () { $(this).dialog("close"); }, "Save Exam": function () { $("#editOldExamForm").trigger("submit"); } }\n    });\n    $(\"#dialog-edit-parentlink\").dialog({\n        autoOpen: false, modal: true, resizable: false, width: Math.min(600, $(window).width() - 24), dialogClass: "stu-dialog",\n        buttons: { "Cancel": function () { $(this).dialog("close"); }, "Save Link": function () { $("#editParentLinkForm").trigger("submit"); } }\n    });\n    $(\"#dialog-edit-welfare\").dialog({\n        autoOpen: false, modal: true, resizable: false, width: Math.min(640, $(window).width() - 24), dialogClass: "stu-dialog",\n        buttons: { "Cancel": function () { $(this).dialog("close"); }, "Save Welfare": function () { $("#editWelfareForm").trigger("submit"); } }\n    });
+    $("#btnOpenImport").on("click", () => { $("#importStudentForm")[0].reset(); $("#dialog-import-stu").dialog("open"); });
+    $("#btnOpenVerify").on("click", () => {
+        $("#verifyStudentDetail").addClass("stu-hidden");
+        $("#unverifiedStudentsList").text('Select class and click Load.');
+        $("#dialog-verify-stu").dialog("open");
+    });
+    $("#btnOpenPromote").on("click", () => {
+        $("#promoteStudentsList").text('Select class and click Load.');
+        $("#selectAllPromote").prop("checked", false);
+        $("#promoteCountBadge").text("0 selected");
+        $("#dialog-promote-stu").dialog("open");
+    });
+
+    // Edit Open & Submit
+    $(document).on("click", ".btn-edit-stu", function () {
+        const d = this.dataset;
+        $("#editStudentId").val(d.studentId || "");
+        $("#editName").val(d.name || "");
+        $("#editDob").val(d.dob || "");
+        $("#editGender").val(d.gender || "");
+        $("#editFatherName").val(d.fatherName || "");
+        $("#editMotherName").val(d.motherName || "");
+        $("#editNationalId").val("");
+        $("#editClassName").val(d.classId || "");
+        filterSections("#editClassName", "#editSection", d.sectionId || "");
+        $("#editRollNumber").val(d.rollNumber || "");
+        $("#editAdmissionNumber").val(d.admissionNumber || "");
+        $("#editPhone").val(d.phone || "");
+        $("#editEmail").val(d.email || "");
+        $("#editUniformSets").val(d.uniformSets || 1);
+        $("#editAddress").val(d.address || "");
+        $("#editIsBpl").prop("checked", d.isBpl === "true");
+        $("#editIsDisadvantaged").prop("checked", d.isDisadvantaged === "true");
+        $("#editFreeEducation").prop("checked", d.freeEducation === "true");
+        $("#dialog-edit-stu").dialog("open");
+    });
+
+    function postForm(url, formData, successTitle, closeSelector) {
+        fetch(url, { method: "POST", body: formData, headers: { "X-CSRFToken": csrfToken }, credentials: "same-origin" })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success) {
+                    if (closeSelector) $(closeSelector).dialog("close");
+                    showStatus("success", successTitle, d.message || "Saved successfully!", () => location.reload());
+                } else {
+                    showStatus("error", "Failed", d.message || "Operation failed.");
+                }
+            })
+            .catch(() => showStatus("error", "Network Error", "Could not complete request."));
+    }
+
+    $("#editStudentForm").on("submit", function (e) { e.preventDefault(); if (this.checkValidity()) postForm(EDIT_URL, new FormData(this), "Updated", "#dialog-edit-stu"); else this.reportValidity(); });
+    $("#importStudentForm").on("submit", function (e) { e.preventDefault(); if (this.checkValidity()) postForm(IMPORT_URL, new FormData(this), "Imported", "#dialog-import-stu"); else this.reportValidity(); });
+    $(\"#editAddressForm\").on(\"submit\", function (e) { e.preventDefault(); postForm(EDIT_ADDRESS_URL + $(\"#addrStudentId\").val() + \"/\", new FormData(this), \"Address Saved\", \"#dialog-edit-address\"); });\n    $(\"#editAdmissionForm\").on(\"submit\", function (e) { e.preventDefault(); postForm(EDIT_ADMISSION_URL + $(\"#admStudentId\").val() + \"/\", new FormData(this), \"Admission Saved\", \"#dialog-edit-admission\"); });\n    $(\"#editFitnessForm\").on(\"submit\", function (e) { e.preventDefault(); postForm(EDIT_FITNESS_URL + $(\"#fitStudentId\").val() + \"/\", new FormData(this), \"Fitness Saved\", \"#dialog-edit-fitness\"); });\n    $(\"#editOldExamForm\").on(\"submit\", function (e) { e.preventDefault(); postForm(EDIT_OLDEXAM_URL + $(\"#examStudentId\").val() + \"/\", new FormData(this), \"Exam Saved\", \"#dialog-edit-oldexam\"); });\n    $(\"#editParentLinkForm\").on(\"submit\", function (e) { e.preventDefault(); postForm(EDIT_PARENTLINK_URL + $(\"#plStudentId\").val() + \"/\", new FormData(this), \"Parent Link Saved\", \"#dialog-edit-parentlink\"); });\n    $(\"#editWelfareForm\").on(\"submit\", function (e) { e.preventDefault(); postForm(EDIT_WELFARE_URL + $(\"#welStudentId\").val() + \"/\", new FormData(this), \"Welfare Saved\", \"#dialog-edit-welfare\"); });\n\n    $(document).on(\"click\", \".btn-edit-address\", function () {\n        const sid = $(this).data(\"id\");\n        $(\"#addrStudentId\").val(sid);\n        $(\"#dialog-edit-address\").dialog(\"open\");\n    });\n    $(document).on(\"click\", \".btn-edit-admission\", function () {\n        const sid = $(this).data(\"id\");\n        $(\"#admStudentId\").val(sid);\n        $(\"#dialog-edit-admission\").dialog(\"open\");\n    });\n    $(document).on(\"click\", \".btn-edit-fitness\", function () {\n        const sid = $(this).data(\"id\");\n        $(\"#fitStudentId\").val(sid);\n        $(\"#dialog-edit-fitness\").dialog(\"open\");\n    });\n    $(document).on(\"click\", \".btn-edit-oldexam\", function () {\n        const sid = $(this).data(\"id\");\n        $(\"#examStudentId\").val(sid);\n        $(\"#dialog-edit-oldexam\").dialog(\"open\");\n    });\n    $(document).on(\"click\", \".btn-edit-parentlink\", function () {\n        const sid = $(this).data(\"id\");\n        $(\"#plStudentId\").val(sid);\n        $(\"#dialog-edit-parentlink\").dialog(\"open\");\n    });\n    $(document).on(\"click\", \".btn-edit-welfare\", function () {\n        const sid = $(this).data(\"id\");\n        $(\"#welStudentId\").val(sid);\n        $(\"#dialog-edit-welfare\").dialog(\"open\");\n    });
+
+    // Delete
+    $(document).on("click", ".btn-del-stu", function () {
+        const id = $(this).data("id");
+        showConfirm("Delete this student record?", function () {
+            const fd = new FormData();
+            fd.append("student_id", id);
+            postForm(DELETE_URL, fd, "Deleted", null);
+        });
+    });
+
+    // Verify Load & Submit
+    $("#btnLoadUnverified").on("click", function () {
+        const classId = $("#verifyClassName").val();
+        if (!classId) { showStatus("warning", "Select Class", "Please select a class first."); return; }
+        const params = new URLSearchParams({ action: "list", class_id: classId });
+        const secId = $("#verifySection").val();
+        if (secId) params.append("section_id", secId);
+        fetch(VERIFY_URL + "?" + params.toString())
+            .then(r => r.json())
+            .then(d => {
+                const rows = d.erp_students || [];
+                if (!rows.length) { $("#unverifiedStudentsList").text("All students are verified."); return; }
+                const $list = $("#unverifiedStudentsList").empty();
+                rows.forEach(s => {
+                    $("<div>", { class: "stu-verify-row", "data-id": s.id })
+                        .append($("<strong>", { text: s.name }))
+                        .append("<br>")
+                        .append($("<small>", { style: "color:#9fb4d4;", text: `Father: ${s.father_name || "-"} | Roll: ${s.roll_number || "-"}` }))
+                        .appendTo($list);
+                });
+            });
+    });
+
+    $(document).on("click", ".stu-verify-row", function () {
+        const sid = $(this).data("id");
+        fetch(`${VERIFY_URL}?action=detail&student_id=${encodeURIComponent(sid)}`)
+            .then(r => r.json())
+            .then(d => {
+                if (!d.success) return;
+                const s = d.student || {};
+                $("#verifyDetailContent").html(
+                    `<div><strong>Name:</strong> ${$("<span>").text(s.name || "").html()}</div>` +
+                    `<div><strong>Father:</strong> ${$("<span>").text(s.father_name || "").html()}</div>` +
+                    `<div><strong>Phone:</strong> ${$("<span>").text(s.phone || "").html()}</div>`
+                );
+                $("#verifyStudentId").val(s.id || sid);
+                $("#verifyDateOfAdmission").val(s.date_of_admission || "");
+                $("#verifyRemarks").val("");
+                $("#verifyStudentDetail").removeClass("stu-hidden");
+            });
+    });
+
+    $("#verifyStudentForm").on("submit", function (e) {
+        e.preventDefault();
+        postForm(VERIFY_URL, new FormData(this), "Verified", null);
+    });
+
+    // Promote Load & Submit
+    $("#btnLoadVerified").on("click", function () {
+        const classId = $("#promoteFromClass").val();
+        if (!classId) { showStatus("warning", "Select Class", "Please select a From Class first."); return; }
+        const params = new URLSearchParams({ action: "list_verified", class_id: classId });
+        const secId = $("#promoteFromSection").val();
+        if (secId) params.append("section_id", secId);
+        fetch(VERIFY_URL + "?" + params.toString())
+            .then(r => r.json())
+            .then(d => {
+                const rows = d.erp_students || [];
+                const $list = $("#promoteStudentsList").empty();
+                if (!rows.length) { $list.text("No verified students found."); $("#promoteCountBadge").text("0 selected"); return; }
+                rows.forEach(s => {
+                    const $lbl = $("<label>", { style: "display:flex; gap:10px; align-items:center; padding:8px; border-bottom:1px solid #1e293b;" });
+                    $("<input>", { type: "checkbox", class: "promote-cb", value: s.id }).appendTo($lbl);
+                    $("<span>", { text: `${s.name} (${s.roll_number || "-"})` }).appendTo($lbl);
+                    $list.append($lbl);
+                });
+                $("#promoteCountBadge").text("0 selected");
+            });
+    });
+
+    $(document).on("change", "#selectAllPromote", function () {
+        $(".promote-cb").prop("checked", this.checked);
+        $("#promoteCountBadge").text($(".promote-cb:checked").length + " selected");
+    });
+    $(document).on("change", ".promote-cb", function () {
+        $("#promoteCountBadge").text($(".promote-cb:checked").length + " selected");
+    });
+
+    function confirmPromote() {
+        const ids = $(".promote-cb:checked").map(function () { return this.value; }).get();
+        const toClass = $("#promoteToClass").val();
+        const toSession = $("#promoteToSession").val();
+        if (!ids.length || !toClass || !toSession) {
+            showStatus("warning", "Missing Info", "Select students, target class, and session.");
+            return;
+        }
+        const fd = new FormData();
+        fd.append("student_ids", JSON.stringify(ids));
+        fd.append("to_class", toClass);
+        fd.append("to_section", $("#promoteToSection").val() || "");
+        fd.append("to_academic_year", toSession);
+        postForm(PROMOTE_URL, fd, "Promoted", "#dialog-promote-stu");
+    }
+});
+</script>
+{% endblock %}

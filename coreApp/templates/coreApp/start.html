@@ -1,0 +1,605 @@
+{% extends 'coreApp/base.html' %}
+{% load static %}
+
+{% block content %}
+{# ERP page — overrides the default homepage content. The navbar, footer,
+   modal, and 3D canvas live in base.html, so this block only describes the
+   ERP-specific sections. The ?service=web highlight is applied via the
+   `highlighted_module` context variable so the page works without JS. #}
+
+<style>
+  /* ERP page-scoped styles. We keep these in the template instead of base.html
+     because every selector is .erp-* and they are only loaded on /erp/. */
+
+  /* Hide the homepage-only hero/stats when the ERP block is rendered. */
+  .hero, .hero-stats, .scroll-indicator { display: none !important; }
+
+  /* Reuse the homepage's sections by overriding padding inside .erp-block. */
+  .erp-block {
+    position: relative;
+    z-index: 10;
+    padding: 80px 60px 40px;
+  }
+
+  .erp-block--flush { padding-top: 40px; }
+
+  /* Tagline + breadcrumb */
+  .erp-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 20px;
+    border: 1px solid rgba(200, 168, 75, 0.3);
+    background: rgba(200, 168, 75, 0.05);
+    margin-bottom: 24px;
+    border-radius: 50px;
+  }
+  .erp-tag span {
+    font-size: 0.75rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  .erp-h1 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(2.2rem, 4.5vw, 3.5rem);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 20px;
+  }
+  .erp-h1 .accent {
+    background: linear-gradient(135deg, var(--gold), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .erp-lede {
+    font-size: 1.05rem;
+    line-height: 1.8;
+    color: rgba(232, 224, 208, 0.7);
+    max-width: 720px;
+    margin-bottom: 32px;
+  }
+
+  /* Module grid: 3 columns on desktop, 2 on tablet, 1 on mobile */
+  .erp-modules-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-top: 40px;
+  }
+
+  .erp-module {
+    position: relative;
+    background: rgba(10, 22, 40, 0.8);
+    border: 1px solid rgba(200, 168, 75, 0.15);
+    border-radius: 16px;
+    padding: 32px 28px;
+    transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1),
+                border-color 0.3s,
+                box-shadow 0.3s;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .erp-module::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(200, 168, 75, 0.08), transparent);
+    opacity: 0;
+    transition: opacity 0.4s;
+    pointer-events: none;
+  }
+  .erp-module:hover {
+    transform: translateY(-8px);
+    border-color: rgba(200, 168, 75, 0.5);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4),
+                0 0 40px rgba(200, 168, 75, 0.1);
+  }
+  .erp-module:hover::before { opacity: 1; }
+
+  .erp-module.is-highlighted {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px var(--gold), 0 0 30px rgba(200, 168, 75, 0.35);
+    transform: translateY(-4px);
+  }
+  .erp-module.is-highlighted::after {
+    content: 'Recommended for you';
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    padding: 4px 10px;
+    font-size: 0.65rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--dark);
+    background: linear-gradient(135deg, var(--gold), var(--gold-light));
+    border-radius: 50px;
+    font-weight: 700;
+  }
+
+  .erp-module__icon {
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--gold), var(--gold-light));
+    color: var(--dark);
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+  }
+  .erp-module__icon svg {
+    width: 28px;
+    height: 28px;
+    stroke: var(--dark);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .erp-module__title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--gold);
+    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+  }
+
+  .erp-module__desc {
+    font-size: 0.92rem;
+    line-height: 1.7;
+    color: rgba(232, 224, 208, 0.65);
+    margin-bottom: 20px;
+  }
+
+  .erp-module__list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 24px;
+    border-top: 1px solid rgba(200, 168, 75, 0.1);
+    padding-top: 16px;
+  }
+  .erp-module__list li {
+    font-size: 0.85rem;
+    color: rgba(232, 224, 208, 0.55);
+    padding: 4px 0 4px 18px;
+    position: relative;
+  }
+  .erp-module__list li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  .erp-module__cta {
+    margin-top: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 22px;
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    border-radius: 50px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: all 0.3s;
+    align-self: flex-start;
+  }
+  .erp-module__cta:hover {
+    background: var(--gold);
+    color: var(--dark);
+    transform: translateX(4px);
+  }
+
+  /* Process timeline */
+  .erp-process-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+    margin-top: 40px;
+  }
+  .erp-process-step {
+    padding: 32px 24px;
+    background: rgba(10, 22, 40, 0.7);
+    border: 1px solid rgba(200, 168, 75, 0.12);
+    border-radius: 12px;
+    position: relative;
+  }
+  .erp-process-step__num {
+    font-family: 'Cinzel', serif;
+    font-size: 2.4rem;
+    font-weight: 900;
+    color: var(--gold);
+    line-height: 1;
+    margin-bottom: 16px;
+    opacity: 0.85;
+  }
+  .erp-process-step__title {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .erp-process-step__desc {
+    font-size: 0.85rem;
+    line-height: 1.7;
+    color: rgba(232, 224, 208, 0.55);
+  }
+
+  /* Callout when arriving from ?service= */
+  .erp-callout {
+    margin-top: 24px;
+    padding: 16px 22px;
+    border: 1px solid rgba(200, 168, 75, 0.3);
+    border-left: 4px solid var(--gold);
+    border-radius: 8px;
+    background: rgba(200, 168, 75, 0.06);
+    color: var(--text);
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .erp-callout svg {
+    width: 22px;
+    height: 22px;
+    stroke: var(--gold);
+    fill: none;
+    stroke-width: 2;
+    flex-shrink: 0;
+  }
+  .erp-callout a {
+    color: var(--gold);
+    text-decoration: underline;
+    margin-left: auto;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* Two-column hero (legacy cube kept, but slimmed) */
+  .erp-hero {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 60px;
+    align-items: center;
+    padding: 140px 60px 60px;
+    position: relative;
+    z-index: 10;
+  }
+  .erp-hero__feature-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .erp-hero__feature {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 18px;
+    background: rgba(10, 22, 40, 0.6);
+    border: 1px solid rgba(200, 168, 75, 0.1);
+    border-radius: 10px;
+    font-size: 0.9rem;
+  }
+  .erp-hero__feature svg {
+    width: 18px;
+    height: 18px;
+    stroke: var(--gold);
+    fill: none;
+    stroke-width: 2;
+    flex-shrink: 0;
+  }
+
+  /* Canvas-less cube — replaced with a clean hex/circle illustration */
+  .erp-hero__visual {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    min-height: 320px;
+  }
+  .erp-hex {
+    width: 280px;
+    height: 320px;
+    border: 1px solid rgba(200, 168, 75, 0.4);
+    border-radius: 24px;
+    background: linear-gradient(135deg, rgba(200, 168, 75, 0.1), rgba(10, 22, 40, 0.9));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 32px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  .erp-hex__icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), var(--gold-light));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+  .erp-hex__icon svg {
+    width: 32px;
+    height: 32px;
+    stroke: var(--dark);
+    fill: none;
+    stroke-width: 2;
+  }
+  .erp-hex__title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .erp-hex__subtitle {
+    font-size: 0.85rem;
+    color: rgba(232, 224, 208, 0.6);
+  }
+
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .erp-hero { grid-template-columns: 1fr; padding: 120px 40px 40px; gap: 40px; }
+    .erp-hero__visual { min-height: 260px; }
+    .erp-block { padding: 60px 40px 30px; }
+    .erp-modules-grid { grid-template-columns: repeat(2, 1fr); }
+    .erp-process-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .erp-hero { padding: 100px 20px 30px; }
+    .erp-block { padding: 50px 20px 20px; }
+    .erp-modules-grid { grid-template-columns: 1fr; }
+    .erp-process-grid { grid-template-columns: 1fr; }
+    .erp-hex { width: 220px; height: 260px; }
+  }
+</style>
+
+<!-- ===== HERO ===== -->
+<section class="erp-hero">
+  <div>
+    <div class="erp-tag">
+      <div class="badge-dot"></div>
+      <span>Enterprise Resource Planning</span>
+    </div>
+    <h1 class="erp-h1">
+      <span>Powerful</span>
+      <span class="accent">ERP Systems</span>
+    </h1>
+    <p class="erp-lede">
+      Transform your institution's operations with our comprehensive ERP suite.
+      Streamline processes, boost efficiency, and make data-driven decisions —
+      all from one secure platform.
+    </p>
+    <div class="erp-hero__feature-list">
+      <div class="erp-hero__feature">
+        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>Real-time Analytics Dashboard</span>
+      </div>
+      <div class="erp-hero__feature">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        <span>Seamless Third-party Integrations</span>
+      </div>
+      <div class="erp-hero__feature">
+        <svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+        <span>Cloud &amp; On-Premise Deployment</span>
+      </div>
+    </div>
+
+    {% comment %} {% if highlighted_module %}
+      <div class="erp-callout">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>Showing the recommended module for your query
+          <strong style="color: var(--gold); margin-left: 6px;">"{{ service }}"</strong>.
+        </span>
+        <a href="/erp/">Clear filter</a>
+      </div>
+    {% endif %} {% endcomment %}
+  </div>
+
+  <div class="erp-hero__visual">
+    <div class="erp-hex">
+      <div class="erp-hex__icon">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      </div>
+      <div class="erp-hex__title">ERP Suite</div>
+      <div class="erp-hex__subtitle">Schools · Hospitals · Hotels · Hostels</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== MODULES ===== -->
+<section class="erp-block erp-block--flush">
+  <div class="section-header">
+    <div class="section-tag">Our Solutions</div>
+    <h2 class="section-title">Complete ERP Solutions</h2>
+  </div>
+
+  <div class="erp-modules-grid">
+    {# Web Development #}
+    <article class="erp-module {% if highlighted_module == 'web-development' %}is-highlighted{% endif %}"
+             id="web-development">
+      <div class="erp-module__icon">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      </div>
+      <h3 class="erp-module__title">Web Development</h3>
+      <p class="erp-module__desc">Modern, fast, and scalable web applications crafted for seamless digital experiences.</p>
+      <ul class="erp-module__list">
+        <li>Custom Web Applications</li>
+        <li>E-commerce Solutions</li>
+        <li>Content Management Systems</li>
+        <li>Web API Development</li>
+        <li>Responsive Design</li>
+      </ul>
+      <a href="{% url 'coreApp:services' %}" class="erp-module__cta">Learn More →</a>
+    </article>
+
+    {# School Management #}
+    <article class="erp-module {% if highlighted_module == 'school-management' %}is-highlighted{% endif %}"
+             id="school-management">
+      <div class="erp-module__icon">
+        <svg viewBox="0 0 24 24"><path d="M22 10v6"/><path d="M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      </div>
+      <h3 class="erp-module__title">School Management System</h3>
+      <p class="erp-module__desc">Complete student lifecycle management from admission to alumni tracking with comprehensive academic tools.</p>
+      <ul class="erp-module__list">
+        <li>Student Admission &amp; Records</li>
+        <li>Employee Management</li>
+        <li>Attendance &amp; Face Attendance System &amp; Leave Tracking</li>
+        <li>Exam &amp; Grade Management</li>
+        <li>Fee Collection &amp; Finance</li>
+        <li>Transport &amp; Route Management</li>
+        <li>Homeworks &amp; Feedback</li>
+        <li>Parents App </li>
+        <li>Teachers App </li>
+      </ul>
+      <a href="{% url 'erpSchools:school-login' %}" class="erp-module__cta">Access Panel →</a>
+    </article>
+
+    {# Hospital Management #}
+    <article class="erp-module {% if highlighted_module == 'hospital-management' %}is-highlighted{% endif %}"
+             id="hospital-management">
+      <div class="erp-module__icon">
+        <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      </div>
+      <h3 class="erp-module__title">Hospital Management System</h3>
+      <p class="erp-module__desc">Streamline healthcare operations with complete patient management, billing, and medical records.</p>
+      <ul class="erp-module__list">
+        <li>Patient Registration &amp; Records</li>
+        <li>Appointment Scheduling</li>
+        <li>Doctor &amp; Staff Management</li>
+        <li>Pharmacy &amp; Inventory</li>
+        <li>Billing &amp; Insurance</li>
+      </ul>
+      <a href="{% url 'coreApp:contact' %}" class="erp-module__cta">Request Demo →</a>
+    </article>
+
+    {# Hotel Management #}
+    <article class="erp-module {% if highlighted_module == 'hotel-management' %}is-highlighted{% endif %}"
+             id="hotel-management">
+      <div class="erp-module__icon">
+        <svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+      </div>
+      <h3 class="erp-module__title">Hotel Management System</h3>
+      <p class="erp-module__desc">Complete hospitality solution for managing reservations, guest services, and hotel operations.</p>
+      <ul class="erp-module__list">
+        <li>Online Booking &amp; Reservations</li>
+        <li>Guest Check-in &amp; Check-out</li>
+        <li>Room &amp; Housekeeping</li>
+        <li>Restaurant &amp; Bar Management</li>
+        <li>Staff &amp; Payroll</li>
+      </ul>
+      <a href="{% url 'coreApp:contact' %}" class="erp-module__cta">Request Demo →</a>
+    </article> 
+
+    {# Hostel Management #}
+    <article class="erp-module {% if highlighted_module == 'hostel-management' %}is-highlighted{% endif %}"
+             id="hostel-management">
+      <div class="erp-module__icon">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </div>
+      <h3 class="erp-module__title">Hostel Management System</h3>
+      <p class="erp-module__desc">Efficient hostel operations with room allocation, mess management, and warden controls.</p>
+      <ul class="erp-module__list">
+        <li>Student Room Allocation</li>
+        <li>Mess &amp; Meal Management</li>
+        <li>Fee &amp; Fine Tracking</li>
+        <li>Attendance &amp; Curfew</li>
+        <li>Visitor Management</li>
+      </ul>
+      <a href="{% url 'coreApp:contact' %}" class="erp-module__cta">Request Demo →</a>
+    </article>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== PROCESS ===== -->
+<section class="erp-block">
+  <div class="section-header">
+    <div class="section-tag">How It Works</div>
+    <h2 class="section-title">Implementation Process</h2>
+  </div>
+
+  <div class="erp-process-grid">
+    <div class="erp-process-step">
+      <div class="erp-process-step__num">01</div>
+      <h3 class="erp-process-step__title">Requirement Analysis</h3>
+      <p class="erp-process-step__desc">We analyze your business processes and craft a customized ERP roadmap.</p>
+    </div>
+    <div class="erp-process-step">
+      <div class="erp-process-step__num">02</div>
+      <h3 class="erp-process-step__title">System Configuration</h3>
+      <p class="erp-process-step__desc">Our experts configure modules, workflows, and interface to match your erp_organization.</p>
+    </div>
+    <div class="erp-process-step">
+      <div class="erp-process-step__num">03</div>
+      <h3 class="erp-process-step__title">Data Migration</h3>
+      <p class="erp-process-step__desc">Secure migration of existing data with validation to ensure integrity throughout.</p>
+    </div>
+    <div class="erp-process-step">
+      <div class="erp-process-step__num">04</div>
+      <h3 class="erp-process-step__title">Training &amp; Support</h3>
+      <p class="erp-process-step__desc">Comprehensive training sessions with detailed documentation and ongoing support.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== CTA ===== -->
+<section class="erp-block" style="text-align: center; padding-bottom: 120px;">
+  <h2 class="erp-h1" style="margin-bottom: 16px;">
+    Ready to Transform Your Institution?
+  </h2>
+  <p class="erp-lede" style="margin-left: auto; margin-right: auto;">
+    Join hundreds of institutions that have streamlined their operations with
+    our ERP solution. Get a free demo today.
+  </p>
+  <div style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;">
+    <a href="{% url 'coreApp:organization_registration' %}" class="btn-primary">Register Your Institution</a>
+    <a href="{% url 'coreApp:contact' %}" class="btn-outline">Talk to Sales</a>
+  </div>
+</section>
+
+<script>
+  // Smooth-scroll the highlighted module into view when arriving via
+  // ?service=<key>. Pure progressive enhancement — the page is fully
+  // readable without JS.
+  document.addEventListener('DOMContentLoaded', function () {
+    var highlighted = document.querySelector('.erp-module.is-highlighted');
+    if (highlighted && 'scrollIntoView' in highlighted) {
+      setTimeout(function () {
+        highlighted.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 200);
+    }
+  });
+</script>
+{% endblock %}

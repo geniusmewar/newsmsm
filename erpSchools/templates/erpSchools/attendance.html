@@ -1,0 +1,1044 @@
+{% extends 'erpSchools/base.html' %}
+
+{% block title %}Attendance - {{ school.name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile.structure-1.4.5.min.css">
+<style>
+    .att-wrap { max-width: 1400px; margin: 0 auto; color: #f1f5f9; padding: 14px 10px 56px; font-family: inherit; }
+
+    /* Hero Banner */
+    .att-hero {
+        background: #0f172a;
+        border: 1px solid #1e3a8a;
+        border-radius: 22px;
+        padding: 24px 26px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+    .att-badge {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 6px 14px; border-radius: 999px;
+        background: #172554; border: 1px solid #3b82f6;
+        color: #7dd3fc; font-size: 12px; font-weight: 600; margin-bottom: 8px;
+    }
+    .att-hero h1 { margin: 0; font-family: 'Rajdhani', sans-serif; font-size: clamp(1.6rem, 2.5vw, 2.3rem); color: #fff; }
+    .att-hero p { margin: 4px 0 0; color: #9fb4d4; font-size: 13px; }
+
+    /* KPI Grid */
+    .att-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .att-kpi {
+        background: #141c34; border: 1px solid #263554; border-radius: 16px;
+        padding: 18px; display: flex; align-items: center; gap: 14px;
+    }
+    .att-kpi-icon {
+        width: 50px; height: 50px; border-radius: 14px;
+        display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; flex-shrink: 0;
+    }
+    .att-kpi-icon.present { background: linear-gradient(135deg, #1b5e20, #26de81); }
+    .att-kpi-icon.absent { background: linear-gradient(135deg, #c62828, #ff6b6b); }
+    .att-kpi-icon.leave { background: linear-gradient(135deg, #e65100, #ff9f43); }
+    .att-kpi-icon.working { background: linear-gradient(135deg, #0277bd, #59d0ff); }
+    .att-kpi-val { font-family: 'Rajdhani', sans-serif; font-size: 28px; font-weight: 700; color: #fff; line-height: 1.1; }
+    .att-kpi-lbl { font-size: 11px; color: #9fb4d4; text-transform: uppercase; letter-spacing: 0.6px; }
+
+    /* Dynamic Tabbar */
+    .att-tabbar {
+        display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px;
+        background: #090f20; border: 1px solid #1e3a8a; border-radius: 16px; margin-bottom: 18px;
+        scrollbar-width: thin; -webkit-overflow-scrolling: touch;
+    }
+    .att-tab-btn {
+        flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px;
+        padding: 10px 16px; border-radius: 11px; border: 1px solid #1e293b;
+        background: #131c31; color: #9fb4d4; font-size: 13px; font-weight: 600;
+        cursor: pointer; white-space: nowrap; transition: all 0.2s ease;
+    }
+    .att-tab-btn:hover { color: #fff; background: #1e293b; border-color: #00bcd4; }
+    .att-tab-btn.active { color: #fff; background: linear-gradient(135deg, #3949ab, #00838f); border-color: #00bcd4; }
+
+    .att-pane { display: none; }
+    .att-pane.active { display: block; animation: attFade 0.2s ease; }
+    @keyframes attFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .att-card {
+        background: #0f172a; border: 1px solid #1e3a8a; border-radius: 20px;
+        padding: 22px; margin-bottom: 20px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Filter Form Grid */
+    .att-filter-box {
+        background: #141c34; border: 1px solid #263554; border-radius: 16px;
+        padding: 18px; margin-bottom: 18px;
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 14px; align-items: end;
+    }
+    .att-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .att-filter-box .att-field { margin-bottom: 0; }
+    .att-field label { font-size: 11px; color: #cbd5e1; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .att-input {
+        width: 100%; box-sizing: border-box; padding: 10px 12px;
+        background: #0b1121 !important; border: 1px solid #334155 !important;
+        border-radius: 10px; color: #fff !important; font-size: 13px; font-family: inherit;
+    }
+    .att-input:focus { outline: none; border-color: #00bcd4 !important; box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.22); }
+    .att-input option { background: #0f172a; color: #fff; }
+    .att-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+
+    /* Buttons */
+    .att-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        padding: 10px 16px; border: none; border-radius: 10px;
+        font-size: 13px; font-weight: 600; cursor: pointer;
+        transition: opacity 0.2s, transform 0.2s;
+    }
+    .att-btn:hover { opacity: 0.94; transform: translateY(-1px); }
+    .att-btn-primary { background: linear-gradient(135deg, #3949ab, #00838f); color: #fff; }
+    .att-btn-pdf { background: linear-gradient(135deg, #b91c1c, #ef4444); color: #fff; }
+    .att-btn-present { background: #064e3b; color: #34d399; border: 1px solid #10b981; }
+    .att-btn-absent { background: #4c1d24; color: #ff8a80; border: 1px solid #ef4444; }
+    .att-btn-leave { background: #78350f; color: #fbbf24; border: 1px solid #f59e0b; }
+
+    .bulk-actions { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+
+    /* Table */
+    .att-table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid #1e293b; background: #0b1121; }
+    .att-table { width: 100%; border-collapse: collapse; }
+    .att-table th {
+        padding: 13px 14px; text-align: left; font-size: 11px; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.7px;
+        background: #172554; color: #cbd5e1; white-space: nowrap;
+    }
+    .att-table td { padding: 12px 14px; font-size: 13px; color: #e2e8f0; border-bottom: 1px solid #1e293b; }
+    .att-table tr:hover td { background: #13203d; }
+
+    .att-avatar {
+        width: 36px; height: 36px; border-radius: 10px;
+        background: linear-gradient(135deg, #3949ab, #00838f);
+        display: inline-flex; align-items: center; justify-content: center;
+        font-weight: 700; color: #fff; font-size: 13px; flex-shrink: 0;
+    }
+    .att-info { display: flex; align-items: center; gap: 10px; }
+    .att-name { font-weight: 600; color: #fff; display: block; }
+    .att-sub { font-size: 11px; color: #94a3b8; }
+
+    .class-badge { display: inline-flex; padding: 4px 10px; border-radius: 999px; background: #0c4a6e; color: #38bdf8; font-size: 11px; font-weight: 600; }
+    .section-badge { display: inline-flex; padding: 4px 10px; border-radius: 999px; background: #064e3b; color: #34d399; font-size: 11px; font-weight: 600; }
+
+    .status-cell { display: flex; align-items: center; gap: 7px; }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; }
+    .status-dot.present { background: #26de81; }
+    .status-dot.absent { background: #ff6b6b; }
+    .status-dot.leave { background: #ff9f43; }
+    .status-dot.half_day { background: #ffd166; }
+    .status-dot.not-marked { background: #64748b; }
+
+    .status-btn-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .status-btn {
+        padding: 6px 11px; border-radius: 8px; border: 1px solid #334155;
+        background: #131c31; color: #cbd5e1; cursor: pointer; font-size: 11px; font-weight: 600;
+    }
+    .status-btn.present.active { background: #064e3b; color: #34d399; border-color: #10b981; }
+    .status-btn.absent.active { background: #4c1d24; color: #ff8a80; border-color: #ef4444; }
+    .status-btn.leave.active { background: #78350f; color: #fbbf24; border-color: #f59e0b; }
+    .status-btn.half.active { background: #713f12; color: #fde047; border-color: #eab308; }
+    .status-btn.remark { background: #172554; color: #7dd3fc; border-color: #3b82f6; }
+
+    .report-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .report-sum-card { background: #141c34; border: 1px solid #263554; border-radius: 14px; padding: 14px; text-align: center; }
+    .report-sum-card .val { font-family: 'Rajdhani', sans-serif; font-size: 26px; font-weight: 700; color: #fff; }
+    .report-sum-card .lbl { font-size: 11px; color: #9fb4d4; margin-top: 2px; }
+
+    .pct-badge { display: inline-block; padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pct-badge.high { background: #064e3b; color: #34d399; }
+    .pct-badge.mid { background: #78350f; color: #fbbf24; }
+    .pct-badge.low { background: #4c1d24; color: #ff8a80; }
+
+    .month-cell { font-size: 11px; text-align: center; min-width: 44px; }
+    .m-p { color: #34d399; font-weight: 600; }
+    .m-a { color: #ff8a80; font-weight: 600; }
+    .m-l { color: #fbbf24; font-weight: 600; }
+    .m-h { color: #fde047; font-weight: 600; }
+
+    .att-empty { text-align: center; padding: 44px 16px; color: #94a3b8; }
+    .att-empty i { font-size: 42px; margin-bottom: 10px; display: block; opacity: 0.5; }
+
+    /* jQuery UI Dialog - 100% Solid Non-Transparent Theme */
+    .ui-widget-overlay {
+        position: fixed !important; inset: 0 !important;
+        background: #020617 !important; opacity: 0.88 !important; z-index: 2000 !important;
+    }
+    .ui-dialog.att-dialog {
+        background: #0f172a !important; color: #f1f5f9 !important;
+        border: 2px solid #00bcd4 !important; border-radius: 18px !important;
+        padding: 0 !important; box-shadow: 0 25px 70px rgba(0, 0, 0, 0.92) !important;
+        max-width: 96vw !important; z-index: 2001 !important; overflow: hidden;
+    }
+    .ui-dialog.att-dialog .ui-dialog-titlebar {
+        background: #172554 !important; border: none !important; border-bottom: 1px solid #00bcd4 !important;
+        color: #ffffff !important; padding: 14px 18px !important; font-family: 'Rajdhani', sans-serif;
+        font-size: 19px; font-weight: 700;
+    }
+    .ui-dialog.att-dialog .ui-dialog-titlebar-close {
+        background: #1e293b !important; border: 1px solid #475569 !important;
+        color: #fff !important; border-radius: 8px !important;
+        width: 30px !important; height: 30px !important; right: 14px !important;
+    }
+    .ui-dialog.att-dialog .ui-dialog-content {
+        background: #0f172a !important; color: #f1f5f9 !important;
+        padding: 20px !important; max-height: 75vh; overflow-y: auto;
+    }
+    .ui-dialog.att-dialog .ui-dialog-buttonpane {
+        background: #0b1121 !important; border-top: 1px solid #1e293b !important;
+        margin: 0 !important; padding: 12px 18px !important;
+    }
+    .ui-dialog.att-dialog .ui-dialog-buttonset button {
+        background: #1e293b !important; color: #f1f5f9 !important;
+        border: 1px solid #475569 !important; border-radius: 9px !important;
+        padding: 8px 16px !important; font-weight: 600 !important; font-size: 13px !important; cursor: pointer;
+    }
+    .ui-dialog.att-dialog .ui-dialog-buttonset button:last-child {
+        background: linear-gradient(135deg, #3949ab, #00838f) !important;
+        border-color: #00bcd4 !important; color: #ffffff !important;
+    }
+
+    .att-msg-body { text-align: center; padding: 10px 6px 4px; }
+    .att-msg-icon {
+        width: 58px; height: 58px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 28px; font-weight: bold; margin-bottom: 12px;
+    }
+    .att-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+    .att-msg-icon.error { background: #4c1d24; color: #ff8a80; border: 2px solid #ef4444; }
+    .att-msg-icon.warning { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+    .att-hidden { display: none; }
+
+    @media (max-width: 768px) {
+        .att-hero, .att-card { padding: 16px; }
+        .att-btn { width: 100%; }
+        .bulk-actions { flex-direction: column; }
+        .att-row-2 { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="att-wrap" data-role="page" data-enhance="false">
+    <!-- Hero -->
+    <div class="att-hero">
+        <div>
+            <div class="att-badge"><i class="fas fa-calendar-check"></i> Attendance Management</div>
+            <h1>Student & Employee Attendance</h1>
+            <p>Mark daily attendance, add remarks, and generate monthly or yearly PDF reports.</p>
+        </div>
+        <div class="bulk-actions" style="margin-bottom:0;">
+            <button type="button" class="att-btn att-btn-primary" id="btnOpenBulkStudentDialog"><i class="fas fa-users"></i> Bulk Student Form</button>
+            <button type="button" class="att-btn att-btn-present" id="btnOpenBulkEmpDialog"><i class="fas fa-user-tie"></i> Bulk Employee Form</button>
+            <button type="button" class="att-btn att-btn-pdf" id="btnOpenReportDialog"><i class="fas fa-file-export"></i> Report Dialog</button>
+        </div>
+    </div>
+
+    <!-- KPI Grid -->
+    <div class="att-kpis">
+        <div class="att-kpi">
+            <div class="att-kpi-icon present"><i class="fas fa-user-check"></i></div>
+            <div><div class="att-kpi-val">{{ present_today }}</div><div class="att-kpi-lbl">Present Today</div></div>
+        </div>
+        <div class="att-kpi">
+            <div class="att-kpi-icon absent"><i class="fas fa-user-times"></i></div>
+            <div><div class="att-kpi-val">{{ absent_today }}</div><div class="att-kpi-lbl">Absent</div></div>
+        </div>
+        <div class="att-kpi">
+            <div class="att-kpi-icon leave"><i class="fas fa-user-clock"></i></div>
+            <div><div class="att-kpi-val">{{ leave_today }}</div><div class="att-kpi-lbl">On Leave</div></div>
+        </div>
+        <div class="att-kpi">
+            <div class="att-kpi-icon working"><i class="fas fa-calendar-alt"></i></div>
+            <div><div class="att-kpi-val">{{ total_working_days }}</div><div class="att-kpi-lbl">Working Days</div></div>
+        </div>
+    </div>
+
+    <!-- Dynamic Tabbar -->
+    <div class="att-tabbar" data-role="navbar" role="tablist">
+        <button type="button" class="att-tab-btn active" data-tab="daily"><i class="fas fa-calendar-day"></i> Daily Attendance</button>
+        <button type="button" class="att-tab-btn" data-tab="monthly"><i class="fas fa-calendar-alt"></i> Monthly Report</button>
+        <button type="button" class="att-tab-btn" data-tab="yearly"><i class="fas fa-calendar"></i> Yearly Report</button>
+        <button type="button" class="att-tab-btn" data-tab="employee"><i class="fas fa-chalkboard-teacher"></i> Employee Daily</button>
+        <button type="button" class="att-tab-btn" data-tab="employee-monthly"><i class="fas fa-calendar-alt"></i> Employee Monthly</button>
+        <button type="button" class="att-tab-btn" data-tab="employee-yearly"><i class="fas fa-calendar"></i> Employee Yearly</button>
+    </div>
+
+    <!-- ===== TAB 1: DAILY STUDENT ===== -->
+    <div id="tab-daily" class="att-pane active">
+        <div class="att-card">
+            <div class="att-filter-box">
+                <div class="att-field">
+                    <label>Date</label>
+                    <input type="date" id="attendanceDate" class="att-input" value="{{ today|date:'Y-m-d' }}">
+                </div>
+                <div class="att-field">
+                    <label>Class</label>
+                    <select id="classSelect" class="att-input">
+                        <option value="">Select Class</option>
+                        {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="att-field">
+                    <label>Section</label>
+                    <select id="sectionSelect" class="att-input">
+                        <option value="">All Sections</option>
+                        {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="att-field"><button type="button" id="loadStudents" class="att-btn att-btn-primary"><i class="fas fa-search"></i> Load Students</button></div>
+                <div class="att-field"><button type="button" class="att-btn att-btn-pdf btn-pdf" data-type="daily"><i class="fas fa-file-pdf"></i> PDF</button></div>
+            </div>
+
+            <div id="studentListContainer" style="display:none;">
+                <div class="bulk-actions">
+                    <button type="button" class="att-btn att-btn-present" id="btnAllStuPresent"><i class="fas fa-check"></i> All Present</button>
+                    <button type="button" class="att-btn att-btn-absent" id="btnAllStuAbsent"><i class="fas fa-times"></i> All Absent</button>
+                    <button type="button" class="att-btn att-btn-leave" id="btnAllStuLeave"><i class="fas fa-plane"></i> All Leave</button>
+                    <button type="button" class="att-btn att-btn-primary" id="btnSaveStuAtt"><i class="fas fa-save"></i> Save Attendance</button>
+                </div>
+                <div class="att-table-wrap">
+                    <table class="att-table">
+                        <thead><tr><th>Student</th><th>Class</th><th>Section</th><th>Status</th><th>Mark Attendance</th></tr></thead>
+                        <tbody id="studentTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="loadingIndicator" class="att-empty" style="display:none;"><i class="fas fa-spinner fa-spin"></i><p>Loading students...</p></div>
+            <div id="noStudents" class="att-empty" style="display:none;"><i class="fas fa-users-slash"></i><p>No students found for selected class.</p></div>
+        </div>
+    </div>
+
+    <!-- ===== TAB 2: MONTHLY STUDENT ===== -->
+    <div id="tab-monthly" class="att-pane">
+        <div class="att-card">
+            <div class="att-filter-box">
+                <div class="att-field">
+                    <label>Month</label>
+                    <select id="monthlyMonth" class="att-input">
+                        <option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option>
+                        <option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option>
+                        <option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option>
+                    </select>
+                </div>
+                <div class="att-field"><label>Year</label><input type="number" id="monthlyYear" class="att-input" value="{{ today.year }}" min="2000" max="2100"></div>
+                <div class="att-field">
+                    <label>Class</label>
+                    <select id="monthlyClass" class="att-input">
+                        <option value="">All Classes</option>
+                        {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="att-field">
+                    <label>Section</label>
+                    <select id="monthlySection" class="att-input">
+                        <option value="">All Sections</option>
+                        {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="att-field"><button type="button" id="btnGenMonthly" class="att-btn att-btn-primary"><i class="fas fa-chart-bar"></i> Generate</button></div>
+                <div class="att-field"><button type="button" class="att-btn att-btn-pdf btn-pdf" data-type="monthly"><i class="fas fa-file-pdf"></i> PDF</button></div>
+            </div>
+            <div id="monthlyReportSummary" class="report-summary" style="display:none;"></div>
+            <div id="monthlyReportContainer"><div class="att-empty"><i class="fas fa-calendar-alt"></i><p>Select filters and click Generate.</p></div></div>
+        </div>
+    </div>
+
+    <!-- ===== TAB 3: YEARLY STUDENT ===== -->
+    <div id="tab-yearly" class="att-pane">
+        <div class="att-card">
+            <div class="att-filter-box">
+                <div class="att-field"><label>Year</label><input type="number" id="yearlyYear" class="att-input" value="{{ today.year }}" min="2000" max="2100"></div>
+                <div class="att-field">
+                    <label>Class</label>
+                    <select id="yearlyClass" class="att-input">
+                        <option value="">All Classes</option>
+                        {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="att-field">
+                    <label>Section</label>
+                    <select id="yearlySection" class="att-input">
+                        <option value="">All Sections</option>
+                        {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="att-field"><button type="button" id="btnGenYearly" class="att-btn att-btn-primary"><i class="fas fa-chart-line"></i> Generate</button></div>
+                <div class="att-field"><button type="button" class="att-btn att-btn-pdf btn-pdf" data-type="yearly"><i class="fas fa-file-pdf"></i> PDF</button></div>
+            </div>
+            <div id="yearlyReportContainer"><div class="att-empty"><i class="fas fa-calendar"></i><p>Select year & class, then click Generate.</p></div></div>
+        </div>
+    </div>
+
+    <!-- ===== TAB 4: EMPLOYEE DAILY ===== -->
+    <div id="tab-employee" class="att-pane">
+        <div class="att-card">
+            <div class="att-filter-box">
+                <div class="att-field"><label>Date</label><input type="date" id="employeeAttendanceDate" class="att-input" value="{{ today|date:'Y-m-d' }}"></div>
+                <div class="att-field"><button type="button" id="loademployeeBtn" class="att-btn att-btn-primary"><i class="fas fa-search"></i> Load Employees</button></div>
+                <div class="att-field"><button type="button" class="att-btn att-btn-pdf btn-pdf" data-type="employee-daily"><i class="fas fa-file-pdf"></i> PDF</button></div>
+            </div>
+            <div id="employeeListContainer" style="display:none;">
+                <div class="bulk-actions">
+                    <button type="button" class="att-btn att-btn-present" id="btnAllEmpPresent"><i class="fas fa-check"></i> All Present</button>
+                    <button type="button" class="att-btn att-btn-absent" id="btnAllEmpAbsent"><i class="fas fa-times"></i> All Absent</button>
+                    <button type="button" class="att-btn att-btn-leave" id="btnAllEmpLeave"><i class="fas fa-plane"></i> All Leave</button>
+                    <button type="button" class="att-btn att-btn-primary" id="btnSaveEmpAtt"><i class="fas fa-save"></i> Save Employee Attendance</button>
+                </div>
+                <div class="att-table-wrap">
+                    <table class="att-table">
+                        <thead><tr><th>Employee</th><th>Employee ID</th><th>Role</th><th>Status</th><th>Mark Attendance</th></tr></thead>
+                        <tbody id="employeeTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="employeeLoadingIndicator" class="att-empty" style="display:none;"><i class="fas fa-spinner fa-spin"></i><p>Loading employees...</p></div>
+            <div id="noemployeeFound" class="att-empty" style="display:none;"><i class="fas fa-users-slash"></i><p>No active employees found.</p></div>
+        </div>
+    </div>
+
+    <!-- ===== TAB 5: EMPLOYEE MONTHLY ===== -->
+    <div id="tab-employee-monthly" class="att-pane">
+        <div class="att-card">
+            <div class="att-filter-box">
+                <div class="att-field">
+                    <label>Month</label>
+                    <select id="employeeMonthlyMonth" class="att-input">
+                        <option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option>
+                        <option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option>
+                        <option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option>
+                    </select>
+                </div>
+                <div class="att-field"><label>Year</label><input type="number" id="employeeMonthlyYear" class="att-input" value="{{ today.year }}" min="2000" max="2100"></div>
+                <div class="att-field"><button type="button" id="btnGenEmpMonthly" class="att-btn att-btn-primary"><i class="fas fa-chart-bar"></i> Generate</button></div>
+                <div class="att-field"><button type="button" class="att-btn att-btn-pdf btn-pdf" data-type="employee-monthly"><i class="fas fa-file-pdf"></i> PDF</button></div>
+            </div>
+            <div id="employeeMonthlyReportSummary" class="report-summary" style="display:none;"></div>
+            <div id="employeeMonthlyReportContainer"><div class="att-empty"><i class="fas fa-calendar-alt"></i><p>Select month & year, then click Generate.</p></div></div>
+        </div>
+    </div>
+
+    <!-- ===== TAB 6: EMPLOYEE YEARLY ===== -->
+    <div id="tab-employee-yearly" class="att-pane">
+        <div class="att-card">
+            <div class="att-filter-box">
+                <div class="att-field"><label>Year</label><input type="number" id="employeeYearlyYear" class="att-input" value="{{ today.year }}" min="2000" max="2100"></div>
+                <div class="att-field"><button type="button" id="btnGenEmpYearly" class="att-btn att-btn-primary"><i class="fas fa-chart-line"></i> Generate</button></div>
+                <div class="att-field"><button type="button" class="att-btn att-btn-pdf btn-pdf" data-type="employee-yearly"><i class="fas fa-file-pdf"></i> PDF</button></div>
+            </div>
+            <div id="employeeYearlyReportContainer"><div class="att-empty"><i class="fas fa-calendar"></i><p>Select year, then click Generate.</p></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- Solid Form Dialog 1: Bulk Student Attendance -->
+<div id="dialog-bulk-student-att" title="Bulk Student Attendance" class="att-hidden">
+    <form id="bulkStudentAttForm">
+        <div class="att-row-2">
+            <div class="att-field"><label>Date *</label><input type="date" id="dlgStuDate" class="att-input" required></div>
+            <div class="att-field">
+                <label>Class *</label>
+                <select id="dlgStuClass" class="att-input" required>
+                    <option value="">Select Class</option>
+                    {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="att-row-2">
+            <div class="att-field">
+                <label>Section</label>
+                <select id="dlgStuSection" class="att-input">
+                    <option value="">All Sections</option>
+                    {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="att-field">
+                <label>Default Status *</label>
+                <select id="dlgStuDefaultStatus" class="att-input" required>
+                    <option value="present">Present</option>
+                    <option value="absent">Absent</option>
+                    <option value="leave">Leave</option>
+                </select>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Solid Form Dialog 2: Student Remark / Single Update -->
+<div id="dialog-student-remark" title="Student Attendance Remark" class="att-hidden">
+    <form id="studentRemarkForm">
+        <input type="hidden" id="remarkStuId">
+        <div class="att-field"><label>Student</label><input type="text" id="remarkStuName" class="att-input" readonly></div>
+        <div class="att-field">
+            <label>Status</label>
+            <select id="remarkStuStatus" class="att-input">
+                <option value="present">Present</option>
+                <option value="absent">Absent</option>
+                <option value="leave">Leave</option>
+                <option value="half_day">Half Day</option>
+            </select>
+        </div>
+        <div class="att-field"><label>Remarks</label><input type="text" id="remarkStuText" class="att-input" placeholder="Optional note"></div>
+    </form>
+</div>
+
+<!-- Solid Form Dialog 3: Bulk Employee Attendance -->
+<div id="dialog-bulk-emp-att" title="Bulk Employee Attendance" class="att-hidden">
+    <form id="bulkEmpAttForm">
+        <div class="att-row-2">
+            <div class="att-field"><label>Date *</label><input type="date" id="dlgEmpDate" class="att-input" required></div>
+            <div class="att-field">
+                <label>Default Status *</label>
+                <select id="dlgEmpDefaultStatus" class="att-input" required>
+                    <option value="present">Present</option>
+                    <option value="absent">Absent</option>
+                    <option value="leave">Leave</option>
+                    <option value="half_day">Half Day</option>
+                </select>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Solid Form Dialog 4: Employee Remark / Single Update -->
+<div id="dialog-employee-remark" title="Employee Attendance Remark" class="att-hidden">
+    <form id="empRemarkForm">
+        <input type="hidden" id="remarkEmpId">
+        <div class="att-field"><label>Employee</label><input type="text" id="remarkEmpName" class="att-input" readonly></div>
+        <div class="att-field">
+            <label>Status</label>
+            <select id="remarkEmpStatus" class="att-input">
+                <option value="present">Present</option>
+                <option value="absent">Absent</option>
+                <option value="leave">Leave</option>
+                <option value="half_day">Half Day</option>
+            </select>
+        </div>
+        <div class="att-field"><label>Remarks</label><input type="text" id="remarkEmpText" class="att-input" placeholder="Optional note"></div>
+    </form>
+</div>
+
+<!-- Solid Form Dialog 5: Report & PDF Export -->
+<div id="dialog-report-filter" title="Generate Attendance Report / PDF" class="att-hidden">
+    <form id="reportFilterForm">
+        <div class="att-row-2">
+            <div class="att-field">
+                <label>Report Type</label>
+                <select id="dlgReportType" class="att-input">
+                    <option value="monthly">Student Monthly</option>
+                    <option value="yearly">Student Yearly</option>
+                    <option value="employee-monthly">Employee Monthly</option>
+                    <option value="employee-yearly">Employee Yearly</option>
+                </select>
+            </div>
+            <div class="att-field"><label>Year</label><input type="number" id="dlgReportYear" class="att-input" value="{{ today.year }}" min="2000" max="2100"></div>
+        </div>
+        <div class="att-row-2">
+            <div class="att-field">
+                <label>Month</label>
+                <select id="dlgReportMonth" class="att-input">
+                    <option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option>
+                    <option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option>
+                    <option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option>
+                </select>
+            </div>
+            <div class="att-field">
+                <label>Class (Students)</label>
+                <select id="dlgReportClass" class="att-input">
+                    <option value="">All Classes</option>
+                    {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+                </select>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Solid Status Dialog (Success / Failed / Warning) -->
+<div id="att-msg-dialog" title="Status" class="att-hidden">
+    <div class="att-msg-body">
+        <div id="att-msg-icon" class="att-msg-icon success">✓</div>
+        <p id="att-msg-text" style="margin:0; font-size:15px; line-height:1.5; white-space:pre-line;"></p>
+    </div>
+</div>
+
+<!-- Solid Confirm Dialog -->
+<div id="att-confirm-dialog" title="Confirm Action" class="att-hidden">
+    <div class="att-msg-body">
+        <div class="att-msg-icon warning">?</div>
+        <p id="att-confirm-text" style="margin:0; font-size:15px; line-height:1.5;"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script>
+$(function () {
+    let studentsData = [];
+    let employeeData = [];
+
+    const URLS = {
+        getStudents: "{% url 'erpSchools:get_students' %}",
+        saveBulk: "{% url 'erpSchools:save_bulk_attendance' %}",
+        monthly: "{% url 'erpSchools:monthly_attendance' %}",
+        yearly: "{% url 'erpSchools:yearly_attendance' %}",
+        getEmp: "{% url 'erpSchools:get_employee_for_attendance' %}",
+        saveEmp: "{% url 'erpSchools:add_employee_attendance' %}",
+        empMonthly: "{% url 'erpSchools:employee_monthly_attendance' %}",
+        empYearly: "{% url 'erpSchools:employee_yearly_attendance' %}",
+        pdfDaily: "{% url 'erpSchools:attendance_pdf_daily' %}",
+        pdfMonthly: "{% url 'erpSchools:attendance_pdf_monthly' %}",
+        pdfYearly: "{% url 'erpSchools:attendance_pdf_yearly' %}",
+        pdfEmpDaily: "{% url 'erpSchools:employee_attendance_pdf_daily' %}",
+        pdfEmpMonthly: "{% url 'erpSchools:employee_attendance_pdf_monthly' %}",
+        pdfEmpYearly: "{% url 'erpSchools:employee_attendance_pdf_yearly' %}"
+    };
+
+    function getCookie(name) {
+        let val = null;
+        if (document.cookie && document.cookie !== "") {
+            document.cookie.split(";").forEach(c => {
+                c = c.trim();
+                if (c.startsWith(name + "=")) val = decodeURIComponent(c.substring(name.length + 1));
+            });
+        }
+        return val;
+    }
+
+    function escapeHtml(v) {
+        if (v === null || v === undefined) return "";
+        return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function showStatus(type, title, msg, onClose) {
+        const icons = { success: "✓", error: "✕", warning: "!" };
+        $("#att-msg-icon").attr("class", "att-msg-icon " + type).text(icons[type] || "i");
+        $("#att-msg-text").text(msg);
+        $("#att-msg-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(430, $(window).width() - 24),
+            dialogClass: "att-dialog", title: title,
+            buttons: { "OK": function () { $(this).dialog("close"); if (typeof onClose === "function") onClose(); } }
+        });
+    }
+
+    function showConfirm(msg, onConfirm) {
+        $("#att-confirm-text").text(msg);
+        $("#att-confirm-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(430, $(window).width() - 24),
+            dialogClass: "att-dialog",
+            buttons: {
+                "Cancel": function () { $(this).dialog("close"); },
+                "Confirm": function () { $(this).dialog("close"); if (typeof onConfirm === "function") onConfirm(); }
+            }
+        });
+    }
+
+    // Dynamic Tabbar
+    $(".att-tab-btn").on("click", function () {
+        const tab = $(this).data("tab");
+        $(".att-tab-btn").removeClass("active");
+        $(this).addClass("active");
+        $(".att-pane").removeClass("active");
+        $("#tab-" + tab).addClass("active");
+    });
+
+    const today = new Date();
+    const iso = today.toISOString().split("T")[0];
+    $("#attendanceDate, #employeeAttendanceDate, #dlgStuDate, #dlgEmpDate").val(iso);
+    $("#monthlyMonth, #employeeMonthlyMonth, #dlgReportMonth").val(today.getMonth() + 1);
+
+    function bindSectionFilter(classSel, secSel) {
+        $(classSel).on("change", function () {
+            const cid = $(this).val();
+            $(secSel).val("");
+            $(secSel + " option[data-class]").each(function () {
+                $(this).toggle(!cid || String($(this).data("class")) === String(cid));
+            });
+        });
+    }
+    bindSectionFilter("#classSelect", "#sectionSelect");
+    bindSectionFilter("#monthlyClass", "#monthlySection");
+    bindSectionFilter("#yearlyClass", "#yearlySection");
+    bindSectionFilter("#dlgStuClass", "#dlgStuSection");
+
+    // Solid Form Dialogs Init
+    $("#dialog-bulk-student-att").dialog({
+        autoOpen: false, modal: true, resizable: false, width: Math.min(540, $(window).width() - 24), dialogClass: "att-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Load & Apply": function () {
+                const dt = $("#dlgStuDate").val(), cid = $("#dlgStuClass").val(), sid = $("#dlgStuSection").val(), defSt = $("#dlgStuDefaultStatus").val();
+                if (!dt || !cid) { showStatus("warning", "Required", "Date and Class are required."); return; }
+                $("#attendanceDate").val(dt); $("#classSelect").val(cid).trigger("change"); $("#sectionSelect").val(sid);
+                $(this).dialog("close");
+                $("#loadingIndicator").show(); $("#studentListContainer, #noStudents").hide();
+                fetch(`${URLS.getStudents}?class_id=${encodeURIComponent(cid)}&section_id=${encodeURIComponent(sid)}&date=${encodeURIComponent(dt)}`)
+                    .then(r => r.json())
+                    .then(d => {
+                        $("#loadingIndicator").hide();
+                        if (d.success) { studentsData = (d.students || []).map(s => ({ ...s, status: defSt })); renderStudents(); }
+                        else showStatus("error", "Failed", d.message || "Error loading students.");
+                    });
+            }
+        }
+    });
+
+    $("#dialog-student-remark").dialog({
+        autoOpen: false, modal: true, resizable: false, width: Math.min(460, $(window).width() - 24), dialogClass: "att-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Apply": function () {
+                const id = $("#remarkStuId").val();
+                const s = studentsData.find(x => String(x.id) === String(id));
+                if (s) { s.status = $("#remarkStuStatus").val(); s.remarks = $("#remarkStuText").val(); renderStudents(); }
+                $(this).dialog("close");
+            }
+        }
+    });
+
+    $("#dialog-bulk-emp-att").dialog({
+        autoOpen: false, modal: true, resizable: false, width: Math.min(480, $(window).width() - 24), dialogClass: "att-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Load & Apply": function () {
+                const dt = $("#dlgEmpDate").val(), defSt = $("#dlgEmpDefaultStatus").val();
+                if (!dt) { showStatus("warning", "Required", "Date is required."); return; }
+                $("#employeeAttendanceDate").val(dt);
+                $(this).dialog("close");
+                $("#employeeLoadingIndicator").show(); $("#employeeListContainer, #noemployeeFound").hide();
+                fetch(`${URLS.getEmp}?date=${encodeURIComponent(dt)}`)
+                    .then(r => r.json())
+                    .then(d => {
+                        $("#employeeLoadingIndicator").hide();
+                        if (d.success) { employeeData = (d.employee || []).map(m => ({ ...m, status: defSt })); renderEmployees(); }
+                        else showStatus("error", "Failed", d.message || "Error loading employees.");
+                    });
+            }
+        }
+    });
+
+    $("#dialog-employee-remark").dialog({
+        autoOpen: false, modal: true, resizable: false, width: Math.min(460, $(window).width() - 24), dialogClass: "att-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Apply": function () {
+                const id = $("#remarkEmpId").val();
+                const m = employeeData.find(x => String(x.id) === String(id));
+                if (m) { m.status = $("#remarkEmpStatus").val(); m.remarks = $("#remarkEmpText").val(); renderEmployees(); }
+                $(this).dialog("close");
+            }
+        }
+    });
+
+    $("#dialog-report-filter").dialog({
+        autoOpen: false, modal: true, resizable: false, width: Math.min(520, $(window).width() - 24), dialogClass: "att-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Download PDF": function () {
+                const t = $("#dlgReportType").val(), y = $("#dlgReportYear").val(), m = $("#dlgReportMonth").val(), c = $("#dlgReportClass").val();
+                const map = {
+                    "monthly": `${URLS.pdfMonthly}?month=${m}&year=${y}&class_id=${c}`,
+                    "yearly": `${URLS.pdfYearly}?year=${y}&class_id=${c}`,
+                    "employee-monthly": `${URLS.pdfEmpMonthly}?month=${m}&year=${y}`,
+                    "employee-yearly": `${URLS.pdfEmpYearly}?year=${y}`
+                };
+                $(this).dialog("close");
+                window.location.href = map[t];
+            }
+        }
+    });
+
+    $("#btnOpenBulkStudentDialog").on("click", () => $("#dialog-bulk-student-att").dialog("open"));
+    $("#btnOpenBulkEmpDialog").on("click", () => $("#dialog-bulk-emp-att").dialog("open"));
+    $("#btnOpenReportDialog").on("click", () => $("#dialog-report-filter").dialog("open"));
+
+    function statusLabel(s) { return { present: "Present", absent: "Absent", leave: "Leave", half_day: "Half Day" }[s] || "Not Marked"; }
+
+    // ── Daily Student Attendance ──
+    function renderStudents() {
+        if (!studentsData.length) { $("#noStudents").show(); $("#studentListContainer").hide(); return; }
+        $("#noStudents").hide(); $("#studentListContainer").show();
+        const rows = studentsData.map(s => `
+            <tr>
+                <td><div class="att-info"><div class="att-avatar">${escapeHtml((s.name || "?").charAt(0).toUpperCase())}</div><div><span class="att-name">${escapeHtml(s.name)}</span><span class="att-sub">Roll: ${escapeHtml(s.roll_number || "-")}${s.remarks ? " • " + escapeHtml(s.remarks) : ""}</span></div></div></td>
+                <td><span class="class-badge">${escapeHtml(s.class_name || "-")}</span></td>
+                <td><span class="section-badge">${escapeHtml(s.section || "-")}</span></td>
+                <td><div class="status-cell"><span class="status-dot ${s.status || 'not-marked'}"></span><span>${statusLabel(s.status)}</span></div></td>
+                <td>
+                    <div class="status-btn-group">
+                        <button type="button" class="status-btn present btn-stu-st ${s.status === 'present' ? 'active' : ''}" data-id="${s.id}" data-st="present">Present</button>
+                        <button type="button" class="status-btn absent btn-stu-st ${s.status === 'absent' ? 'active' : ''}" data-id="${s.id}" data-st="absent">Absent</button>
+                        <button type="button" class="status-btn leave btn-stu-st ${s.status === 'leave' ? 'active' : ''}" data-id="${s.id}" data-st="leave">Leave</button>
+                        <button type="button" class="status-btn remark btn-stu-remark" data-id="${s.id}"><i class="fas fa-comment"></i></button>
+                    </div>
+                </td>
+            </tr>`).join("");
+        $("#studentTableBody").html(rows);
+    }
+
+    $("#loadStudents").on("click", function () {
+        const cid = $("#classSelect").val(), sid = $("#sectionSelect").val(), dt = $("#attendanceDate").val();
+        if (!cid) { showStatus("warning", "Select Class", "Please select a class first."); return; }
+        $("#loadingIndicator").show(); $("#studentListContainer, #noStudents").hide();
+        fetch(`${URLS.getStudents}?class_id=${encodeURIComponent(cid)}&section_id=${encodeURIComponent(sid)}&date=${encodeURIComponent(dt)}`)
+            .then(r => r.json())
+            .then(d => {
+                $("#loadingIndicator").hide();
+                if (d.success) { studentsData = d.students || []; renderStudents(); }
+                else showStatus("error", "Failed", d.message || "Error loading students.");
+            })
+            .catch(() => { $("#loadingIndicator").hide(); showStatus("error", "Failed", "Network error loading students."); });
+    });
+
+    $(document).on("click", ".btn-stu-st", function () {
+        const s = studentsData.find(x => String(x.id) === String($(this).data("id")));
+        if (s) { s.status = $(this).data("st"); renderStudents(); }
+    });
+
+    $(document).on("click", ".btn-stu-remark", function () {
+        const s = studentsData.find(x => String(x.id) === String($(this).data("id")));
+        if (!s) return;
+        $("#remarkStuId").val(s.id);
+        $("#remarkStuName").val(s.name);
+        $("#remarkStuStatus").val(s.status || "present");
+        $("#remarkStuText").val(s.remarks || "");
+        $("#dialog-student-remark").dialog("open");
+    });
+
+    $("#btnAllStuPresent").on("click", () => { studentsData.forEach(s => s.status = "present"); renderStudents(); });
+    $("#btnAllStuAbsent").on("click", () => { studentsData.forEach(s => s.status = "absent"); renderStudents(); });
+    $("#btnAllStuLeave").on("click", () => { studentsData.forEach(s => s.status = "leave"); renderStudents(); });
+
+    $("#btnSaveStuAtt").on("click", function () {
+        const dt = $("#attendanceDate").val();
+        if (!dt) { showStatus("warning", "Select Date", "Please select a date."); return; }
+        const dataMap = {};
+        studentsData.forEach(s => { if (s.status) dataMap[s.id] = s.status; });
+        const count = Object.keys(dataMap).length;
+        if (!count) { showStatus("warning", "No Data", "Please mark attendance for at least one student."); return; }
+        showConfirm(`Save attendance for ${count} student(s) on ${dt}?`, function () {
+            const fd = new FormData();
+            fd.append("date", dt);
+            fd.append("attendance_data", JSON.stringify(dataMap));
+            fetch(URLS.saveBulk, { method: "POST", headers: { "X-CSRFToken": getCookie("csrftoken") }, body: fd })
+                .then(r => r.json())
+                .then(d => {
+                    if (d.success) showStatus("success", "Saved", "Attendance saved successfully!", () => $("#loadStudents").trigger("click"));
+                    else showStatus("error", "Failed", d.message || "Failed to save attendance.");
+                })
+                .catch(() => showStatus("error", "Failed", "Network error saving attendance."));
+        });
+    });
+
+    // ── PDF Downloads ──
+    $(".btn-pdf").on("click", function () {
+        const type = $(this).data("type");
+        let url = "";
+        if (type === "daily") {
+            const dt = $("#attendanceDate").val();
+            if (!dt) { showStatus("warning", "Select Date", "Please select a date first."); return; }
+            url = `${URLS.pdfDaily}?date=${encodeURIComponent(dt)}&class_id=${encodeURIComponent($("#classSelect").val())}&section_id=${encodeURIComponent($("#sectionSelect").val())}`;
+        } else if (type === "monthly") {
+            url = `${URLS.pdfMonthly}?month=${encodeURIComponent($("#monthlyMonth").val())}&year=${encodeURIComponent($("#monthlyYear").val())}&class_id=${encodeURIComponent($("#monthlyClass").val())}&section_id=${encodeURIComponent($("#monthlySection").val())}`;
+        } else if (type === "yearly") {
+            url = `${URLS.pdfYearly}?year=${encodeURIComponent($("#yearlyYear").val())}&class_id=${encodeURIComponent($("#yearlyClass").val())}&section_id=${encodeURIComponent($("#yearlySection").val())}`;
+        } else if (type === "employee-daily") {
+            const dt = $("#employeeAttendanceDate").val();
+            if (!dt) { showStatus("warning", "Select Date", "Please select a date first."); return; }
+            url = `${URLS.pdfEmpDaily}?date=${encodeURIComponent(dt)}`;
+        } else if (type === "employee-monthly") {
+            url = `${URLS.pdfEmpMonthly}?month=${encodeURIComponent($("#employeeMonthlyMonth").val())}&year=${encodeURIComponent($("#employeeMonthlyYear").val())}`;
+        } else if (type === "employee-yearly") {
+            url = `${URLS.pdfEmpYearly}?year=${encodeURIComponent($("#employeeYearlyYear").val())}`;
+        }
+        if (url) window.location.href = url;
+    });
+
+    // ── Student Monthly & Yearly Reports ──
+    $("#btnGenMonthly").on("click", function () {
+        const m = $("#monthlyMonth").val(), y = $("#monthlyYear").val(), c = $("#monthlyClass").val(), s = $("#monthlySection").val();
+        $("#monthlyReportContainer").html('<div class="att-empty"><i class="fas fa-spinner fa-spin"></i><p>Generating report...</p></div>');
+        $("#monthlyReportSummary").hide();
+        let url = `${URLS.monthly}?month=${m}&year=${y}`;
+        if (c) url += `&class_id=${c}`;
+        if (s) url += `&section_id=${s}`;
+        fetch(url).then(r => r.json()).then(d => {
+            if (!d.success) { showStatus("error", "Failed", d.message || "Error"); return; }
+            const rows = d.data || [];
+            if (!rows.length) { $("#monthlyReportContainer").html('<div class="att-empty"><i class="fas fa-users-slash"></i><p>No records found.</p></div>'); return; }
+            const totP = rows.reduce((a, r) => a + r.present, 0), totA = rows.reduce((a, r) => a + r.absent, 0), totL = rows.reduce((a, r) => a + r.leave, 0);
+            const avg = (rows.reduce((a, r) => a + r.percentage, 0) / rows.length).toFixed(1);
+            $("#monthlyReportSummary").html(`
+                <div class="report-sum-card"><div class="val">${rows.length}</div><div class="lbl">Students</div></div>
+                <div class="report-sum-card"><div class="val" style="color:#34d399">${totP}</div><div class="lbl">Present</div></div>
+                <div class="report-sum-card"><div class="val" style="color:#ff8a80">${totA}</div><div class="lbl">Absent</div></div>
+                <div class="report-sum-card"><div class="val" style="color:#fbbf24">${totL}</div><div class="lbl">Leave</div></div>
+                <div class="report-sum-card"><div class="val" style="color:#7dd3fc">${avg}%</div><div class="lbl">Average</div></div>
+            `).show();
+            const tb = rows.map((r, i) => {
+                const pc = r.percentage >= 75 ? "high" : r.percentage >= 50 ? "mid" : "low";
+                return `<tr><td>${i+1}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.class_name)}</td><td>${escapeHtml(r.section)}</td><td class="m-p">${r.present}</td><td class="m-a">${r.absent}</td><td class="m-l">${r.leave}</td><td>${d.total_days}</td><td><span class="pct-badge ${pc}">${r.percentage}%</span></td></tr>`;
+            }).join("");
+            $("#monthlyReportContainer").html(`<div class="att-table-wrap"><table class="att-table"><thead><tr><th>#</th><th>Student</th><th>Class</th><th>Sec</th><th>Present</th><th>Absent</th><th>Leave</th><th>Days</th><th>%</th></tr></thead><tbody>${tb}</tbody></table></div>`);
+        }).catch(() => showStatus("error", "Failed", "Error generating monthly report."));
+    });
+
+    $("#btnGenYearly").on("click", function () {
+        const y = $("#yearlyYear").val(), c = $("#yearlyClass").val(), s = $("#yearlySection").val();
+        $("#yearlyReportContainer").html('<div class="att-empty"><i class="fas fa-spinner fa-spin"></i><p>Generating report...</p></div>');
+        let url = `${URLS.yearly}?year=${y}`;
+        if (c) url += `&class_id=${c}`;
+        if (s) url += `&section_id=${s}`;
+        fetch(url).then(r => r.json()).then(d => {
+            if (!d.success) { showStatus("error", "Failed", d.message || "Error"); return; }
+            const rows = d.data || [];
+            if (!rows.length) { $("#yearlyReportContainer").html('<div class="att-empty"><i class="fas fa-users-slash"></i><p>No records found.</p></div>'); return; }
+            const mh = d.months.map(m => `<th class="month-cell">${escapeHtml(m)}</th>`).join("");
+            const tb = rows.map((r, i) => {
+                const mc = r.monthly.map(m => `<td class="month-cell"><div class="m-p">${m.present}</div><div class="m-a">${m.absent}</div><div class="m-l">${m.leave}</div></td>`).join("");
+                const pc = r.percentage >= 75 ? "high" : r.percentage >= 50 ? "mid" : "low";
+                return `<tr><td>${i+1}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.class_name)}</td><td>${escapeHtml(r.section)}</td>${mc}<td class="m-p">${r.total_present}</td><td class="m-a">${r.total_absent}</td><td class="m-l">${r.total_leave}</td><td><span class="pct-badge ${pc}">${r.percentage}%</span></td></tr>`;
+            }).join("");
+            $("#yearlyReportContainer").html(`<div class="att-table-wrap"><table class="att-table"><thead><tr><th>#</th><th>Student</th><th>Class</th><th>Sec</th>${mh}<th>P</th><th>A</th><th>L</th><th>%</th></tr></thead><tbody>${tb}</tbody></table></div>`);
+        }).catch(() => showStatus("error", "Failed", "Error generating yearly report."));
+    });
+
+    // ── Employee Daily Attendance ──
+    function renderEmployees() {
+        if (!employeeData.length) { $("#noemployeeFound").show(); $("#employeeListContainer").hide(); return; }
+        $("#noemployeeFound").hide(); $("#employeeListContainer").show();
+        const rows = employeeData.map(m => `
+            <tr>
+                <td><div class="att-info"><div class="att-avatar">${escapeHtml((m.name || "?").charAt(0).toUpperCase())}</div><div><span class="att-name">${escapeHtml(m.name)}</span><span class="att-sub">${escapeHtml(m.designation || "")}${m.remarks ? " • " + escapeHtml(m.remarks) : ""}</span></div></div></td>
+                <td><span class="class-badge">${escapeHtml(m.employee_id || "-")}</span></td>
+                <td><span class="section-badge">${escapeHtml(m.employee_type || "employee")}</span></td>
+                <td><div class="status-cell"><span class="status-dot ${m.status || 'not-marked'}"></span><span>${statusLabel(m.status)}</span></div></td>
+                <td>
+                    <div class="status-btn-group">
+                        <button type="button" class="status-btn present btn-emp-st ${m.status === 'present' ? 'active' : ''}" data-id="${m.id}" data-st="present">Present</button>
+                        <button type="button" class="status-btn absent btn-emp-st ${m.status === 'absent' ? 'active' : ''}" data-id="${m.id}" data-st="absent">Absent</button>
+                        <button type="button" class="status-btn leave btn-emp-st ${m.status === 'leave' ? 'active' : ''}" data-id="${m.id}" data-st="leave">Leave</button>
+                        <button type="button" class="status-btn half btn-emp-st ${m.status === 'half_day' ? 'active' : ''}" data-id="${m.id}" data-st="half_day">Half Day</button>
+                        <button type="button" class="status-btn remark btn-emp-remark" data-id="${m.id}"><i class="fas fa-comment"></i></button>
+                    </div>
+                </td>
+            </tr>`).join("");
+        $("#employeeTableBody").html(rows);
+    }
+
+    $("#loademployeeBtn").on("click", function () {
+        const dt = $("#employeeAttendanceDate").val();
+        if (!dt) { showStatus("warning", "Select Date", "Please select a date."); return; }
+        $("#employeeLoadingIndicator").show(); $("#employeeListContainer, #noemployeeFound").hide();
+        fetch(`${URLS.getEmp}?date=${encodeURIComponent(dt)}`)
+            .then(r => r.json())
+            .then(d => {
+                $("#employeeLoadingIndicator").hide();
+                if (d.success) { employeeData = d.employee || []; renderEmployees(); }
+                else showStatus("error", "Failed", d.message || "Error loading employees.");
+            })
+            .catch(() => { $("#employeeLoadingIndicator").hide(); showStatus("error", "Failed", "Network error loading employees."); });
+    });
+
+    $(document).on("click", ".btn-emp-st", function () {
+        const m = employeeData.find(x => String(x.id) === String($(this).data("id")));
+        if (m) { m.status = $(this).data("st"); renderEmployees(); }
+    });
+
+    $(document).on("click", ".btn-emp-remark", function () {
+        const m = employeeData.find(x => String(x.id) === String($(this).data("id")));
+        if (!m) return;
+        $("#remarkEmpId").val(m.id);
+        $("#remarkEmpName").val(m.name);
+        $("#remarkEmpStatus").val(m.status || "present");
+        $("#remarkEmpText").val(m.remarks || "");
+        $("#dialog-employee-remark").dialog("open");
+    });
+
+    $("#btnAllEmpPresent").on("click", () => { employeeData.forEach(m => m.status = "present"); renderEmployees(); });
+    $("#btnAllEmpAbsent").on("click", () => { employeeData.forEach(m => m.status = "absent"); renderEmployees(); });
+    $("#btnAllEmpLeave").on("click", () => { employeeData.forEach(m => m.status = "leave"); renderEmployees(); });
+
+    $("#btnSaveEmpAtt").on("click", function () {
+        const dt = $("#employeeAttendanceDate").val();
+        const dirty = employeeData.filter(m => m.status);
+        if (!dt || !dirty.length) { showStatus("warning", "No Data", "Select date and mark attendance for at least one employee."); return; }
+        showConfirm(`Save attendance for ${dirty.length} employee(s) on ${dt}?`, function () {
+            const csrf = getCookie("csrftoken");
+            let ok = 0, fail = 0; const fails = [];
+            dirty.reduce((chain, m) => chain.then(() => {
+                const fd = new FormData();
+                fd.append("employee_id", m.id);
+                fd.append("date", dt);
+                fd.append("status", m.status);
+                fd.append("remarks", m.remarks || "");
+                return fetch(URLS.saveEmp, { method: "POST", headers: { "X-CSRFToken": csrf }, body: fd })
+                    .then(r => r.json())
+                    .then(d => { if (d.success) ok++; else { fail++; fails.push(`${m.name}: ${d.message || "failed"}`); } })
+                    .catch(e => { fail++; fails.push(`${m.name}: ${e}`); });
+            }), Promise.resolve()).then(() => {
+                if (fail === 0) showStatus("success", "Saved", `Employee attendance saved for ${ok} member(s).`, () => $("#loademployeeBtn").trigger("click"));
+                else showStatus("error", "Partial Failure", `Saved ${ok}, Failed ${fail}:\n${fails.join("\n")}`);
+            });
+        });
+    });
+
+    // ── Employee Monthly & Yearly Reports ──
+    $("#btnGenEmpMonthly").on("click", function () {
+        const m = $("#employeeMonthlyMonth").val(), y = $("#employeeMonthlyYear").val();
+        $("#employeeMonthlyReportContainer").html('<div class="att-empty"><i class="fas fa-spinner fa-spin"></i><p>Generating report...</p></div>');
+        $("#employeeMonthlyReportSummary").hide();
+        fetch(`${URLS.empMonthly}?month=${m}&year=${y}`).then(r => r.json()).then(d => {
+            if (!d.success) { showStatus("error", "Failed", d.message || "Error"); return; }
+            const rows = d.data || [];
+            if (!rows.length) { $("#employeeMonthlyReportContainer").html('<div class="att-empty"><i class="fas fa-users-slash"></i><p>No records found.</p></div>'); return; }
+            const totP = rows.reduce((a, r) => a + r.present, 0), totA = rows.reduce((a, r) => a + r.absent, 0), totL = rows.reduce((a, r) => a + r.leave, 0), totH = rows.reduce((a, r) => a + r.half_day, 0);
+            const avg = (rows.reduce((a, r) => a + r.percentage, 0) / rows.length).toFixed(1);
+            $("#employeeMonthlyReportSummary").html(`
+                <div class="report-sum-card"><div class="val">${rows.length}</div><div class="lbl">Employees</div></div>
+                <div class="report-sum-card"><div class="val" style="color:#34d399">${totP}</div><div class="lbl">Present</div></div>
+                <div class="report-sum-card"><div class="val" style="color:#ff8a80">${totA}</div><div class="lbl">Absent</div></div>
+                <div class="report-sum-card"><div class="val" style="color:#fbbf24">${totL}</div><div class="lbl">Leave</div></div>
+                <div class="report-sum-card"><div class="val" style="color:#fde047">${totH}</div><div class="lbl">Half Day</div></div>
+                <div class="report-sum-card"><div class="val" style="color:#7dd3fc">${avg}%</div><div class="lbl">Average</div></div>
+            `).show();
+            const tb = rows.map((r, i) => {
+                const pc = r.percentage >= 75 ? "high" : r.percentage >= 50 ? "mid" : "low";
+                return `<tr><td>${i+1}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.employee_id || "-")}</td><td>${escapeHtml(r.employee_type || "employee")}</td><td class="m-p">${r.present}</td><td class="m-a">${r.absent}</td><td class="m-l">${r.leave}</td><td class="m-h">${r.half_day}</td><td>${d.total_days}</td><td><span class="pct-badge ${pc}">${r.percentage}%</span></td></tr>`;
+            }).join("");
+            $("#employeeMonthlyReportContainer").html(`<div class="att-table-wrap"><table class="att-table"><thead><tr><th>#</th><th>Employee</th><th>ID</th><th>Role</th><th>Present</th><th>Absent</th><th>Leave</th><th>Half Day</th><th>Days</th><th>%</th></tr></thead><tbody>${tb}</tbody></table></div>`);
+        }).catch(() => showStatus("error", "Failed", "Error generating employee monthly report."));
+    });
+
+    $("#btnGenEmpYearly").on("click", function () {
+        const y = $("#employeeYearlyYear").val();
+        $("#employeeYearlyReportContainer").html('<div class="att-empty"><i class="fas fa-spinner fa-spin"></i><p>Generating report...</p></div>');
+        fetch(`${URLS.empYearly}?year=${y}`).then(r => r.json()).then(d => {
+            if (!d.success) { showStatus("error", "Failed", d.message || "Error"); return; }
+            const rows = d.data || [];
+            if (!rows.length) { $("#employeeYearlyReportContainer").html('<div class="att-empty"><i class="fas fa-users-slash"></i><p>No records found.</p></div>'); return; }
+            const mh = d.months.map(m => `<th class="month-cell">${escapeHtml(m)}</th>`).join("");
+            const tb = rows.map((r, i) => {
+                const mc = r.monthly.map(m => `<td class="month-cell"><div class="m-p">${m.present}</div><div class="m-a">${m.absent}</div><div class="m-l">${m.leave}</div><div class="m-h">${m.half_day}</div></td>`).join("");
+                const pc = r.percentage >= 75 ? "high" : r.percentage >= 50 ? "mid" : "low";
+                return `<tr><td>${i+1}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.employee_id || "-")}</td><td>${escapeHtml(r.employee_type || "employee")}</td>${mc}<td class="m-p">${r.total_present}</td><td class="m-a">${r.total_absent}</td><td class="m-l">${r.total_leave}</td><td class="m-h">${r.total_half_day}</td><td><span class="pct-badge ${pc}">${r.percentage}%</span></td></tr>`;
+            }).join("");
+            $("#employeeYearlyReportContainer").html(`<div class="att-table-wrap"><table class="att-table"><thead><tr><th>#</th><th>Employee</th><th>ID</th><th>Role</th>${mh}<th>P</th><th>A</th><th>L</th><th>HD</th><th>%</th></tr></thead><tbody>${tb}</tbody></table></div>`);
+        }).catch(() => showStatus("error", "Failed", "Error generating employee yearly report."));
+    });
+});
+</script>
+{% endblock %}

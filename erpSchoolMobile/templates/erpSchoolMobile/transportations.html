@@ -1,0 +1,828 @@
+{% extends 'erpSchoolMobile/base.html'%}
+
+{% block title %}Transportation - {{ school.name|default:"ERP Schools" }}{% endblock %}
+{% block header_title %}Transportation{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --tr-bg: #0f172a;
+        --tr-surface: #0b1121;
+        --tr-card: #131c31;
+        --tr-border: #1e3a8a;
+        --tr-accent: #00bcd4;
+        --tr-text: #f1f5f9;
+        --tr-muted: #9fb4d4;
+    }
+
+    .tr-mobile-wrap {
+        width: 100%;
+        color: var(--tr-text);
+        padding-bottom: 18px;
+    }
+
+    /* Compact Mobile Hero */
+    .tr-m-hero {
+        background: var(--tr-bg);
+        border: 1px solid var(--tr-border);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .tr-m-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #172554;
+        border: 1px solid #3b82f6;
+        color: #7dd3fc;
+        font-size: 11px;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+    .tr-m-hero h1 {
+        margin: 0 0 4px;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 22px;
+        font-weight: 700;
+        color: #fff;
+        line-height: 1.2;
+    }
+    .tr-m-hero p {
+        margin: 0 0 12px;
+        font-size: 12px;
+        color: var(--tr-muted);
+        line-height: 1.4;
+    }
+
+    /* 3-Column KPI Strip */
+    .tr-kpis {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .tr-kpi {
+        background: #141c34;
+        border: 1px solid #263554;
+        border-radius: 14px;
+        padding: 11px 8px;
+        text-align: center;
+    }
+    .tr-kpi strong {
+        display: block;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 24px;
+        color: #38bdf8;
+        line-height: 1.05;
+    }
+    .tr-kpi span {
+        font-size: 10px;
+        color: var(--tr-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    /* Action Card */
+    .tr-card {
+        background: var(--tr-bg);
+        border: 1px solid var(--tr-border);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .tr-actions-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .tr-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px 11px;
+        border: none;
+        border-radius: 10px;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        min-height: 40px;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .tr-btn:active { transform: scale(0.97); }
+    .tr-btn-primary { background: linear-gradient(135deg, #3949ab, #00838f); color: #fff !important; }
+    .tr-btn-info { background: #1e3a5f; color: #7dd3fc !important; border: 1px solid #3b82f6; }
+    .tr-btn-danger { background: #4c1d24; color: #fb7185 !important; border: 1px solid #ef4444; }
+    .tr-btn-sm { padding: 7px 10px; font-size: 11.5px; min-height: 36px; border-radius: 8px; }
+    .tr-span-2 { grid-column: 1 / -1; }
+
+    /* Horizontal Areas Strip */
+    .tr-areas-label {
+        font-size: 11px;
+        color: var(--tr-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+        font-weight: 600;
+    }
+    .tr-areas {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 6px;
+        margin-bottom: 12px;
+        -webkit-overflow-scrolling: touch;
+    }
+    .tr-areas::-webkit-scrollbar { display: none; }
+    .area-pill {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: #172554;
+        border: 1px solid #3b82f6;
+        color: #7dd3fc;
+        font-size: 11.5px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    /* Mobile Transport Cards */
+    .tr-mobile-list {
+        display: grid;
+        gap: 10px;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .tr-mcard {
+        background: var(--tr-card);
+        border: 1px solid #263554;
+        border-radius: 14px;
+        padding: 12px;
+    }
+    .tr-mcard-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    .tr-mcard-title {
+        font-size: 14.5px;
+        font-weight: 700;
+        color: #fff;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .pill-active {
+        background: #064e3b;
+        color: #4ade80;
+        border: 1px solid #10b981;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        flex-shrink: 0;
+    }
+    .pill-inactive {
+        background: #78350f;
+        color: #facc15;
+        border: 1px solid #f59e0b;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        flex-shrink: 0;
+    }
+    .tr-mcard-meta {
+        background: var(--tr-surface);
+        border: 1px solid #1e293b;
+        border-radius: 10px;
+        padding: 9px 10px;
+        font-size: 12px;
+        color: #cbd5e1;
+        display: grid;
+        gap: 5px;
+        margin-bottom: 10px;
+    }
+    .tr-mcard-meta i {
+        color: var(--tr-accent);
+        width: 15px;
+        text-align: center;
+        margin-right: 4px;
+    }
+    .tr-stops-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 2px;
+    }
+    .stop-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 999px;
+        font-size: 10.5px;
+        color: #cbd5e1;
+    }
+    .tr-mcard-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    /* Single-Column Dialog Forms */
+    .tr-grid-2 { display: grid; grid-template-columns: 1fr; gap: 0; }
+    .tr-field { margin-bottom: 10px; min-width: 0; }
+    .tr-field label {
+        display: block;
+        font-size: 11.5px;
+        color: #cbd5e1;
+        margin-bottom: 4px;
+        font-weight: 600;
+    }
+    .tr-input {
+        width: 100%;
+        box-sizing: border-box;
+        background: var(--tr-surface) !important;
+        color: #fff !important;
+        border: 1px solid #334155 !important;
+        border-radius: 9px;
+        padding: 10px 11px;
+        font-size: 13px;
+        font-family: inherit;
+        min-height: 40px;
+    }
+    .tr-input option { background: var(--tr-bg); color: #fff; }
+    .tr-input:focus {
+        outline: none;
+        border-color: var(--tr-accent) !important;
+        box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.25);
+    }
+    .tr-check-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: #cbd5e1;
+        margin-top: 6px;
+    }
+
+    /* Solid Mobile jQuery UI Dialogs */
+    .ui-dialog.tr-dialog {
+        background: var(--tr-bg) !important;
+        color: var(--tr-text) !important;
+        border: 2px solid var(--tr-accent) !important;
+        border-radius: 16px !important;
+        padding: 0 !important;
+        box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9) !important;
+        max-width: 96vw !important;
+        z-index: 2001 !important;
+        overflow: hidden;
+    }
+    .ui-dialog.tr-dialog .ui-dialog-titlebar {
+        background: #172554 !important;
+        border: none !important;
+        border-bottom: 1px solid var(--tr-accent) !important;
+        color: #fff !important;
+        padding: 12px 14px !important;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+    }
+    .ui-dialog.tr-dialog .ui-dialog-titlebar-close {
+        background: #1e293b !important;
+        border: 1px solid #475569 !important;
+        color: #fff !important;
+        border-radius: 8px !important;
+    }
+    .ui-dialog.tr-dialog .ui-dialog-content {
+        background: var(--tr-bg) !important;
+        color: var(--tr-text) !important;
+        padding: 14px !important;
+        max-height: 68vh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .ui-dialog.tr-dialog .ui-dialog-buttonpane {
+        background: var(--tr-surface) !important;
+        border-top: 1px solid #1e293b !important;
+        margin: 0 !important;
+        padding: 10px 12px !important;
+    }
+    .ui-dialog.tr-dialog .ui-dialog-buttonset {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+    }
+    .ui-dialog.tr-dialog .ui-dialog-buttonset button {
+        flex: 1;
+        margin: 0 !important;
+        background: #1e293b !important;
+        color: var(--tr-text) !important;
+        border: 1px solid #475569 !important;
+        border-radius: 9px !important;
+        padding: 10px !important;
+        font-weight: 600 !important;
+        font-size: 13px !important;
+    }
+    .ui-dialog.tr-dialog .ui-dialog-buttonset button:last-child {
+        background: linear-gradient(135deg, #3949ab, #00838f) !important;
+        border-color: var(--tr-accent) !important;
+        color: #fff !important;
+    }
+
+    .tr-msg-body { text-align: center; padding: 8px 4px; }
+    .tr-msg-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+    .tr-msg-icon.success { background: #064e3b; color: #4ade80; border: 2px solid #10b981; }
+    .tr-msg-icon.error { background: #4c1d24; color: #fb7185; border: 2px solid #ef4444; }
+    .tr-msg-icon.warning { background: #78350f; color: #facc15; border: 2px solid #f59e0b; }
+    .tr-msg-text { font-size: 14px; color: #e2e8f0; line-height: 1.45; margin: 0; }
+    .tr-hidden { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tr-mobile-wrap" data-role="page" data-enhance="false">
+    <!-- Compact Mobile Hero -->
+    <div class="tr-m-hero">
+        <div class="tr-m-badge"><i class="fas fa-bus-alt"></i> Fleet & Routes</div>
+        <h1>Transportation</h1>
+        <p>Vehicles, routes, stops, and student transport assignments.</p>
+
+        <div class="tr-kpis">
+            <div class="tr-kpi"><strong>{{ total_buses|default:0 }}</strong><span>Buses</span></div>
+            <div class="tr-kpi"><strong>{{ students_availing|default:0 }}</strong><span>Students</span></div>
+            <div class="tr-kpi"><strong>{{ active_routes|default:0 }}</strong><span>Routes</span></div>
+        </div>
+    </div>
+
+    <!-- Action Grid -->
+    <div class="tr-card">
+        <div class="tr-actions-grid">
+            <button type="button" class="tr-btn tr-btn-primary" id="btnOpenAddArea">
+                <i class="fas fa-map-marker-alt"></i> Add Area
+            </button>
+            <button type="button" class="tr-btn tr-btn-primary" id="btnOpenAddVehicle">
+                <i class="fas fa-plus"></i> Add Vehicle
+            </button>
+            <button type="button" class="tr-btn tr-btn-primary" id="btnOpenAddRoute">
+                <i class="fas fa-map-pin"></i> Add Stop
+            </button>
+            <button type="button" class="tr-btn tr-btn-primary" id="btnOpenAssignStudent">
+                <i class="fas fa-user-plus"></i> Assign Student
+            </button>
+            <a href="{% url 'erpSchools:gps_tracking' %}" class="tr-btn tr-btn-info tr-span-2">
+                <i class="fas fa-satellite"></i> Live GPS Tracking
+            </a>
+        </div>
+    </div>
+
+    <!-- Areas & Transport Cards -->
+    <div class="tr-card">
+        {% if areas %}
+        <div class="tr-areas-label"><i class="fas fa-globe-asia"></i> Areas / Zones</div>
+        <div class="tr-areas">
+            {% for area in areas %}
+            <span class="area-pill">
+                <i class="fas fa-map-marker-alt"></i> {{ area.name }}
+                <small>({{ area.transports.count }})</small>
+            </span>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <ul class="tr-mobile-list" data-role="listview" data-inset="false">
+            {% for transport in transports %}
+            <li class="tr-mcard">
+                <div class="tr-mcard-head">
+                    <div class="tr-mcard-title">{{ transport.route_name }}</div>
+                    {% if transport.is_active %}
+                        <span class="pill-active">Active</span>
+                    {% else %}
+                        <span class="pill-inactive">Inactive</span>
+                    {% endif %}
+                </div>
+
+                <div class="tr-mcard-meta">
+                    <span><i class="fas fa-bus"></i> <strong>{{ transport.vehicle_number }}</strong></span>
+                    <span><i class="fas fa-id-card"></i> Driver: {{ transport.driver_name }}</span>
+                    <span><i class="fas fa-users"></i> Students: <strong style="color:#facc15;">{{ transport.student_count|default:0 }}</strong></span>
+                    <div class="tr-stops-wrap">
+                        {% for stop in transport.route_stops.all %}
+                            <span class="stop-chip"><i class="fas fa-map-pin"></i> {{ stop.stop_name }}</span>
+                        {% empty %}
+                            <span style="color:#94a3b8; font-size:11.5px;">No stops defined</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="tr-mcard-actions">
+                    <button type="button" class="tr-btn tr-btn-sm tr-btn-info js-edit-transport"
+                        data-id="{{ transport.id }}"
+                        data-route="{{ transport.route_name }}"
+                        data-area="{{ transport.area_id|default:'' }}"
+                        data-vehicle="{{ transport.vehicle_number }}"
+                        data-driver="{{ transport.driver_name }}"
+                        data-phone="{{ transport.driver_phone|default:'' }}"
+                        data-capacity="{{ transport.capacity|default:40 }}"
+                        data-active="{% if transport.is_active %}1{% else %}0{% endif %}">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+                    <button type="button" class="tr-btn tr-btn-sm tr-btn-danger js-del-transport"
+                        data-id="{{ transport.id }}"
+                        data-name="{{ transport.route_name }} ({{ transport.vehicle_number }})">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                </div>
+            </li>
+            {% empty %}
+            <li class="tr-mcard" style="text-align:center; color:#9fb4d4; padding:24px 12px;">
+                कोई transport record नहीं मिला। शुरू करने के लिए Vehicle जोड़ें।
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<!-- 1. Add Area / Zone Dialog -->
+<div id="addAreaDialog" title="Add Area / Zone" class="tr-hidden">
+    <form id="addAreaForm">
+        {% csrf_token %}
+        <input type="hidden" name="form_type" value="area">
+        <div class="tr-grid-2">
+            <div class="tr-field">
+                <label>Area Name *</label>
+                <input type="text" name="name" class="tr-input" placeholder="e.g., Sector 15" required>
+            </div>
+            <div class="tr-field">
+                <label>Description</label>
+                <input type="text" name="description" class="tr-input" placeholder="e.g., North campus zone">
+            </div>
+            <div class="tr-field">
+                <label>Route Name</label>
+                <select name="route_name" class="tr-input" id="routeNameSelect">
+                    <option value="">-- Select Route --</option>
+                    <option value="__new__">+ Add New Route</option>
+                    {% for t in transports %}
+                    <option value="{{ t.route_name }}" data-vehicle="{{ t.vehicle_number }}">{{ t.route_name }} ({{ t.vehicle_number }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="tr-field">
+                <label>Vehicle Number</label>
+                <input type="text" name="vehicle_number" id="vehicleNumberInput" class="tr-input" placeholder="e.g., RJ 14 AB 1234">
+            </div>
+            <div class="tr-field">
+                <label>Driver Name</label>
+                <input type="text" name="driver_name" class="tr-input" placeholder="Driver name">
+            </div>
+            <div class="tr-field">
+                <label>Driver Phone</label>
+                <input type="text" name="driver_phone" class="tr-input" placeholder="Phone number">
+            </div>
+            <div class="tr-field">
+                <label>Capacity</label>
+                <input type="number" name="capacity" class="tr-input" value="40" min="1">
+            </div>
+            <div class="tr-field">
+                <label>Stop Order</label>
+                <input type="number" name="stop_order" class="tr-input" value="0" min="0">
+            </div>
+            <div class="tr-field">
+                <label>Pickup Time</label>
+                <input type="time" name="pickup_time" class="tr-input">
+            </div>
+            <div class="tr-field">
+                <label>Drop Time</label>
+                <input type="time" name="drop_time" class="tr-input">
+            </div>
+        </div>
+        <label class="tr-check-row"><input type="checkbox" name="is_active" checked> Active</label>
+    </form>
+</div>
+
+<!-- 2. Add / Edit Vehicle Dialog -->
+<div id="vehicleDialog" title="Add Vehicle" class="tr-hidden">
+    <form id="vehicleForm">
+        {% csrf_token %}
+        <input type="hidden" name="form_type" id="vehFormType" value="add_vehicle">
+        <input type="hidden" name="transport_id" id="vehId">
+        <div class="tr-grid-2">
+            <div class="tr-field">
+                <label>Route Name *</label>
+                <input type="text" name="route_name" id="vehRoute" class="tr-input" placeholder="e.g., Route 1" required>
+            </div>
+            <div class="tr-field">
+                <label>Area / Zone</label>
+                <select name="area" id="vehArea" class="tr-input">
+                    <option value="">Select Area</option>
+                    {% for area in areas %}
+                    <option value="{{ area.id }}">{{ area.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="tr-field">
+                <label>Vehicle Number *</label>
+                <input type="text" name="vehicle_number" id="vehNumber" class="tr-input" placeholder="e.g., RJ 14 AB 1234" required>
+            </div>
+            <div class="tr-field">
+                <label>Driver Name *</label>
+                <input type="text" name="driver_name" id="vehDriver" class="tr-input" placeholder="Driver name" required>
+            </div>
+            <div class="tr-field">
+                <label>Driver Phone</label>
+                <input type="text" name="driver_phone" id="vehPhone" class="tr-input" placeholder="Phone number">
+            </div>
+            <div class="tr-field">
+                <label>Capacity</label>
+                <input type="number" name="capacity" id="vehCapacity" class="tr-input" value="40" min="1">
+            </div>
+        </div>
+        <label class="tr-check-row"><input type="checkbox" name="is_active" id="vehActive" checked> Active</label>
+    </form>
+</div>
+
+<!-- 3. Add Route Stop Dialog -->
+<div id="addRouteDialog" title="Add Route Stop" class="tr-hidden">
+    <form id="addRouteForm">
+        {% csrf_token %}
+        <input type="hidden" name="form_type" value="route_stop">
+        <div class="tr-grid-2">
+            <div class="tr-field">
+                <label>Select Vehicle *</label>
+                <select name="transport" class="tr-input" required>
+                    <option value="">Select Vehicle</option>
+                    {% for t in transports %}
+                    <option value="{{ t.id }}">{{ t.route_name }} - {{ t.vehicle_number }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="tr-field">
+                <label>Stop Name *</label>
+                <input type="text" name="stop_name" class="tr-input" placeholder="e.g., Main Gate" required>
+            </div>
+            <div class="tr-field">
+                <label>Stop Order</label>
+                <input type="number" name="stop_order" class="tr-input" value="0" min="0">
+            </div>
+            <div class="tr-field">
+                <label>Pickup Time</label>
+                <input type="time" name="pickup_time" class="tr-input">
+            </div>
+            <div class="tr-field">
+                <label>Drop Time</label>
+                <input type="time" name="drop_time" class="tr-input">
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- 4. Assign Student Dialog -->
+<div id="assignStudentDialog" title="Assign Student" class="tr-hidden">
+    <form id="assignTransportForm">
+        {% csrf_token %}
+        <input type="hidden" name="form_type" value="assign_student">
+        <div class="tr-grid-2">
+            <div class="tr-field">
+                <label>Student *</label>
+                <select name="student" class="tr-input" required>
+                    <option value="">Select Student</option>
+                    {% for student in students %}
+                    <option value="{{ student.id }}">{{ student.name|default:student.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="tr-field">
+                <label>Vehicle / Route *</label>
+                <select name="transport" class="tr-input" required>
+                    <option value="">Select Vehicle</option>
+                    {% for t in transports %}
+                    <option value="{{ t.id }}">{{ t.route_name }} - {{ t.vehicle_number }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="tr-field">
+                <label>Pickup Stop</label>
+                <input type="text" name="pickup_stop" class="tr-input" placeholder="Pickup stop name">
+            </div>
+            <div class="tr-field">
+                <label>Drop Stop</label>
+                <input type="text" name="drop_stop" class="tr-input" placeholder="Drop stop name">
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Status Message Dialog -->
+<div id="trMsgDialog" title="Status" class="tr-hidden">
+    <div class="tr-msg-body">
+        <div id="trMsgIcon" class="tr-msg-icon success">✓</div>
+        <p id="trMsgText" class="tr-msg-text"></p>
+    </div>
+</div>
+
+<!-- Confirm Delete Dialog -->
+<div id="trConfirmDialog" title="Confirm Delete" class="tr-hidden">
+    <p id="trConfirmText" style="margin:0; font-size:14px; text-align:center;"></p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(function () {
+    const endpointUrl = "{% url 'erpSchools:add_transport_area' %}";
+    const csrfToken = "{{ csrf_token }}";
+
+    function dialogWidth(maxW) {
+        return Math.min(maxW || 460, Math.max(280, $(window).width() - 24));
+    }
+
+    function showStatusDialog(type, title, message, reloadOnClose) {
+        const iconMap = { success: "✓", error: "✕", warning: "!" };
+        $("#trMsgIcon").attr("class", "tr-msg-icon " + type).text(iconMap[type] || "i");
+        $("#trMsgText").text(message);
+        $("#trMsgDialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: dialogWidth(340), dialogClass: "tr-dialog", title: title,
+            buttons: {
+                "OK": function () {
+                    $(this).dialog("close");
+                    if (reloadOnClose) location.reload();
+                }
+            }
+        });
+    }
+
+    function submitTransportForm($form, $dialog, successMsg) {
+        if (!$form[0].checkValidity()) { $form[0].reportValidity(); return; }
+        const formData = new FormData($form[0]);
+        fetch(endpointUrl, {
+            method: "POST",
+            body: formData,
+            headers: { "X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest" },
+            credentials: "same-origin"
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                $dialog.dialog("close");
+                $form[0].reset();
+                showStatusDialog("success", "Success", data.message || successMsg, true);
+            } else {
+                showStatusDialog("error", "Failed", data.message || "Request failed. Please try again.", false);
+            }
+        })
+        .catch(() => showStatusDialog("error", "Failed", "Network या server error। कृपया फिर से प्रयास करें।", false));
+    }
+
+    // 1. Add Area Dialog
+    $("#addAreaDialog").dialog({
+        autoOpen: false, modal: true, resizable: false, width: dialogWidth(460), dialogClass: "tr-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save Area": function () { submitTransportForm($("#addAreaForm"), $(this), "Area added successfully!"); }
+        }
+    });
+    $("#btnOpenAddArea").on("click", () => $("#addAreaDialog").dialog("open"));
+
+    $("#routeNameSelect").on("change", function () {
+        const selected = $(this).find(":selected");
+        if (this.value === "__new__" || !this.value) $("#vehicleNumberInput").val("");
+        else $("#vehicleNumberInput").val(selected.data("vehicle") || "");
+    });
+
+    // 2. Add / Edit Vehicle Dialog
+    $("#vehicleDialog").dialog({
+        autoOpen: false, modal: true, resizable: false, width: dialogWidth(460), dialogClass: "tr-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save": function () { submitTransportForm($("#vehicleForm"), $(this), "Vehicle saved successfully!"); }
+        }
+    });
+    $("#btnOpenAddVehicle").on("click", function () {
+        $("#vehicleForm")[0].reset();
+        $("#vehFormType").val("add_vehicle");
+        $("#vehId").val("");
+        $("#vehActive").prop("checked", true);
+        $("#vehicleDialog").dialog("option", "title", "Add Vehicle").dialog("open");
+    });
+    $(document).on("click", ".js-edit-transport", function () {
+        const b = $(this);
+        $("#vehFormType").val("edit_vehicle");
+        $("#vehId").val(b.data("id"));
+        $("#vehRoute").val(b.data("route"));
+        $("#vehArea").val(b.data("area") || "");
+        $("#vehNumber").val(b.data("vehicle"));
+        $("#vehDriver").val(b.data("driver"));
+        $("#vehPhone").val(b.data("phone") || "");
+        $("#vehCapacity").val(b.data("capacity") || 40);
+        $("#vehActive").prop("checked", String(b.data("active")) === "1");
+        $("#vehicleDialog").dialog("option", "title", "Edit Vehicle").dialog("open");
+    });
+
+    // 3. Add Route Stop Dialog
+    $("#addRouteDialog").dialog({
+        autoOpen: false, modal: true, resizable: false, width: dialogWidth(460), dialogClass: "tr-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Add Stop": function () { submitTransportForm($("#addRouteForm"), $(this), "Route stop added successfully!"); }
+        }
+    });
+    $("#btnOpenAddRoute").on("click", () => $("#addRouteDialog").dialog("open"));
+
+    // 4. Assign Student Dialog
+    $("#assignStudentDialog").dialog({
+        autoOpen: false, modal: true, resizable: false, width: dialogWidth(460), dialogClass: "tr-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Assign": function () { submitTransportForm($("#assignTransportForm"), $(this), "Student assigned successfully!"); }
+        }
+    });
+    $("#btnOpenAssignStudent").on("click", () => $("#assignStudentDialog").dialog("open"));
+
+    // 5. Confirm Delete Dialog
+    let deleteTargetId = null;
+    $("#trConfirmDialog").dialog({
+        autoOpen: false, modal: true, resizable: false, width: dialogWidth(340), dialogClass: "tr-dialog",
+        buttons: {
+            "Cancel": function () { deleteTargetId = null; $(this).dialog("close"); },
+            "Delete": function () {
+                const idToDelete = deleteTargetId;
+                deleteTargetId = null;
+                $(this).dialog("close");
+                if (!idToDelete) return;
+
+                const fd = new FormData();
+                fd.append("form_type", "delete_vehicle");
+                fd.append("transport_id", idToDelete);
+                fetch(endpointUrl, {
+                    method: "POST", body: fd,
+                    headers: { "X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest" },
+                    credentials: "same-origin"
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) showStatusDialog("success", "Success", data.message || "Record deleted successfully.", true);
+                    else showStatusDialog("error", "Failed", data.message || "Delete failed.", false);
+                })
+                .catch(() => showStatusDialog("error", "Failed", "Network error while deleting.", false));
+            }
+        }
+    });
+
+    $(document).on("click", ".js-del-transport", function () {
+        deleteTargetId = $(this).data("id");
+        $("#trConfirmText").text("क्या आप वाकई '" + $(this).data("name") + "' को डिलीट करना चाहते हैं?");
+        $("#trConfirmDialog").dialog("open");
+    });
+
+    // Resize active dialogs cleanly on orientation change
+    $(window).on("resize", function () {
+        ["#addAreaDialog", "#vehicleDialog", "#addRouteDialog", "#assignStudentDialog"].forEach(function (sel) {
+            const $d = $(sel);
+            if ($d.hasClass("ui-dialog-content") && $d.dialog("isOpen")) {
+                $d.dialog("option", "width", dialogWidth(460));
+            }
+        });
+    });
+
+    {% if messages %}
+        {% for message in messages %}
+            showStatusDialog(
+                "{% if 'success' in message.tags %}success{% elif 'error' in message.tags or 'danger' in message.tags %}error{% else %}warning{% endif %}",
+                "{% if 'success' in message.tags %}Success{% elif 'error' in message.tags or 'danger' in message.tags %}Failed{% else %}Notice{% endif %}",
+                "{{ message|escapejs }}",
+                false
+            );
+        {% endfor %}
+    {% endif %}
+});
+</script>
+{% endblock %}
+```[cite: 19, 20]

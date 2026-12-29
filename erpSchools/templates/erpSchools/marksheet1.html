@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Progress Report</title>
+
+    <!-- jQuery & jQuery Mobile -->
+    <link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.css">
+    <script src="https://code.jquery.com/jquery-1.11.1.min.js"></script>
+    <script src="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.js"></script>
+
+    <!-- jQuery UI -->
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css">
+    <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+
+    <style>
+        /* 3D Neumorphic Aesthetic */
+        body {
+            background-color: #e0e5ec;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .marksheet-container {
+            background: #e0e5ec;
+            border-radius: 20px;
+            box-shadow: 12px 12px 24px rgba(163, 177, 198, 0.7), -12px -12px 24px rgba(255, 255, 255, 0.8);
+            padding: 30px;
+            margin: 20px auto;
+            max-width: 950px;
+        }
+
+        .embossed-header {
+            color: #4a4a4a;
+            text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.8), -2px -2px 4px rgba(163, 177, 198, 0.5);
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .student-info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: inset 6px 6px 12px rgba(163, 177, 198, 0.6), inset -6px -6px 12px rgba(255, 255, 255, 0.9);
+        }
+
+        .student-info-grid p {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+
+        /* 3D Table Styling */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 6px 6px 12px rgba(163, 177, 198, 0.5), -6px -6px 12px rgba(255, 255, 255, 0.8);
+            margin-bottom: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #d1d9e6;
+            border-right: 1px solid #d1d9e6;
+        }
+
+        th {
+            background: #d1d9e6;
+            box-shadow: inset 2px 2px 5px rgba(255,255,255,0.6), inset -3px -3px 7px rgba(0,0,0,0.1);
+            color: #333;
+        }
+
+        .summary-box {
+            display: flex;
+            justify-content: space-around;
+            background: #e0e5ec;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 5px 5px 10px rgba(163, 177, 198, 0.6), -5px -5px 10px rgba(255, 255, 255, 0.8);
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .signatures {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 50px;
+            text-align: center;
+        }
+
+        .signatures div {
+            width: 30%;
+            border-top: 2px dashed #999;
+            padding-top: 10px;
+        }
+
+        /* Custom jQuery Mobile Overrides for Collapsible */
+        .ui-collapsible-heading-toggle {
+            background: #e0e5ec !important;
+            box-shadow: 3px 3px 6px rgba(163, 177, 198, 0.6), -3px -3px 6px rgba(255, 255, 255, 0.8) !important;
+            border: none !important;
+            color: #333 !important;
+        }
+    </style>
+</head>
+<body>
+
+<div data-role="page" id="marksheet-page">
+    <div role="main" class="ui-content">
+        <div class="marksheet-container">
+            
+            <!-- Header section based on 62.pdf -->
+            <h1 class="embossed-header">Adarsh Public U. P. School Bassi</h1>
+            <h3 class="embossed-header">Progress Report</h3>
+            <p class="embossed-header" style="font-size: 14px;">Session: 2025-26</p>
+
+            <!-- Student Info (Django variables can replace static text e.g., {{ student.name }}) -->
+            <div class="student-info-grid" id="draggable-info">
+                <div>
+                    <p><strong>Student Name:</strong> AMAN FATΙΜΑ</p>
+                    <p><strong>Father's Name:</strong> MOHAMMAD AKRAM</p>
+                    <p><strong>Mother's Name:</strong> BUSHRA BANU</p>
+                    <p><strong>Date of Birth:</strong> 17 Dec 2016</p>
+                </div>
+                <div>
+                    <p><strong>Roll No:</strong> 62</p>
+                    <p><strong>Class & Section:</strong> IV-A</p>
+                    <p><strong>Admission No:</strong> 1558</p>
+                </div>
+            </div>
+
+            <!-- Academic Performance -->
+            <h4 class="embossed-header" style="text-align: left;">Academic Performance</h4>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th rowspan="2">Subject</th>
+                            <th rowspan="2">First</th>
+                            <th rowspan="2">Second</th>
+                            <th rowspan="2">Third</th>
+                            <th colspan="2">Half Yearly</th>
+                            <th colspan="2">Yearly</th>
+                            <th rowspan="2">Test</th>
+                            <th rowspan="2">Total</th>
+                            <th rowspan="2">Grade</th>
+                        </tr>
+                        <tr>
+                            <th>Oral</th>
+                            <th>Written</th>
+                            <th>Oral</th>
+                            <th>Written</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Hindi</td>
+                            <td>10</td><td>8</td><td>8</td>
+                            <td>10</td><td>40</td>
+                            <td>10</td><td>47</td>
+                            <td>30</td><td>163</td><td>B</td>
+                        </tr>
+                        <tr>
+                            <td>English</td>
+                            <td>10</td><td>9</td><td>8</td>
+                            <td>10</td><td>45</td>
+                            <td>10</td><td>38</td>
+                            <td>48</td><td>178</td><td>A</td>
+                        </tr>
+                        <tr>
+                            <td>Mathematics</td>
+                            <td>10</td><td>7</td><td>10</td>
+                            <td>7</td><td>37</td>
+                            <td>7</td><td>53</td>
+                            <td>35</td><td>166</td><td>B</td>
+                        </tr>
+                        <tr>
+                            <td>Environmental Study</td>
+                            <td>10</td><td>8</td><td>9</td>
+                            <td>10</td><td>38</td>
+                            <td>10</td><td>41</td>
+                            <td>48</td><td>174</td><td>A</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="summary-box">
+                <div>Total Marks Obtained: 681</div>
+                <div>Total Max Marks: 800</div>
+                <div>Percentage: 85.12%</div>
+                <div>Class Wise Rank: 7/23</div>
+                <div>Result Status: PASS</div>
+            </div>
+
+            <!-- Interactive Collapsible Sections using jQuery Mobile -->
+            <div data-role="collapsible" data-collapsed="false" style="margin-top: 20px;">
+                <h4>Co-Scholastic / Optional Subjects</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Total</th>
+                            <th>M</th>
+                            <th>Grade</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Work Experience</td><td>100</td><td>93</td><td>A</td></tr>
+                        <tr><td>Health and Physical Education</td><td>100</td><td>95</td><td>A</td></tr>
+                        <tr><td>Art Education</td><td>100</td><td>95</td><td>A</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div data-role="collapsible" style="margin-top: 10px;">
+                <h4>☑ Attendance Record</h4>
+                <table>
+                    <thead><tr><th>Month</th><th>Total</th><th>Present</th></tr></thead>
+                    <tbody><tr><td>Annual</td><td>346.0</td><td>322.0</td></tr></tbody>
+                </table>
+            </div>
+
+            <!-- Signatures Section -->
+            <div class="signatures">
+                <div>
+                    <strong>वन्दना बाबर</strong><br>
+                    Class Teacher
+                </div>
+                <div>
+                    <strong>मनासोनी</strong><br>
+                    परीक्षा प्रभारी<br>
+                    आदर्श पब्लिक उ.प्रा.वि.<br>
+                    बस्सी, (चित्तौडगढ़)
+                </div>
+                <div>
+                    <strong>ताड</strong><br>
+                    प्रधानाध्यापक<br>
+                    आदर्श पब्लिक उ.प्रा.वि.<br>
+                    बस्सी, चित्तौडगढ़
+                </div>
+            </div>
+            
+            <p style="text-align: right; margin-top: 20px; font-weight: bold;">Date: 25/03/2026</p>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        // jQuery UI interaction: Making the student info grid subtly draggable/interactive 
+        // (Just to demonstrate jQuery UI usage in a marksheet context)
+        $( "#draggable-info" ).effect( "highlight", {color:"#ffffff"}, 2000 );
+        
+        // jQuery effect for row hover
+        $("tbody tr").hover(
+            function() {
+                $(this).css("background-color", "rgba(255,255,255,0.4)");
+                $(this).css("box-shadow", "inset 2px 2px 5px rgba(255,255,255,0.6)");
+            }, function() {
+                $(this).css("background-color", "transparent");
+                $(this).css("box-shadow", "none");
+            }
+        );
+    });
+</script>
+
+</body>
+</html>

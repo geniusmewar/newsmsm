@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Genius Mewar Software Solutions - Checkout</title>
+
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+    <link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <style>
+        body, .ui-page {
+            background: radial-gradient(circle at top left, #dbeafe 0%, #ede9fe 45%, #fce7f3 100%) !important;
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+            color: #1e293b;
+        }
+        .checkout-wrapper { max-width: 960px; margin: 24px auto; padding: 16px; perspective: 1200px; }
+        .checkout-header {
+            background: linear-gradient(135deg, #1d4ed8, #6d28d9, #ec4899);
+            color: #fff; padding: 20px 26px; border-radius: 18px;
+            box-shadow: 0 14px 28px rgba(79, 70, 229, 0.35);
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px;
+        }
+        .checkout-header h1 { margin: 0; font-size: 1.5rem; font-weight: 800; }
+        .checkout-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px; }
+        @media (max-width: 768px) { .checkout-grid { grid-template-columns: 1fr; } }
+        .card-3d {
+            background: linear-gradient(145deg, #ffffff, #f1f5f9);
+            border-radius: 20px; padding: 22px;
+            box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2), inset 0 2px 1px #fff;
+        }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 0.88rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
+        .input-3d {
+            width: 100%; padding: 10px 12px !important; border-radius: 10px !important;
+            border: 1px solid #cbd5e1 !important; background: #fff !important;
+            box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.08) !important; font-size: 0.95rem !important;
+        }
+        .summary-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px dashed #cbd5e1; }
+        .summary-row.total {
+            border: none; margin-top: 10px; padding: 12px 14px; border-radius: 12px;
+            background: linear-gradient(135deg, #eff6ff, #f5f3ff); font-size: 1.15rem; font-weight: 800; color: #1e3a8a;
+        }
+        .btn-pay-3d {
+            width: 100%; margin-top: 16px; padding: 14px !important; border: none !important;
+            border-radius: 12px !important; background: linear-gradient(135deg, #0ea5e9, #2563eb, #4f46e5) !important;
+            color: #fff !important; font-size: 1.05rem !important; font-weight: 800 !important;
+            box-shadow: 0 7px 0 #1e3a8a, 0 12px 20px rgba(37, 99, 235, 0.35) !important; cursor: pointer;
+        }
+        .btn-pay-3d:active { transform: translateY(4px); box-shadow: 0 3px 0 #1e3a8a !important; }
+        #status-msg { display: none; margin-top: 12px; padding: 10px; border-radius: 10px; font-weight: 600; text-align: center; }
+        .status-success { background: #dcfce7; color: #166534; }
+        .status-error { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body>
+
+<div data-role="page" id="checkout-page">
+    <div class="checkout-wrapper">
+        <div class="checkout-header">
+            <div>
+                <h1>Genius Mewar Software Solutions - Checkout</h1>
+                {% comment %} <small>Genius Mewar Software Solutions</small> {% endcomment %}
+            </div>
+            <span><i class="fa-solid fa-lock"></i> Secure Payment</span>
+        </div>
+
+        <div class="checkout-grid">
+            <div class="card-3d" id="form-card">
+                <h3 style="margin-top:0;color:#1e3a8a;"><i class="fa-solid fa-user-check"></i> Customer & Order Details</h3>
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="order_number">Order Number</label>
+                    <input type="text" id="order_number" class="input-3d" data-role="none" value="{{ default_order_number }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="order_name">Order Name / Plan</label>
+                    <input type="text" id="order_name" class="input-3d" data-role="none" value="School ERP Pro Subscription" required>
+                </div>
+                <div class="form-group">
+                    <label for="customer_name">Customer Name</label>
+                    <input type="text" id="customer_name" class="input-3d" data-role="none" placeholder="e.g. Rahul Sharma" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" class="input-3d" data-role="none" placeholder="e.g. rahul@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="mobile_number">Mobile Number</label>
+                    <input type="tel" id="mobile_number" class="input-3d" data-role="none" placeholder="10-digit mobile number" maxlength="10" required>
+                </div>
+                <div class="form-group">
+                    <label for="amount">Amount (INR ₹)</label>
+                    <input type="number" id="amount" class="input-3d" data-role="none" value="999.00" step="0.01" min="1" required>
+                </div>
+            </div>
+
+            <div class="card-3d">
+                <h3 style="margin-top:0;color:#1e3a8a;"><i class="fa-solid fa-receipt"></i> Order Summary</h3>
+                <div class="summary-row"><span>Order No.</span><strong id="sum-order-no">{{ default_order_number }}</strong></div>
+                <div class="summary-row"><span>Order Name</span><strong id="sum-order-name">School ERP Pro Subscription</strong></div>
+                <div class="summary-row total"><span>Total Payable</span><span>₹ <span id="sum-amount">999.00</span></span></div>
+
+                <button type="button" id="rzp-pay-btn" class="btn-pay-3d" data-role="none">
+                    <i class="fa-solid fa-bolt"></i> Pay Now with Razorpay
+                </button>
+                <div id="status-msg"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script src="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+    $(function () {
+        const csrfToken = $("[name=csrfmiddlewaretoken]").val();
+
+        // Live summary sync
+        $("#order_number").on("input", function () { $("#sum-order-no").text($(this).val()); });
+        $("#order_name").on("input", function () { $("#sum-order-name").text($(this).val()); });
+        $("#amount").on("input", function () { $("#sum-amount").text(parseFloat($(this).val() || 0).toFixed(2)); });
+
+        function showStatus(msg, ok) {
+            $("#status-msg").removeClass("status-success status-error")
+                .addClass(ok ? "status-success" : "status-error")
+                .html(msg).slideDown(200);
+        }
+
+        $("#rzp-pay-btn").on("click", function () {
+            const payload = {
+                order_number: $.trim($("#order_number").val()),
+                order_name: $.trim($("#order_name").val()),
+                customer_name: $.trim($("#customer_name").val()),
+                email: $.trim($("#email").val()),
+                mobile_number: $.trim($("#mobile_number").val()),
+                amount: $.trim($("#amount").val())
+            };
+
+            if (!payload.customer_name || !payload.email || payload.mobile_number.length < 10 || !payload.order_name || !payload.amount) {
+                showStatus("Please fill all fields properly.", false);
+                $("#form-card").effect("shake", { times: 2, distance: 5 }, 250);
+                return;
+            }
+
+            $.ajax({
+                url: "{% url 'gatwayApp:create_order' %}",
+                type: "POST",
+                contentType: "application/json",
+                headers: { "X-CSRFToken": csrfToken },
+                data: JSON.stringify(payload),
+                success: function (orderData) {
+                    const options = {
+                        key: orderData.razorpay_key_id,
+                        amount: orderData.amount_paise,
+                        currency: orderData.currency,
+                        name: "Genius Mewar Software Solutions",
+                        description: orderData.order_name,
+                        order_id: orderData.razorpay_order_id,
+                        prefill: {
+                            name: orderData.customer_name,
+                            email: orderData.email,
+                            contact: orderData.mobile_number
+                        },
+                        theme: { color: "#4f46e5" },
+                        handler: function (response) {
+                            $.ajax({
+                                url: "{% url 'gatwayApp:verify_payment' %}",
+                                type: "POST",
+                                contentType: "application/json",
+                                headers: { "X-CSRFToken": csrfToken },
+                                data: JSON.stringify(response),
+                                success: function (res) {
+                                    showStatus("Payment Successful! Order: " + res.order_number + "<br>Payment ID: " + res.payment_id, true);
+                                },
+                                error: function (xhr) {
+                                    showStatus("Verification failed: " + (xhr.responseJSON?.error || "Unknown error"), false);
+                                }
+                            });
+                        }
+                    };
+                    const rzp = new Razorpay(options);
+                    rzp.on("payment.failed", function (resp) {
+                        showStatus("Payment Failed: " + resp.error.description, false);
+                    });
+                    rzp.open();
+                },
+                error: function (xhr) {
+                    showStatus("Error: " + (xhr.responseJSON?.error || "Could not create order"), false);
+                }
+            });
+        });
+    });
+</script>
+</body>
+</html>

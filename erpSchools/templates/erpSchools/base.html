@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ school.name }}{% endblock %}</title>
+
+    <!-- Core Libraries: jQuery, jQuery UI, jQuery Mobile CSS -->
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+    <link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile.structure-1.4.5.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #1a237e;
+            --primary-light: #3949ab;
+            --secondary: #ff6f00;
+            --accent: #00bcd4;
+            --bg-dark: #0f1624;
+            --surface-solid: #0f172a;
+            --surface-alt: #0b1121;
+            --border-solid: #1e3a8a;
+            --text-light: #e8eaf6;
+            --text-muted: #9fa8da;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            padding-left: 272px;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at 20% 20%, rgba(26,35,126,0.3) 0%, transparent 60%),
+                        radial-gradient(ellipse at 80% 80%, rgba(0,188,212,0.15) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        body.sidebar-open { overflow: hidden; }
+
+        /* ── Solid Responsive Header ── */
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            height: 72px;
+            background: #0a1024;
+            border-bottom: 1px solid var(--border-solid);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.45);
+        }
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #598cff, #00bcd4, #26de81, #00bcd4, #598cff);
+            background-size: 200% 100%;
+            animation: headerGlow 4s linear infinite;
+        }
+        @keyframes headerGlow {
+            0%   { background-position: 0% 0%; }
+            100% { background-position: 200% 0%; }
+        }
+        .header-left, .header-right { display: flex; align-items: center; gap: 14px; }
+
+        .menu-toggle {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 42px; height: 42px;
+            background: #131c31;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            color: #cbd5e1;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .menu-toggle:hover { background: #1e293b; border-color: var(--accent); color: #fff; }
+
+        .logo {
+            width: 46px; height: 46px;
+            background: linear-gradient(135deg, #1e3c72, #3949ab, #5c6bc0);
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+            box-shadow: 0 6px 20px rgba(57,73,171,0.45);
+        }
+        .school-name {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .user-info {
+            display: flex; align-items: center; gap: 10px;
+            padding: 6px 14px 6px 8px;
+            background: #131c31;
+            border: 1px solid #263554;
+            border-radius: 999px;
+        }
+        .user-avatar {
+            width: 34px; height: 34px;
+            background: linear-gradient(135deg, #3949ab, #00bcd4);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: 700; color: #fff;
+        }
+        .user-info span { font-size: 13px; font-weight: 600; color: #cbd5e1; }
+        .logout-btn {
+            display: flex; align-items: center; gap: 8px;
+            padding: 9px 16px;
+            background: #3f1820;
+            border: 1px solid #ef4444;
+            border-radius: 12px;
+            color: #ff8a80 !important;
+            text-decoration: none;
+            font-size: 13px; font-weight: 600;
+            transition: all 0.2s;
+        }
+        .logout-btn:hover { background: #7f1d1d; color: #fff !important; }
+
+        /* ── Solid Sidebar ── */
+        .sidebar {
+            position: fixed;
+            top: 0; left: 0;
+            width: 272px;
+            height: 100vh;
+            background: #0a1128;
+            border-right: 1px solid var(--border-solid);
+            padding: 80px 0 20px;
+            z-index: 99;
+            overflow-y: auto;
+            box-shadow: 4px 0 30px rgba(0,0,0,0.5);
+        }
+        .sidebar::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #598cff, #00bcd4, #26de81, #00bcd4, #598cff);
+        }
+        .sidebar-overlay { display: none; }
+        .nav-list { list-style: none; padding: 0 12px; }
+        .nav-section-label {
+            font-size: 10px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 1.5px; color: #64748b; padding: 16px 14px 6px;
+        }
+        .nav-item { margin-bottom: 4px; }
+        .nav-link {
+            display: flex; align-items: center; gap: 13px;
+            padding: 12px 16px;
+            color: #94a3b8; text-decoration: none;
+            font-size: 14px; font-weight: 500;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+        .nav-link:hover { background: #131c31; color: #fff; border-color: #1e3a8a; }
+        .nav-link.active {
+            background: linear-gradient(90deg, #172554, #0f172a);
+            border: 1px solid var(--accent);
+            color: #38bdf8;
+        }
+        .nav-link i {
+            width: 22px; height: 22px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; border-radius: 7px; background: #1e293b;
+        }
+        .nav-link.active i { background: linear-gradient(135deg, #3949ab, #00bcd4); color: #fff; }
+
+        /* ── Main Content Shell ── */
+        .content-wrap {
+            position: relative;
+            z-index: 1;
+            padding: 20px;
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+        .panel {
+            background: var(--surface-solid);
+            border: 1px solid var(--border-solid);
+            border-radius: 18px;
+            padding: 22px;
+            margin-bottom: 20px;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+        }
+        .panel-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+        .panel-title {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 20px; font-weight: 700; color: #fff;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .panel-title i { color: var(--accent); }
+
+        /* ── Global Dynamic Tabbar (jQuery Mobile navbar style) ── */
+        .ui-dynamic-tabbar {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 10px 12px;
+            background: var(--surface-alt);
+            border: 1px solid var(--border-solid);
+            border-radius: 16px;
+            margin-bottom: 18px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+        }
+        .ui-dynamic-tabbar .tab-btn {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 10px 15px;
+            border-radius: 11px;
+            border: 1px solid #1e293b;
+            background: #131c31;
+            color: #9fb4d4;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .ui-dynamic-tabbar .tab-btn:hover { background: #1e293b; color: #fff; border-color: var(--accent); }
+        .ui-dynamic-tabbar .tab-btn.active {
+            background: linear-gradient(135deg, #3949ab, #00838f);
+            color: #fff;
+            border-color: var(--accent);
+        }
+        .ui-tab-pane { display: none; }
+        .ui-tab-pane.active { display: block; animation: uiTabFade 0.2s ease; }
+        @keyframes uiTabFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ── Responsive Tables & Cards ── */
+        .table-responsive { overflow-x: auto; border-radius: 14px; border: 1px solid #1e293b; background: var(--surface-alt); }
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th, .data-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #1e293b; }
+        .data-table th { background: #172554; color: #cbd5e1; font-weight: 600; font-size: 12px; text-transform: uppercase; white-space: nowrap; }
+        .data-table td { color: #e2e8f0; font-size: 14px; }
+        .data-table tr:hover td { background: #13203d; }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 9px 15px; border-radius: 10px; font-size: 13px; font-weight: 600;
+            cursor: pointer; border: none; text-decoration: none; transition: all 0.2s;
+        }
+        .btn-primary { background: linear-gradient(135deg, #3949ab, #5c6bc0); color: #fff !important; }
+        .btn-secondary { background: #1e293b; color: #e2e8f0 !important; border: 1px solid #475569; }
+        .btn-edit { background: #451a03; color: #fbbf24 !important; border: 1px solid #d97706; }
+        .btn-delete { background: #4c1d24; color: #ff8a80 !important; border: 1px solid #ef4444; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 20px; }
+        .stat-card {
+            background: #131c31; border: 1px solid #263554;
+            border-radius: 16px; padding: 20px;
+        }
+        .stat-value { font-family: 'Rajdhani', sans-serif; font-size: 32px; font-weight: 700; color: #fff; }
+        .stat-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; }
+
+        /* ── Global Solid Forms & Modals (Zero Transparency) ── */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; color: #cbd5e1; font-size: 13px; font-weight: 600; }
+        .form-control {
+            width: 100%; padding: 10px 12px;
+            background: var(--surface-alt) !important;
+            border: 1px solid #334155 !important;
+            border-radius: 10px; color: #fff !important;
+            font-size: 14px; font-family: inherit;
+        }
+        .form-control option { background: var(--surface-solid); color: #fff; }
+        .form-control:focus { outline: none; border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(0,188,212,0.22); }
+        .form-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+
+        /* Solid Modal Overlay (.modal & .modal-overlay) */
+        .modal, .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #020617 !important;
+            opacity: 0.92;
+            z-index: 1500;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal.active, .modal-overlay.active { display: flex; }
+        .modal-content, .modal-3d {
+            background: var(--surface-solid) !important;
+            border: 2px solid var(--accent) !important;
+            border-radius: 18px;
+            width: 100%;
+            max-width: 720px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 70px rgba(0,0,0,0.9);
+            transform: none !important;
+        }
+        .modal-header {
+            background: #172554;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--accent);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .modal-header h3 { font-family: 'Rajdhani', sans-serif; font-size: 20px; color: #fff; margin: 0; }
+        .modal-close {
+            background: #1e293b; border: 1px solid #475569; color: #fff;
+            width: 32px; height: 32px; border-radius: 8px; font-size: 18px; cursor: pointer;
+        }
+        .modal-body { padding: 20px; background: var(--surface-solid); }
+        .modal-footer {
+            background: var(--surface-alt);
+            padding: 14px 20px;
+            border-top: 1px solid #1e293b;
+            display: flex; gap: 10px; justify-content: flex-end;
+        }
+
+        /* ── jQuery UI Dialog - 100% Solid Non-Transparent Theme ── */
+        .ui-widget-overlay {
+            position: fixed !important;
+            inset: 0 !important;
+            background: #020617 !important;
+            opacity: 0.88 !important;
+            z-index: 2000 !important;
+        }
+        .ui-dialog.erp-dialog {
+            background: var(--surface-solid) !important;
+            color: #f1f5f9 !important;
+            border: 2px solid var(--accent) !important;
+            border-radius: 18px !important;
+            padding: 0 !important;
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.92) !important;
+            max-width: 95vw !important;
+            z-index: 2001 !important;
+            overflow: hidden;
+        }
+        .ui-dialog.erp-dialog .ui-dialog-titlebar {
+            background: #172554 !important;
+            border: none !important;
+            border-bottom: 1px solid var(--accent) !important;
+            color: #ffffff !important;
+            padding: 14px 18px !important;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 19px; font-weight: 700;
+        }
+        .ui-dialog.erp-dialog .ui-dialog-titlebar-close {
+            background: #1e293b !important;
+            border: 1px solid #475569 !important;
+            color: #fff !important;
+            border-radius: 8px !important;
+            width: 30px !important; height: 30px !important;
+        }
+        .ui-dialog.erp-dialog .ui-dialog-content {
+            background: var(--surface-solid) !important;
+            color: #f1f5f9 !important;
+            padding: 20px !important;
+            max-height: 75vh; overflow-y: auto;
+        }
+        .ui-dialog.erp-dialog .ui-dialog-buttonpane {
+            background: var(--surface-alt) !important;
+            border-top: 1px solid #1e293b !important;
+            margin: 0 !important;
+            padding: 12px 18px !important;
+        }
+        .ui-dialog.erp-dialog .ui-dialog-buttonset button {
+            background: #1e293b !important;
+            color: #f1f5f9 !important;
+            border: 1px solid #475569 !important;
+            border-radius: 9px !important;
+            padding: 8px 16px !important;
+            font-weight: 600 !important; font-size: 13px !important;
+            cursor: pointer;
+        }
+        .ui-dialog.erp-dialog .ui-dialog-buttonset button:last-child {
+            background: linear-gradient(135deg, #3949ab, #00838f) !important;
+            border-color: var(--accent) !important;
+            color: #ffffff !important;
+        }
+
+        /* Status Dialog Icons */
+        .erp-msg-body { text-align: center; padding: 10px 4px; }
+        .erp-msg-icon {
+            width: 58px; height: 58px; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 28px; font-weight: bold; margin-bottom: 12px;
+        }
+        .erp-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+        .erp-msg-icon.error   { background: #4c1d24; color: #ff8a80; border: 2px solid #ef4444; }
+        .erp-msg-icon.warning { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+        .erp-hidden { display: none; }
+
+        /* ── Responsive Breakpoints ── */
+        @media (max-width: 992px) {
+            body { padding-left: 0; }
+            .menu-toggle { display: flex; }
+            .sidebar { transform: translateX(-100%); transition: transform 0.3s ease; width: 280px; max-width: 85vw; }
+            .sidebar.active { transform: translateX(0); }
+            .sidebar-overlay { display: none; position: fixed; inset: 0; background: #020617; opacity: 0.78; z-index: 98; }
+            .sidebar-overlay.active { display: block; }
+        }
+        @media (max-width: 768px) {
+            .header { padding: 0 14px; height: 64px; }
+            .school-name { font-size: 17px; }
+            .user-info span, .logout-btn span { display: none; }
+            .content-wrap { padding: 14px 10px; }
+            .panel { padding: 15px; border-radius: 14px; }
+            .form-row { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 480px) {
+            .school-name { display: none; }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body data-enhance="false">
+    <div class="sidebar-overlay" onclick="toggleSidebar(event)"></div>
+
+    <nav class="sidebar" aria-label="Main navigation">
+        <ul class="nav-list">
+            <li class="nav-item"><a href="{% url 'erpSchools:school_dashboard' %}" class="nav-link{% if request.resolver_match.url_name == 'school_dashboard' %} active{% endif %}"><i class="fas fa-home"></i> Dashboard</a></li>
+            <li class="nav-item"><a href="{% url 'erpSchools:students' %}" class="nav-link{% if request.resolver_match.url_name == 'students' %} active{% endif %}"><i class="fas fa-users"></i> Students</a></li>
+            <li class="nav-item"><a href="{% url 'erpSchools:employee' %}" class="nav-link{% if request.resolver_match.url_name == 'employee' %} active{% endif %}"><i class="fas fa-chalkboard-teacher"></i> Employee</a></li>
+            <li class="nav-item"><a href="{% url 'erpSchools:attendance' %}" class="nav-link{% if request.resolver_match.url_name == 'attendance' %} active{% endif %}"><i class="fas fa-calendar-check"></i> Attendance</a></li>
+            <li class="nav-item"><a href="{% url 'erpSchools:exams' %}" class="nav-link{% if request.resolver_match.url_name == 'exams' %} active{% endif %}"><i class="fas fa-clipboard-list"></i> Examinations</a></li>
+            <li class="nav-item"><a href="{% url 'erpSchools:library' %}" class="nav-link{% if request.resolver_match.url_name == 'library' %} active{% endif %}"><i class="fas fa-book-reader"></i> Library</a></li>
+            <li class="nav-item"><a href="{% url 'erpSchools:transportation' %}" class="nav-link{% if request.resolver_match.url_name == 'transportation' %} active{% endif %}"><i class="fas fa-bus"></i> Transportation</a></li>
+            <li class="nav-item"><a href="{% url 'erpSchools:fees' %}" class="nav-link{% if request.resolver_match.url_name == 'fees' %} active{% endif %}"><i class="fas fa-money-bill-wave"></i> Fees</a></li>
+            <li class="nav-item"><a href="{% url 'erpSchools:feedback' %}" class="nav-link{% if request.resolver_match.url_name == 'feedback' %} active{% endif %}"><i class="fas fa-comment-dots"></i> Feedback</a></li>
+            <li class="nav-item"><a href="{% url 'erpSchools:communication' %}" class="nav-link{% if request.resolver_match.url_name == 'communication' %} active{% endif %}"><i class="fas fa-envelope"></i> Communication</a></li>
+            <li class="nav-item"><a href="{% url 'erpSchools:homework' %}" class="nav-link{% if request.resolver_match.url_name == 'homework' %} active{% endif %}"><i class="fas fa-book"></i> Homework</a></li>
+            <li class="nav-section-label">Settings</li>
+            <li class="nav-item"><a href="{% url 'erpSchools:school_profile' %}" class="nav-link{% if request.resolver_match.url_name == 'school_profile' %} active{% endif %}"><i class="fas fa-school"></i> School Profile</a></li>
+            <li class="nav-item"><a href="{% url 'erpSchools:academic_settings' %}" class="nav-link{% if request.resolver_match.url_name == 'academic_settings' %} active{% endif %}"><i class="fas fa-cog"></i> Academic Settings</a></li>
+            <li class="nav-item"><a href="{% url 'erpSchools:school_logout' %}" class="nav-link"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+        </ul>
+    </nav>
+
+    <header class="header">
+        <div class="header-left">
+            <button type="button" class="menu-toggle" onclick="toggleSidebar(event)"><i class="fas fa-bars"></i></button>
+            <div class="logo">🎓</div>
+            <div class="school-name">{{ school.name }}</div>
+        </div>
+        <div class="header-right">
+            <div class="user-info"><div class="user-avatar">A</div><span>Administrator</span></div>
+            <a href="{% url 'erpSchools:school_logout' %}" class="logout-btn"><i class="fas fa-sign-out-alt"></i> <span>Logout</span></a>
+        </div>
+    </header>
+
+    <main class="content-wrap">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Global Solid jQuery UI Status & Confirm Dialogs -->
+    <div id="erp-status-dialog" title="Status" class="erp-hidden">
+        <div class="erp-msg-body">
+            <div id="erp-status-icon" class="erp-msg-icon success">✓</div>
+            <p id="erp-status-text" style="margin:0; font-size:15px; line-height:1.5;"></p>
+        </div>
+    </div>
+
+    <div id="erp-confirm-dialog" title="Confirm Action" class="erp-hidden">
+        <div class="erp-msg-body">
+            <div class="erp-msg-icon warning">?</div>
+            <p id="erp-confirm-text" style="margin:0; font-size:15px; line-height:1.5;"></p>
+        </div>
+    </div>
+
+    <script>
+        function toggleSidebar(event) {
+            if (event) event.stopPropagation();
+            $('.sidebar').toggleClass('active');
+            $('.sidebar-overlay').toggleClass('active');
+            $('body').toggleClass('sidebar-open');
+        }
+
+        // Global Dynamic Tabbar Handler (works across all child templates)
+        $(document).on('click', '.ui-dynamic-tabbar .tab-btn', function () {
+            var target = $(this).data('tab');
+            var $bar = $(this).closest('.ui-dynamic-tabbar');
+            $bar.find('.tab-btn').removeClass('active');
+            $(this).addClass('active');
+            if (target) {
+                var $scope = $bar.parent();
+                $scope.find('.ui-tab-pane').removeClass('active');
+                $scope.find('#tab-' + target + ', #' + target).addClass('active');
+            }
+        });
+
+        // Global Solid Status Dialog (success / error / warning)
+        function showStatusDialog(type, title, message, onClose) {
+            var icons = { success: '✓', error: '✕', warning: '!' };
+            $('#erp-status-icon').attr('class', 'erp-msg-icon ' + (type || 'success')).text(icons[type] || 'i');
+            $('#erp-status-text').text(message);
+            $('#erp-status-dialog').dialog({
+                autoOpen: true,
+                modal: true,
+                resizable: false,
+                width: Math.min(420, $(window).width() - 24),
+                dialogClass: 'erp-dialog',
+                title: title || 'Status',
+                buttons: {
+                    'OK': function () {
+                        $(this).dialog('close');
+                        if (typeof onClose === 'function') onClose();
+                    }
+                }
+            });
+        }
+
+        // Global Solid Confirm Dialog
+        function customConfirm(message, callback) {
+            $('#erp-confirm-text').text(message);
+            $('#erp-confirm-dialog').dialog({
+                autoOpen: true,
+                modal: true,
+                resizable: false,
+                width: Math.min(420, $(window).width() - 24),
+                dialogClass: 'erp-dialog',
+                buttons: {
+                    'Cancel': function () {
+                        $(this).dialog('close');
+                        if (typeof callback === 'function') callback(false);
+                    },
+                    'Confirm': function () {
+                        $(this).dialog('close');
+                        if (typeof callback === 'function') callback(true);
+                    }
+                }
+            });
+        }
+
+        // Backward-compatible helper for existing child templates
+        function customAlert(message, callback, type) {
+            showStatusDialog(type || 'success', (type === 'error' ? 'Failed' : 'Notice'), message, callback);
+        }
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,171 @@
+{% extends 'erpSchools/base.html' %}
+{% load static %}
+{% block title %}School Profile - {{ school.name|default:"School" }}{% endblock %}
+{% block extra_css %}
+<style>.settings-container{max-width:min(1280px,96vw);margin:0 auto;perspective:1400px}</style>
+{% endblock %}
+{% block content %}
+<div class="settings-container">
+<h1>{{ school.name|default:"School" }} - School Profile</h1>
+<p>Manage your institution's basic information.</p>
+<div style="background:rgba(20,28,52,0.95);border:1px solid rgba(255,255,255,0.08);border-radius:28px;padding:30px;margin:20px 0;">
+<div style="display:flex;align-items:center;gap:20px;margin-bottom:20px;">
+<div style="width:80px;height:80px;border-radius:20px;background:linear-gradient(135deg,#0077b6,#59d0ff);display:flex;align-items:center;justify-content:center;font-size:32px;">🏫</div>
+<div><h2 style="margin:0;color:#fff;">School Profile</h2><p style="color:#9ab3d3;margin:5px 0 0;">Basic information about your institution</p></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:15px;">
+{% if school and school.logo %}<img src="{{ school.logo.url }}" alt="School Logo" style="width:100px;height:100px;object-fit:cover;border-radius:12px;">{% endif %}
+<ul style="list-style:none;padding:0;margin:0;flex:1;min-width:200px;">
+<li style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span style="color:#9ab3d3;">Code</span><strong style="color:#fff;">{{ school.code|default:"Not Set" }}</strong></li>
+<li style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span style="color:#9ab3d3;">Name</span><strong style="color:#fff;">{{ school.name|default:"Not Set" }}</strong></li>
+<li style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span style="color:#9ab3d3;">Email</span><strong style="color:#fff;">{{ school.email|default:"Not Set" }}</strong></li>
+<li style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span style="color:#9ab3d3;">Phone</span><strong style="color:#fff;">{{ school.phone|default:"Not Set" }}</strong></li>
+<li style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span style="color:#9ab3d3;">Owner Username</span><strong style="color:#fff;">{{ school.owner.username|default:"Not Set" }}</strong></li>
+<li style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span style="color:#9ab3d3;">Address</span><strong style="color:#fff;">{{ school.address_line_1|default:"Not Set" }}</strong></li>
+<li style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span style="color:#9ab3d3;">City</span><strong style="color:#fff;">{{ school.city|default:"Not Set" }}</strong></li>
+<li style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span style="color:#9ab3d3;">District</span><strong style="color:#fff;">{{ school.district|default:"Not Set" }}</strong></li>
+<li style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span style="color:#9ab3d3;">State</span><strong style="color:#fff;">{{ school.state|default:"Not Set" }}</strong></li>
+<li style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span style="color:#9ab3d3;">Country</span><strong style="color:#fff;">{{ school.country|default:"Not Set" }}</strong></li>
+<li style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span style="color:#9ab3d3;">Postal Code</span><strong style="color:#fff;">{{ school.postal_code|default:"Not Set" }}</strong></li>
+<li style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span style="color:#9ab3d3;">GSTIN</span><strong style="color:#fff;">{{ school.gstin|default:"Not Set" }}</strong></li>
+<li style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span style="color:#9ab3d3;">PAN</span><strong style="color:#fff;">{{ school.pan_number|default:"Not Set" }}</strong></li>
+<li style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span style="color:#9ab3d3;">Verified</span><strong style="color:#fff;">{% if school.is_verified %}Yes{% else %}No{% endif %}</strong></li>
+<li style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;"><span style="color:#9ab3d3;">Active</span><strong style="color:#fff;">{% if school.is_active %}Yes{% else %}No{% endif %}</strong></li>
+</ul>
+</div>
+<button type="button" onclick="openProfileModal()" style="background:linear-gradient(135deg,#0077b6,#59d0ff);color:#fff;border:none;padding:12px 24px;border-radius:12px;font-weight:600;cursor:pointer;margin-top:20px;">Edit Profile</button>
+<a href="{% url 'erpSchools:wallet' %}" style="display:inline-block;background:linear-gradient(135deg,#1b5e20,#26de81);color:#fff;border:none;padding:12px 24px;border-radius:12px;font-weight:600;text-decoration:none;margin-top:20px;margin-left:10px;">Go to Wallet</a>
+</div>
+</div>
+
+<!-- Edit School Profile Modal -->
+<div class="modal" id="profileModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:1000;align-items:center;justify-content:center;">
+<div class="modal-content" style="background:linear-gradient(135deg,rgba(20,30,60,0.95),rgba(15,20,40,0.98));border:1px solid rgba(57,73,171,0.5);border-radius:20px;padding:30px;width:90%;max-width:600px;max-height:90vh;overflow-y:auto;">
+<div class="modal-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;border-bottom:1px solid rgba(57,73,171,0.3);padding-bottom:15px;">
+<h3 style="font-family:'Rajdhani',sans-serif;font-size:20px;color:#fff;margin:0;"><i class="fas fa-edit"></i> Edit School Profile</h3>
+<button type="button" class="modal-close" onclick="closeProfileModal()" style="background:none;border:none;color:#fff;font-size:24px;cursor:pointer;">×</button>
+</div>
+<form id="profileForm" enctype="multipart/form-data">
+{% csrf_token %}
+<div style="margin-bottom:16px;">
+<label style="display:block;margin-bottom:6px;color:var(--text-muted);font-size:14px;">Name *</label>
+<input type="text" name="name" id="profileName" value="{{ school.name|default:'' }}" required style="width:100%;padding:12px 15px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:14px;">
+</div>
+<div style="margin-bottom:16px;">
+<label style="display:block;margin-bottom:6px;color:var(--text-muted);font-size:14px;">Email *</label>
+<input type="email" name="email" id="profileEmail" value="{{ school.email|default:'' }}" required style="width:100%;padding:12px 15px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:14px;">
+</div>
+<div style="margin-bottom:16px;">
+<label style="display:block;margin-bottom:6px;color:var(--text-muted);font-size:14px;">Phone</label>
+<input type="text" name="phone" id="profilePhone" value="{{ school.phone|default:'' }}" style="width:100%;padding:12px 15px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:14px;">
+</div>
+<div style="margin-bottom:16px;">
+<label style="display:block;margin-bottom:6px;color:var(--text-muted);font-size:14px;">Address Line 1</label>
+<input type="text" name="address_line_1" id="profileAddress" value="{{ school.address_line_1|default:'' }}" style="width:100%;padding:12px 15px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:14px;">
+</div>
+<div style="margin-bottom:16px;">
+<label style="display:block;margin-bottom:6px;color:var(--text-muted);font-size:14px;">City</label>
+<input type="text" name="city" id="profileCity" value="{{ school.city|default:'' }}" style="width:100%;padding:12px 15px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:14px;">
+</div>
+<div style="margin-bottom:16px;">
+<label style="display:block;margin-bottom:6px;color:var(--text-muted);font-size:14px;">District</label>
+<input type="text" name="district" id="profileDistrict" value="{{ school.district|default:'' }}" style="width:100%;padding:12px 15px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:14px;">
+</div>
+<div style="margin-bottom:16px;">
+<label style="display:block;margin-bottom:6px;color:var(--text-muted);font-size:14px;">State</label>
+<input type="text" name="state" id="profileState" value="{{ school.state|default:'' }}" style="width:100%;padding:12px 15px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:14px;">
+</div>
+<div style="margin-bottom:16px;">
+<label style="display:block;margin-bottom:6px;color:var(--text-muted);font-size:14px;">Country</label>
+<input type="text" name="country" id="profileCountry" value="{{ school.country|default:'India' }}" style="width:100%;padding:12px 15px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:14px;">
+</div>
+<div style="margin-bottom:16px;">
+<label style="display:block;margin-bottom:6px;color:var(--text-muted);font-size:14px;">Postal Code</label>
+<input type="text" name="postal_code" id="profilePostalCode" value="{{ school.postal_code|default:'' }}" style="width:100%;padding:12px 15px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:14px;">
+</div>
+<div style="margin-bottom:16px;">
+<label style="display:block;margin-bottom:6px;color:var(--text-muted);font-size:14px;">GSTIN</label>
+<input type="text" name="gstin" id="profileGstin" value="{{ school.gstin|default:'' }}" maxlength="15" style="width:100%;padding:12px 15px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:14px;">
+</div>
+<div style="margin-bottom:16px;">
+<label style="display:block;margin-bottom:6px;color:var(--text-muted);font-size:14px;">PAN Number</label>
+<input type="text" name="pan_number" id="profilePan" value="{{ school.pan_number|default:'' }}" maxlength="10" style="width:100%;padding:12px 15px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:14px;">
+</div>
+<div style="margin-bottom:16px;">
+<label style="display:block;margin-bottom:6px;color:var(--text-muted);font-size:14px;">Logo</label>
+<input type="file" name="logo" id="profileLogo" accept="image/*" style="width:100%;padding:10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:14px;">
+</div>
+<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:24px;">
+<button type="button" onclick="closeProfileModal()" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.2);padding:10px 20px;border-radius:8px;font-size:14px;cursor:pointer;">Cancel</button>
+<button type="submit" style="background:linear-gradient(135deg,var(--primary-light),var(--primary));color:#fff;border:none;padding:10px 20px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;">Save Profile</button>
+</div>
+</form>
+</div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function openProfileModal() {
+  var m = document.getElementById('profileModal');
+  if (!m) return;
+  fetch('{% url "erpSchools:get_school_profile" %}')
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+      if (res.success && res.data) {
+        document.getElementById('profileName').value = res.data.name || '';
+        document.getElementById('profileEmail').value = res.data.email || '';
+        document.getElementById('profilePhone').value = res.data.phone || '';
+        document.getElementById('profileAddress').value = res.data.address_line_1 || '';
+        document.getElementById('profileCity').value = res.data.city || '';
+        document.getElementById('profileDistrict').value = res.data.district || '';
+        document.getElementById('profileState').value = res.data.state || '';
+        document.getElementById('profileCountry').value = res.data.country || 'India';
+        document.getElementById('profilePostalCode').value = res.data.postal_code || '';
+        document.getElementById('profileGstin').value = res.data.gstin || '';
+        document.getElementById('profilePan').value = res.data.pan_number || '';
+      }
+      m.classList.add('active');
+      m.style.display = 'flex';
+    })
+    .catch(function() {
+      m.classList.add('active');
+      m.style.display = 'flex';
+    });
+}
+
+function closeProfileModal() {
+  var m = document.getElementById('profileModal');
+  if (m) {
+    m.classList.remove('active');
+    m.style.display = 'none';
+  }
+}
+
+document.getElementById('profileForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  var fd = new FormData(this);
+  fetch('{% url "erpSchools:save_school_profile" %}', {
+    method: 'POST',
+    body: fd,
+    headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    var notify = typeof customAlert === 'function' ? customAlert : function(msg, cb) { alert(msg); if (cb) cb(); };
+    if (d.success) {
+      notify(d.message || 'Profile saved!', function() {
+        closeProfileModal();
+        location.reload();
+      });
+    } else {
+      notify('Error: ' + (d.message || 'unknown'));
+    }
+  })
+  .catch(function() {
+    var notify = typeof customAlert === 'function' ? customAlert : function(msg, cb) { alert(msg); if (cb) cb(); };
+    notify('Network error.');
+    closeProfileModal();
+  });
+});
+</script>
+{% endblock %}

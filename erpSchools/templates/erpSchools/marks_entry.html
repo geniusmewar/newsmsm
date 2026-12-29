@@ -1,0 +1,370 @@
+{% extends 'erpSchools/base.html' %}
+{% block title %}Student Marks Entry{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div>
+            <h2 class="mb-1"><i class="fas fa-pen-to-square me-2"></i>Student Marks Entry</h2>
+            <p class="text-muted mb-0">Pick academic year / exam / class / section / subject, then enter marks roll-number-wise.</p>
+        </div>
+        <a href="/admin/institutions/examschedule/add/" class="btn btn-outline-primary">
+            <i class="fas fa-calendar-plus me-1"></i> Exam Schedule
+        </a>
+    </div>
+
+    <!-- Scope selector -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label">Session</label>
+                    <select id="filterSession" class="form-select">
+                        <option value="">-- Session --</option>
+                        {% for ay in academic_years %}
+                            <option value="{{ ay.id }}" {% if prefill.academic_year_id == ay.id %}selected{% endif %}>{{ ay.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Exam *</label>
+                    <select id="filterExam" class="form-select">
+                        <option value="">-- Exam --</option>
+                        {% for e in exams %}
+                            <option value="{{ e.id }}" {% if prefill.exam_id == e.id %}selected{% endif %}>{{ e.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Class *</label>
+                    <select id="filterClass" class="form-select">
+                        <option value="">-- Class --</option>
+                        {% for c in classes %}
+                            <option value="{{ c.id }}" {% if prefill.class_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Section *</label>
+                    <select id="filterSection" class="form-select" data-prefill="{{ prefill.section_id|default_if_none:'' }}" disabled>
+                        <option value="">-- Section --</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Subject *</label>
+                    <select id="filterSubject" class="form-select" data-prefill="{{ prefill.subject_id|default_if_none:'' }}" disabled>
+                        <option value="">-- Subject --</option>
+                    </select>
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label">Max</label>
+                    <input type="number" id="filterMax" class="form-control" value="{{ prefill.max_marks|default:100 }}" min="1" step="1">
+                </div>
+                <div class="col-md-1">
+                    <button type="button" class="btn btn-primary w-100" id="loadStudentsBtn">
+                        <i class="fas fa-users me-1"></i> Load
+                    </button>
+                </div>
+            </div>
+            <div id="scopeError" class="text-danger mt-2 small" style="display:none;"></div>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="row g-3 mb-3" id="statsRow" style="display:none;">
+        <div class="col-md-3">
+            <div class="card text-bg-primary shadow-sm">
+                <div class="card-body py-3">
+                    <div class="small">Total Students</div>
+                    <div class="h3 mb-0" id="statTotal">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-bg-success shadow-sm">
+                <div class="card-body py-3">
+                    <div class="small">Marks Entered</div>
+                    <div class="h3 mb-0" id="statEntered">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-bg-warning shadow-sm">
+                <div class="card-body py-3">
+                    <div class="small">Absent</div>
+                    <div class="h3 mb-0" id="statAbsent">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-bg-info shadow-sm">
+                <div class="card-body py-3">
+                    <div class="small">Average</div>
+                    <div class="h3 mb-0" id="statAverage">0%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Marks table -->
+    <div class="card shadow-sm" id="marksCard" style="display:none;">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-table me-1"></i> Marks Sheet</span>
+            <div>
+                <button type="button" class="btn btn-sm btn-outline-secondary me-1" id="markAllPresentBtn">
+                    <i class="fas fa-user-check me-1"></i> Mark All Present
+                </button>
+                <button type="button" class="btn btn-sm btn-success" id="saveMarksBtn">
+                    <i class="fas fa-save me-1"></i> Save All
+                </button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 70px;">Roll #</th>
+                        <th>Student Name</th>
+                        <th style="width: 130px;">Marks Obtained</th>
+                        <th style="width: 80px;">Max</th>
+                        <th style="width: 70px;">%</th>
+                        <th style="width: 70px;">Grade</th>
+                        <th style="width: 90px;">Absent</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody id="marksTbody"></tbody>
+            </table>
+        </div>
+        <div class="card-footer text-muted small">
+            Tip: edit a row then click <strong>Save All</strong>. Existing marks for the selected scope are loaded for editing.
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const csrftoken = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+
+function getScope() {
+    return {
+        academic_year_id: document.getElementById('filterAcademicYear').value,
+        exam_id: document.getElementById('filterExam').value,
+        class_id: document.getElementById('filterClass').value,
+        section_id: document.getElementById('filterSection').value,
+        subject_id: document.getElementById('filterSubject').value,
+    };
+}
+
+function showError(msg) {
+    const el = document.getElementById('scopeError');
+    el.textContent = msg;
+    el.style.display = msg ? 'block' : 'none';
+}
+
+async function fetchJSON(url, options) {
+    const resp = await fetch(url, options);
+    return resp.json();
+}
+
+// Class change -> load sections + subjects.
+document.getElementById('filterClass').addEventListener('change', async () => {
+    const classId = document.getElementById('filterClass').value;
+    const sectionSel = document.getElementById('filterSection');
+    const subjectSel = document.getElementById('filterSubject');
+    sectionSel.innerHTML = '<option value="">-- Section --</option>';
+    subjectSel.innerHTML = '<option value="">-- Subject --</option>';
+    sectionSel.disabled = !classId;
+    subjectSel.disabled = !classId;
+    if (!classId) return;
+    const data = await fetchJSON(`/institutions/api/get-sections-by-class/?class_id=${classId}`);
+    (data.sections || []).forEach(sec => {
+        const opt = document.createElement('option');
+        opt.value = sec.id;
+        opt.textContent = sec.name;
+        sectionSel.appendChild(opt);
+    });
+    const subs = await fetchJSON(`/institutions/api/get-sections-by-class/?class_id=${classId}&subjects=1`);
+    (subs.subjects || []).forEach(sub => {
+        const opt = document.createElement('option');
+        opt.value = sub.id;
+        opt.textContent = sub.name;
+        subjectSel.appendChild(opt);
+    });
+});
+
+document.getElementById('loadStudentsBtn').addEventListener('click', async () => {
+    showError('');
+    const scope = getScope();
+    if (!scope.exam_id || !scope.class_id || !scope.section_id || !scope.subject_id) {
+        showError('Exam, Class, Section and Subject are required.');
+        return;
+    }
+    const qs = new URLSearchParams(scope).toString();
+    const data = await fetchJSON(`/institutions/api/marks-get-students/?${qs}`);
+    if (!data.success) {
+        showError(data.message || 'Failed to load students');
+        return;
+    }
+    if (data.default_max_marks) {
+        document.getElementById('filterMax').value = data.default_max_marks;
+    }
+    renderTable(data.students || []);
+    document.getElementById('statsRow').style.display = 'flex';
+    document.getElementById('marksCard').style.display = 'block';
+});
+
+function renderTable(students) {
+    const tbody = document.getElementById('marksTbody');
+    tbody.innerHTML = '';
+    if (!erp_students.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No students found for this scope.</td></tr>';
+        updateStats();
+        return;
+    }
+    const max = parseFloat(document.getElementById('filterMax').value) || 100;
+    erp_students.forEach(s => {
+        const tr = document.createElement('tr');
+        tr.dataset.studentId = s.student_id;
+        tr.dataset.markId = s.marks_id || '';
+        tr.dataset.roll = s.roll_number || '';
+        tr.dataset.name = s.student_name || '';
+        tr.innerHTML = `
+            <td><strong>${s.roll_number || '-'}</strong></td>
+            <td>${s.student_name || '-'}</td>
+            <td><input type="number" class="form-control form-control-sm marks-input" step="0.01" min="0" value="${s.marks_obtained === '' ? '' : s.marks_obtained}"></td>
+            <td><input type="number" class="form-control form-control-sm max-input" step="0.01" min="0" value="${s.max_marks || max}"></td>
+            <td class="pct-cell">${pct(s.marks_obtained, s.max_marks || max)}</td>
+            <td class="grade-cell">${gradeFromPct(pctVal(s.marks_obtained, s.max_marks || max), s.is_absent)}</td>
+            <td class="text-center"><input type="checkbox" class="form-check-input absent-input" ${s.is_absent ? 'checked' : ''}></td>
+            <td><input type="text" class="form-control form-control-sm remarks-input" value="${escapeHtml(s.remarks || '')}"></td>
+        `;
+        tbody.appendChild(tr);
+    });
+    bindRowEvents();
+    updateStats();
+}
+
+function pct(obtained, max) {
+    if (obtained === '' || obtained === null || obtained === undefined || !max) return '';
+    return ((parseFloat(obtained) / parseFloat(max)) * 100).toFixed(1) + '%';
+}
+function pctVal(obtained, max) {
+    if (obtained === '' || obtained === null || obtained === undefined || !max) return 0;
+    return (parseFloat(obtained) / parseFloat(max)) * 100;
+}
+function gradeFromPct(p, absent) {
+    if (absent) return 'AB';
+    if (p >= 90) return 'A+';
+    if (p >= 80) return 'A';
+    if (p >= 70) return 'B+';
+    if (p >= 60) return 'B';
+    if (p >= 50) return 'C';
+    if (p >= 35) return 'D';
+    return 'F';
+}
+function escapeHtml(s) {
+    return (s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function bindRowEvents() {
+    document.querySelectorAll('#marksTbody tr').forEach(tr => {
+        const marksIn = tr.querySelector('.marks-input');
+        const maxIn = tr.querySelector('.max-input');
+        const absentIn = tr.querySelector('.absent-input');
+        const pctCell = tr.querySelector('.pct-cell');
+        const gradeCell = tr.querySelector('.grade-cell');
+        const recompute = () => {
+            const m = parseFloat(marksIn.value);
+            const mx = parseFloat(maxIn.value) || 0;
+            pctCell.textContent = (isNaN(m) || !mx) ? '' : ((m / mx) * 100).toFixed(1) + '%';
+            gradeCell.textContent = gradeFromPct(isNaN(m) ? 0 : (m / mx) * 100, absentIn.checked);
+            if (absentIn.checked) marksIn.value = 0;
+            updateStats();
+        };
+        marksIn.addEventListener('input', recompute);
+        maxIn.addEventListener('input', recompute);
+        absentIn.addEventListener('change', recompute);
+    });
+}
+
+function updateStats() {
+    const rows = document.querySelectorAll('#marksTbody tr');
+    let total = rows.length, entered = 0, absent = 0, sum = 0;
+    rows.forEach(tr => {
+        const m = tr.querySelector('.marks-input').value;
+        const ab = tr.querySelector('.absent-input').checked;
+        if (ab) absent++;
+        else if (m !== '' && !isNaN(parseFloat(m))) { entered++; sum += parseFloat(m); }
+    });
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statEntered').textContent = entered;
+    document.getElementById('statAbsent').textContent = absent;
+    const max = parseFloat(document.getElementById('filterMax').value) || 100;
+    const avg = entered > 0 ? ((sum / entered) / max * 100) : 0;
+    document.getElementById('statAverage').textContent = avg.toFixed(1) + '%';
+}
+
+document.getElementById('markAllPresentBtn').addEventListener('click', () => {
+    document.querySelectorAll('#marksTbody .absent-input').forEach(cb => { cb.checked = false; cb.dispatchEvent(new Event('change')); });
+});
+
+document.getElementById('saveMarksBtn').addEventListener('click', async () => {
+    const scope = getScope();
+    if (!scope.exam_id || !scope.class_id || !scope.section_id || !scope.subject_id) {
+        showError('Pick the scope first.');
+        return;
+    }
+    const entries = [];
+    document.querySelectorAll('#marksTbody tr').forEach(tr => {
+        entries.push({
+            student_id: parseInt(tr.dataset.studentId),
+            roll_number: tr.dataset.roll,
+            student_name: tr.dataset.name,
+            marks_obtained: tr.querySelector('.marks-input').value,
+            is_absent: tr.querySelector('.absent-input').checked,
+            remarks: tr.querySelector('.remarks-input').value,
+        });
+    });
+    const max = document.getElementById('filterMax').value || 100;
+    const body = new URLSearchParams({
+        ...scope,
+        max_marks: max,
+        entries: JSON.stringify(entries),
+    });
+    const resp = await fetch('/institutions/api/marks-save-bulk/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrftoken },
+        body,
+    });
+    const data = await resp.json();
+    if (data.success) {
+        alert(data.message || 'Saved');
+    } else {
+        showError(data.message || 'Save failed');
+    }
+});
+
+// Auto-load when arriving from an ExamSchedule with all scope fields prefilled.
+(async () => {
+    const sectionSel = document.getElementById('filterSection');
+    const subjectSel = document.getElementById('filterSubject');
+    const classId = document.getElementById('filterClass').value;
+    if (classId) {
+        // Trigger the class change handler to populate sections + subjects.
+        document.getElementById('filterClass').dispatchEvent(new Event('change'));
+        // Wait for fetches to complete and then select prefilled ids.
+        await new Promise(r => setTimeout(r, 400));
+        const prefSection = sectionSel.dataset.prefill;
+        const prefSubject = subjectSel.dataset.prefill;
+        if (prefSection) sectionSel.value = prefSection;
+        if (prefSubject) subjectSel.value = prefSubject;
+        const examId = document.getElementById('filterExam').value;
+        if (examId && prefSection && prefSubject) {
+            document.getElementById('loadStudentsBtn').click();
+        }
+    }
+})();
+</script>
+{% endblock %}

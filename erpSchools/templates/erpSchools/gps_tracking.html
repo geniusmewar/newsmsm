@@ -1,0 +1,85 @@
+{% extends "erpSchools/base.html" %}
+
+{% block title %}GPS Live Tracking - {{ school.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .gps-container {
+        padding: 20px;
+        color: #fff;
+    }
+    .map-placeholder {
+        width: 100%;
+        height: 600px;
+        background: rgba(255,255,255,0.05);
+        border: 2px dashed rgba(57,73,171,0.5);
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        margin-bottom: 30px;
+        color: var(--text-muted);
+    }
+    .device-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+    }
+    .device-card {
+        background: rgba(20, 28, 52, 0.8);
+        border: 1px solid rgba(57,73,171,0.3);
+        border-radius: 15px;
+        padding: 20px;
+        transition: all 0.3s ease;
+    }
+    .device-card:hover {
+        border-color: #598cff;
+        transform: translateY(-5px);
+    }
+    .status-online { color: #26de81; font-weight: bold; }
+    .status-offline { color: #ff6b6b; font-weight: bold; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="gps-container">
+    <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+        <div>
+            <h2 class="panel-title" style="margin-bottom: 0; font-size: 24px;"><i class="fas fa-map-marked-alt"></i> GPS Live Tracking</h2>
+            <p style="color: var(--text-muted); font-size: 14px;">Real-time monitoring of vehicle locations and movements</p>
+        </div>
+        <a href="{% url 'transportation' %}" class="btn-3d btn-ghost-3d" style="padding: 10px 20px; border-radius: 10px; text-decoration: none; color: #fff; border: 1px solid rgba(255,255,255,0.2);">
+            <i class="fas fa-arrow-left"></i> Back to Transportation
+        </a>
+    </div>
+
+    <div class="map-placeholder">
+        <i class="fas fa-map-marker-alt" style="font-size: 48px; margin-bottom: 15px; opacity: 0.5;"></i>
+        <p>Live Map Integration Coming Soon</p>
+        <small>(Google Maps / Leaflet JS integration will be placed here)</small>
+    </div>
+
+    <h3 style="margin-bottom: 20px; font-family: 'Rajdhani', sans-serif;">Connected Devices</h3>
+    <div class="device-grid">
+        {% for device in devices %}
+        <div class="device-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <strong style="font-size: 18px;">{{ device.device_model }}</strong>
+                <span class="status-online"><i class="fas fa-circle" style="font-size: 10px;"></i> Online</span>
+            </div>
+            <div style="font-size: 14px; color: var(--text-muted); line-height: 1.8;">
+                <div><strong>IMEI:</strong> {{ device.imei }}</div>
+                <div><strong>Provider:</strong> {{ device.provider }}</div>
+                <div><strong>Last Seen:</strong> {{ device.last_seen_at|date:"d M Y, H:i" }}</div>
+            </div>
+        </div>
+        {% empty %}
+        <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted);">
+            <i class="fas fa-satellite" style="font-size: 32px; margin-bottom: 10px; display: block; opacity: 0.5;"></i>
+            No GPS devices configured for this institution.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

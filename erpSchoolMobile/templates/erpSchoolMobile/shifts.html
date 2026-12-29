@@ -1,0 +1,725 @@
+{% extends 'erpSchoolMobile/base_back.html' %}
+
+{% block title %}Shifts - {{ school.name|default:"ERP Schools" }}{% endblock %}
+{% block header_title %}Shifts{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --sh-bg: #0f172a;
+        --sh-surface: #0b1121;
+        --sh-card: #131c31;
+        --sh-border: #1e3a8a;
+        --sh-accent: #00bcd4;
+        --sh-text: #f1f5f9;
+        --sh-muted: #9fb4d4;
+    }
+
+    .sh-mobile-wrap {
+        width: 100%;
+        color: var(--sh-text);
+        padding-bottom: 18px;
+    }
+
+    /* Compact Hero */
+    .sh-m-hero {
+        background: var(--sh-bg);
+        border: 1px solid var(--sh-border);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .sh-m-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #172554;
+        border: 1px solid #3b82f6;
+        color: #7dd3fc;
+        font-size: 11px;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+    .sh-m-hero h1 {
+        margin: 0 0 4px;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 22px;
+        font-weight: 700;
+        color: #fff;
+        line-height: 1.2;
+    }
+    .sh-m-hero p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--sh-muted);
+    }
+
+    /* 3-Column KPI Grid */
+    .sh-kpis {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .sh-kpi {
+        background: #141c34;
+        border: 1px solid #263554;
+        border-radius: 14px;
+        padding: 10px 6px;
+        text-align: center;
+        min-width: 0;
+    }
+    .sh-kpi strong {
+        display: block;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 19px;
+        color: #38bdf8;
+        line-height: 1.1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .sh-kpi span {
+        font-size: 10px;
+        color: var(--sh-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    /* Cards & Form Controls */
+    .sh-card {
+        background: var(--sh-bg);
+        border: 1px solid var(--sh-border);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .sh-card-title {
+        margin: 0 0 12px;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 18px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .sh-card-title i { color: var(--sh-accent); }
+
+    .sh-two-col {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .sh-field {
+        margin-bottom: 10px;
+        min-width: 0;
+    }
+    .sh-field label {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #cbd5e1;
+        margin-bottom: 4px;
+    }
+    .sh-input {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 11px;
+        background: var(--sh-surface) !important;
+        border: 1px solid #334155 !important;
+        border-radius: 10px !important;
+        color: #fff !important;
+        font-size: 13px !important;
+        font-family: inherit;
+    }
+    .sh-input:focus {
+        outline: none;
+        border-color: var(--sh-accent) !important;
+        box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.22);
+    }
+
+    .sh-slider-box {
+        background: var(--sh-surface);
+        border: 1px solid #1e293b;
+        border-radius: 12px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+    }
+    .sh-slider-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #cbd5e1;
+        margin-bottom: 10px;
+    }
+    .sh-slider-head strong { color: var(--sh-accent); }
+    .ui-slider { background: #1e293b; border: none; height: 8px; border-radius: 999px; margin-bottom: 10px; }
+    .ui-slider .ui-slider-range { background: linear-gradient(90deg, #3949ab, var(--sh-accent)); border-radius: 999px; }
+    .ui-slider .ui-slider-handle {
+        border-radius: 50%;
+        background: #fff;
+        border: 2px solid var(--sh-accent);
+        top: -5px;
+        width: 18px;
+        height: 18px;
+    }
+
+    .sh-checks {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+        font-size: 13px;
+        color: #e2e8f0;
+    }
+    .sh-checks label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+    }
+    .sh-checks input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--sh-accent);
+    }
+
+    .sh-search-row {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .sh-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 8px 12px;
+        border: none;
+        border-radius: 10px;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    .sh-btn:active { transform: scale(0.97); }
+    .sh-btn-primary { background: linear-gradient(135deg, #3949ab, #00838f); color: #fff !important; }
+    .sh-btn-info { background: #1e3a5f; color: #7dd3fc !important; border: 1px solid #3b82f6; }
+    .sh-btn-secondary { background: #1e293b; color: #e2e8f0 !important; border: 1px solid #475569; }
+    .sh-btn-danger { background: #4c1d24; color: #ff8a80 !important; border: 1px solid #ef4444; }
+    .sh-btn-sm { min-height: 36px; padding: 7px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* Mobile List Cards */
+    .sh-mobile-list {
+        display: grid;
+        gap: 10px;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .sh-mcard {
+        background: var(--sh-card);
+        border: 1px solid #263554;
+        border-radius: 14px;
+        padding: 12px;
+    }
+    .sh-mcard-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    .sh-mcard-title {
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+    .sh-mcard-meta {
+        background: var(--sh-surface);
+        border: 1px solid #1e293b;
+        border-radius: 10px;
+        padding: 9px 10px;
+        font-size: 12px;
+        color: #cbd5e1;
+        margin: 9px 0 10px;
+        line-height: 1.6;
+        display: grid;
+        gap: 3px;
+    }
+    .sh-mcard-meta i {
+        color: var(--sh-accent);
+        width: 15px;
+        text-align: center;
+        margin-right: 4px;
+    }
+    .sh-mcard-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .sh-mcard-actions .sh-span-2 {
+        grid-column: 1 / -1;
+    }
+
+    .pill-active {
+        background: #064e3b;
+        color: #34d399;
+        border: 1px solid #10b981;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .pill-inactive {
+        background: #4c1d24;
+        color: #ff8a80;
+        border: 1px solid #ef4444;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .pill-default {
+        background: #172554;
+        color: #7dd3fc;
+        border: 1px solid #3b82f6;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        margin-left: 4px;
+    }
+
+    /* Solid Dark jQuery UI Dialogs */
+    .ui-dialog.sh-dialog {
+        background: var(--sh-bg) !important;
+        color: var(--sh-text) !important;
+        border: 2px solid var(--sh-accent) !important;
+        border-radius: 16px !important;
+        padding: 0 !important;
+        box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9) !important;
+        max-width: 96vw !important;
+        z-index: 2001 !important;
+        overflow: hidden;
+    }
+    .ui-dialog.sh-dialog .ui-dialog-titlebar {
+        background: #172554 !important;
+        border: none !important;
+        border-bottom: 1px solid var(--sh-accent) !important;
+        color: #fff !important;
+        padding: 12px 14px !important;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+    }
+    .ui-dialog.sh-dialog .ui-dialog-content {
+        background: var(--sh-bg) !important;
+        color: var(--sh-text) !important;
+        padding: 14px !important;
+        max-height: 68vh;
+        overflow-y: auto;
+    }
+    .ui-dialog.sh-dialog .ui-dialog-buttonpane {
+        background: var(--sh-surface) !important;
+        border-top: 1px solid #1e293b !important;
+        margin: 0 !important;
+        padding: 10px 12px !important;
+    }
+    .ui-dialog.sh-dialog .ui-dialog-buttonset {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+    }
+    .ui-dialog.sh-dialog .ui-dialog-buttonset button {
+        flex: 1;
+        margin: 0 !important;
+        background: #1e293b !important;
+        color: var(--sh-text) !important;
+        border: 1px solid #475569 !important;
+        border-radius: 9px !important;
+        padding: 10px !important;
+        font-weight: 600 !important;
+        font-size: 13px !important;
+    }
+    .ui-dialog.sh-dialog .ui-dialog-buttonset button:last-child {
+        background: linear-gradient(135deg, #3949ab, #00838f) !important;
+        border-color: var(--sh-accent) !important;
+        color: #fff !important;
+    }
+
+    .sh-msg-body { text-align: center; padding: 8px 4px; }
+    .sh-msg-icon {
+        width: 48px; height: 48px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 22px; font-weight: 700; margin-bottom: 8px;
+    }
+    .sh-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+    .sh-msg-icon.error, .sh-msg-icon.danger { background: #4c1d24; color: #ff8a80; border: 2px solid #ef4444; }
+    .sh-msg-icon.warning { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+    .sh-msg-icon.info { background: #172554; color: #38bdf8; border: 2px solid #00bcd4; }
+    .sh-msg-text { font-size: 14px; color: #e2e8f0; line-height: 1.5; margin: 0; }
+    .sh-hidden { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sh-mobile-wrap" data-role="page" data-enhance="false">
+    <!-- Hero -->
+    <div class="sh-m-hero">
+        <div class="sh-m-badge"><i class="fas fa-clock"></i> Shift Rules</div>
+        <h1>Shifts Management</h1>
+        <p>Morning, Afternoon & Evening Timings + Grace Rules</p>
+    </div>
+
+    <!-- 3-Column KPI Grid -->
+    <div class="sh-kpis">
+        <div class="sh-kpi">
+            <strong>{{ total_count|default:0 }}</strong>
+            <span>Total</span>
+        </div>
+        <div class="sh-kpi">
+            <strong>{{ active_count|default:0 }}</strong>
+            <span>Active</span>
+        </div>
+        <div class="sh-kpi">
+            <strong>{{ default_shift.name|default:"-" }}</strong>
+            <span>Default</span>
+        </div>
+    </div>
+
+    <!-- Add Shift Card -->
+    <div class="sh-card">
+        <h3 class="sh-card-title"><i class="fas fa-plus-circle"></i> Add New Shift</h3>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+
+            <div class="sh-two-col">
+                <div class="sh-field">
+                    <label for="id_sh_name">Shift Name *</label>
+                    <input type="text" id="id_sh_name" name="name" class="sh-input" maxlength="50" placeholder="e.g., Morning" required>
+                </div>
+                <div class="sh-field">
+                    <label for="id_sh_code">Code</label>
+                    <input type="text" id="id_sh_code" name="code" class="sh-input" maxlength="20" placeholder="MORN">
+                </div>
+            </div>
+
+            <div class="sh-two-col">
+                <div class="sh-field">
+                    <label for="id_sh_start">Start Time</label>
+                    <input type="time" id="id_sh_start" name="start_time" class="sh-input">
+                </div>
+                <div class="sh-field">
+                    <label for="id_sh_end">End Time</label>
+                    <input type="time" id="id_sh_end" name="end_time" class="sh-input">
+                </div>
+            </div>
+
+            <div class="sh-slider-box">
+                <div class="sh-slider-head">
+                    <span>Grace Minutes</span>
+                    <strong><span id="addGraceVal">10</span> min</strong>
+                </div>
+                <div id="addGraceSlider"></div>
+                <input type="number" name="grace_minutes" id="addGraceInput" class="sh-input" min="0" max="120" value="10">
+            </div>
+
+            <div class="sh-checks">
+                <label><input type="checkbox" name="is_default"> Default Shift</label>
+                <label><input type="checkbox" name="is_active" checked> Active</label>
+            </div>
+
+            <button type="submit" class="sh-btn sh-btn-primary" style="width:100%;">
+                <i class="fas fa-save"></i> Add Shift
+            </button>
+        </form>
+    </div>
+
+    <!-- Search -->
+    <div class="sh-card">
+        <form method="get" class="sh-search-row">
+            <input type="text" id="shSearchInput" name="q" value="{{ search_query }}" class="sh-input" placeholder="Search shift name or code...">
+            <button type="submit" class="sh-btn sh-btn-info sh-btn-sm"><i class="fas fa-search"></i></button>
+            <a href="{% url 'erpSchoolMobile:shifts' %}" class="sh-btn sh-btn-secondary sh-btn-sm">Reset</a>
+        </form>
+    </div>
+
+    <!-- Mobile Shift Cards -->
+    <div class="sh-card">
+        <h3 class="sh-card-title"><i class="fas fa-list"></i> Shifts List</h3>
+        <ul class="sh-mobile-list" data-role="listview" data-inset="false" id="shMobileList">
+            {% for s in shifts %}
+            <li class="sh-mcard sh-row" data-search="{{ s.name|lower }} {{ s.code|default:''|lower }}">
+                <div class="sh-mcard-head">
+                    <div class="sh-mcard-title">
+                        {{ forloop.counter }}. {{ s.name }}{% if s.code %} ({{ s.code }}){% endif %}
+                        {% if s.is_default %}<span class="pill-default">Default</span>{% endif %}
+                    </div>
+                    {% if s.is_active %}
+                        <span class="pill-active">Active</span>
+                    {% else %}
+                        <span class="pill-inactive">Inactive</span>
+                    {% endif %}
+                </div>
+
+                <div class="sh-mcard-meta">
+                    <span><i class="fas fa-business-time"></i> Timing: <strong>{{ s.start_time|time:"H:i"|default:"-" }} - {{ s.end_time|time:"H:i"|default:"-" }}</strong></span>
+                    <span><i class="fas fa-hourglass-half"></i> Grace: <strong>{{ s.grace_minutes }} min</strong></span>
+                </div>
+
+                <div class="sh-mcard-actions">
+                    <button type="button" class="sh-btn sh-btn-sm sh-btn-info js-edit-sh"
+                        data-id="{{ s.pk }}"
+                        data-name="{{ s.name|escapejs }}"
+                        data-code="{{ s.code|default:''|escapejs }}"
+                        data-start="{{ s.start_time|time:'H:i' }}"
+                        data-end="{{ s.end_time|time:'H:i' }}"
+                        data-grace="{{ s.grace_minutes }}"
+                        data-default="{% if s.is_default %}1{% else %}0{% endif %}"
+                        data-active="{% if s.is_active %}1{% else %}0{% endif %}">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+
+                    <button type="button" class="sh-btn sh-btn-sm sh-btn-danger js-del-sh"
+                        data-id="{{ s.pk }}"
+                        data-name="{{ s.name|escapejs }}">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+
+                    {% if not s.is_default %}
+                    <form method="post" class="js-confirm-sh-form"
+                        data-title="Set Default Shift"
+                        data-msg="क्या आप '{{ s.name }}' को Default Shift बनाना चाहते हैं?">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="set_default">
+                        <input type="hidden" name="shift_id" value="{{ s.pk }}">
+                        <button type="submit" class="sh-btn sh-btn-sm sh-btn-info" style="width:100%;">
+                            <i class="fas fa-star"></i> Set Default
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    <form method="post" class="js-confirm-sh-form{% if s.is_default %} sh-span-2{% endif %}"
+                        data-title="Confirm Status Change"
+                        data-msg="क्या आप '{{ s.name }}' को {% if s.is_active %}Disable{% else %}Enable{% endif %} करना चाहते हैं?">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="toggle">
+                        <input type="hidden" name="shift_id" value="{{ s.pk }}">
+                        <button type="submit" class="sh-btn sh-btn-sm sh-btn-secondary" style="width:100%;">
+                            <i class="fas fa-power-off"></i> {% if s.is_active %}Disable{% else %}Enable{% endif %}
+                        </button>
+                    </form>
+                </div>
+            </li>
+            {% empty %}
+            <li class="sh-mcard" style="text-align:center; color:var(--sh-muted); padding:20px 12px;">
+                कोई Shift नहीं मिला।
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<!-- Status Message Dialog -->
+{% if messages %}
+<div id="statusMsgDialog"
+     title="{% for message in messages %}{% if forloop.first %}{% if 'success' in message.tags %}Success{% elif 'error' in message.tags or 'danger' in message.tags %}Failed{% elif 'warning' in message.tags %}Warning{% else %}Notice{% endif %}{% endif %}{% endfor %}"
+     class="sh-hidden">
+    <div class="sh-msg-body">
+        {% for message in messages %}
+            {% if forloop.first %}
+                {% if 'success' in message.tags %}
+                    <div class="sh-msg-icon success">✓</div>
+                {% elif 'error' in message.tags or 'danger' in message.tags %}
+                    <div class="sh-msg-icon error">✕</div>
+                {% elif 'warning' in message.tags %}
+                    <div class="sh-msg-icon warning">!</div>
+                {% else %}
+                    <div class="sh-msg-icon info">i</div>
+                {% endif %}
+            {% endif %}
+            <p class="sh-msg-text">{{ message }}</p>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Edit Dialog -->
+<div id="editShDialog" title="Edit Shift" class="sh-hidden">
+    <form method="post" id="editShForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="shift_id" id="editShId">
+
+        <div class="sh-two-col">
+            <div class="sh-field">
+                <label for="editShName">Shift Name *</label>
+                <input type="text" name="name" id="editShName" class="sh-input" maxlength="50" required>
+            </div>
+            <div class="sh-field">
+                <label for="editShCode">Code</label>
+                <input type="text" name="code" id="editShCode" class="sh-input" maxlength="20">
+            </div>
+        </div>
+
+        <div class="sh-two-col">
+            <div class="sh-field">
+                <label for="editShStart">Start Time</label>
+                <input type="time" name="start_time" id="editShStart" class="sh-input">
+            </div>
+            <div class="sh-field">
+                <label for="editShEnd">End Time</label>
+                <input type="time" name="end_time" id="editShEnd" class="sh-input">
+            </div>
+        </div>
+
+        <div class="sh-field">
+            <label for="editShGrace">Grace Minutes</label>
+            <input type="number" name="grace_minutes" id="editShGrace" class="sh-input" min="0" max="120">
+        </div>
+
+        <div class="sh-checks">
+            <label><input type="checkbox" name="is_default" id="editShDefault"> Default</label>
+            <label><input type="checkbox" name="is_active" id="editShActive"> Active</label>
+        </div>
+    </form>
+</div>
+
+<!-- Confirm Action Dialog -->
+<div id="confirmShDialog" title="Confirm Action" class="sh-hidden">
+    <div class="sh-msg-body">
+        <div class="sh-msg-icon warning">?</div>
+        <p id="confirmShMsg" class="sh-msg-text"></p>
+    </div>
+</div>
+
+<!-- Delete Dialog -->
+<div id="delShDialog" title="Confirm Delete" class="sh-hidden">
+    <div class="sh-msg-body">
+        <div class="sh-msg-icon error">!</div>
+        <p class="sh-msg-text">क्या आप वाकई <strong id="delShName"></strong> को डिलीट करना चाहते हैं?</p>
+    </div>
+    <form method="post" id="delShForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="shift_id" id="delShId">
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(function () {
+    function dialogWidth(maxW) {
+        return Math.min(maxW || 380, Math.max(280, $(window).width() - 24));
+    }
+
+    if ($("#statusMsgDialog").length) {
+        $("#statusMsgDialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: dialogWidth(360), dialogClass: "sh-dialog",
+            buttons: { "OK": function () { $(this).dialog("close"); } }
+        });
+    }
+
+    $("#addGraceSlider").slider({
+        range: "min", min: 0, max: 60, value: 10,
+        slide: function (e, ui) {
+            $("#addGraceVal").text(ui.value);
+            $("#addGraceInput").val(ui.value);
+        }
+    });
+    $("#addGraceInput").on("change input", function () {
+        const v = Math.max(0, Math.min(120, parseInt(this.value, 10) || 0));
+        $("#addGraceSlider").slider("value", Math.min(60, v));
+        $("#addGraceVal").text(v);
+    });
+
+    $("#shSearchInput").on("input", function () {
+        const q = $(this).val().toLowerCase().trim();
+        $(".sh-row").each(function () {
+            const hay = String($(this).data("search") || "");
+            $(this).toggle(!q || hay.indexOf(q) !== -1);
+        });
+    });
+
+    $("#editShDialog").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: dialogWidth(420), dialogClass: "sh-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save": function () { $("#editShForm").trigger("submit"); }
+        }
+    });
+
+    $(document).on("click", ".js-edit-sh", function () {
+        const b = $(this);
+        $("#editShId").val(b.data("id") || "");
+        $("#editShName").val(b.data("name") || "");
+        $("#editShCode").val(b.data("code") || "");
+        $("#editShStart").val(b.data("start") || "");
+        $("#editShEnd").val(b.data("end") || "");
+        $("#editShGrace").val(b.data("grace") || 10);
+        $("#editShDefault").prop("checked", String(b.data("default")) === "1");
+        $("#editShActive").prop("checked", String(b.data("active")) === "1");
+        $("#editShDialog").dialog("open");
+    });
+
+    let pendingForm = null;
+    $("#confirmShDialog").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: dialogWidth(360), dialogClass: "sh-dialog",
+        buttons: {
+            "Cancel": function () {
+                pendingForm = null;
+                $(this).dialog("close");
+            },
+            "Confirm": function () {
+                if (pendingForm) {
+                    const formToSubmit = pendingForm;
+                    pendingForm = null;
+                    $(this).dialog("close");
+                    formToSubmit.submit();
+                }
+            }
+        }
+    });
+
+    $(document).on("submit", ".js-confirm-sh-form", function (e) {
+        e.preventDefault();
+        pendingForm = this;
+        $("#confirmShDialog").dialog("option", "title", $(this).data("title") || "Confirm Action");
+        $("#confirmShMsg").text($(this).data("msg") || "क्या आप वाकई यह कार्रवाई करना चाहते हैं?");
+        $("#confirmShDialog").dialog("open");
+    });
+
+    $("#delShDialog").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: dialogWidth(360), dialogClass: "sh-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Yes, Delete": function () { $("#delShForm").trigger("submit"); }
+        }
+    });
+
+    $(document).on("click", ".js-del-sh", function () {
+        $("#delShId").val($(this).data("id") || "");
+        $("#delShName").text($(this).data("name") || "");
+        $("#delShDialog").dialog("open");
+    });
+});
+</script>
+{% endblock %}

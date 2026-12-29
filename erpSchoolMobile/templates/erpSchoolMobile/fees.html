@@ -1,0 +1,743 @@
+{% extends 'erpSchoolMobile/base.html' %}
+
+{% block title %}Finance Command Center | {{ school.name|default:"Admin" }}{% endblock %}
+{% block header_title %}Fees & Finance{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --fc-bg: #0f172a;
+        --fc-surface: #0b1121;
+        --fc-card: #131c31;
+        --fc-border: #1e3a8a;
+        --fc-accent: #00bcd4;
+        --fc-text: #f1f5f9;
+        --fc-muted: #9fb4d4;
+    }
+
+    .fc-mobile-wrap {
+        width: 100%;
+        color: var(--fc-text);
+        padding-bottom: 18px;
+    }
+
+    /* Compact Mobile Hero */
+    .fc-m-hero {
+        background: var(--fc-bg);
+        border: 1px solid var(--fc-border);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .fc-m-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #172554;
+        border: 1px solid #3b82f6;
+        color: #7dd3fc;
+        font-size: 11px;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+    .fc-m-hero h1 {
+        margin: 0 0 4px;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 22px;
+        font-weight: 700;
+        color: #fff;
+        line-height: 1.2;
+    }
+    .fc-m-hero p {
+        margin: 0 0 12px;
+        font-size: 12px;
+        color: var(--fc-muted);
+        line-height: 1.4;
+    }
+
+    .fc-actions-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .fc-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px 11px;
+        border-radius: 10px;
+        border: 1px solid #00838f;
+        background: linear-gradient(135deg, #283593, #00838f);
+        color: #fff;
+        font-family: 'Poppins', sans-serif;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        min-height: 40px;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .fc-btn:active { transform: scale(0.97); }
+    .fc-btn-muted {
+        background: #1e293b;
+        border-color: #475569;
+        color: #e2e8f0;
+    }
+
+    /* 3-Column KPI Grid */
+    .fc-kpis {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .fc-kpi {
+        background: var(--fc-card);
+        border: 1px solid #263554;
+        border-radius: 14px;
+        padding: 11px 8px;
+        text-align: center;
+    }
+    .fc-kpi.collected { border-top: 3px solid #26de81; }
+    .fc-kpi.pending { border-top: 3px solid #ff6b6b; }
+    .fc-kpi.students { border-top: 3px solid var(--fc-accent); }
+    .fc-kpi-val {
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 20px;
+        font-weight: 700;
+        color: #fff;
+        line-height: 1.1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .fc-kpi-lbl {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: var(--fc-muted);
+        margin-top: 2px;
+    }
+
+    /* Mobile Tabbar */
+    .fc-tabbar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        padding: 6px;
+        background: #090f20;
+        border: 1px solid var(--fc-border);
+        border-radius: 14px;
+        margin-bottom: 12px;
+    }
+    .fc-tab-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 9px 10px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--fc-muted);
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .fc-tab-btn.active {
+        color: #fff;
+        background: linear-gradient(135deg, #3949ab, #00838f);
+        border-color: var(--fc-accent);
+    }
+    .fc-pane { display: none; }
+    .fc-pane.active { display: block; }
+
+    /* Panels & Ledger */
+    .fc-panel {
+        background: var(--fc-bg);
+        border: 1px solid var(--fc-border);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .fc-panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+        border-bottom: 1px solid #1e293b;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+        color: #fff;
+    }
+    .fc-panel-head i { color: var(--fc-accent); margin-right: 6px; }
+
+    .fc-field-label {
+        display: block;
+        font-size: 11.5px;
+        color: var(--fc-muted);
+        margin-bottom: 5px;
+        font-weight: 600;
+    }
+    .fc-select {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid #334155;
+        background: var(--fc-surface);
+        color: #fff;
+        font-family: inherit;
+        font-size: 13px;
+        min-height: 42px;
+    }
+    .fc-select option { background: var(--fc-bg); color: #fff; }
+
+    .fc-mini-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin: 12px 0;
+    }
+    .fc-mini-stat {
+        background: var(--fc-card);
+        border: 1px solid #263554;
+        border-radius: 12px;
+        padding: 10px 6px;
+        text-align: center;
+    }
+    .fc-mini-stat span {
+        display: block;
+        font-size: 10px;
+        color: var(--fc-muted);
+        text-transform: uppercase;
+    }
+    .fc-mini-stat strong {
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 18px;
+        color: #fff;
+    }
+
+    .fc-ledger-list,
+    .fc-mobile-payments {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 8px;
+    }
+    .fc-ledger-card,
+    .fc-m-item {
+        background: var(--fc-card);
+        border: 1px solid #263554;
+        border-radius: 12px;
+        padding: 11px 12px;
+    }
+    .fc-m-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+    .fc-m-title {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #fff;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .fc-m-sub {
+        font-size: 11.5px;
+        color: var(--fc-muted);
+        margin-top: 4px;
+    }
+    .fc-ledger-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #1e293b;
+        font-size: 11.5px;
+    }
+    .fc-ledger-grid span { color: var(--fc-muted); display: block; font-size: 10px; text-transform: uppercase; }
+    .fc-ledger-grid strong { color: #e2e8f0; }
+
+    .fc-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .fc-badge-paid { background: #064e3b; color: #26de81; border: 1px solid #10b981; }
+    .fc-badge-pending { background: #4c1d24; color: #ff8a80; border: 1px solid #ef4444; }
+
+    /* Solid Dark Dialogs */
+    .ui-dialog.fc-dialog {
+        background: var(--fc-bg) !important;
+        color: var(--fc-text) !important;
+        border: 2px solid var(--fc-accent) !important;
+        border-radius: 16px !important;
+        padding: 0 !important;
+        box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9) !important;
+        max-width: 96vw !important;
+        z-index: 2001 !important;
+        overflow: hidden;
+    }
+    .ui-dialog.fc-dialog .ui-dialog-titlebar {
+        background: #172554 !important;
+        border: none !important;
+        border-bottom: 1px solid var(--fc-accent) !important;
+        color: #fff !important;
+        padding: 12px 14px !important;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+    }
+    .ui-dialog.fc-dialog .ui-dialog-titlebar-close {
+        background: #1e293b !important;
+        border: 1px solid #475569 !important;
+        color: #fff !important;
+        border-radius: 8px !important;
+    }
+    .ui-dialog.fc-dialog .ui-dialog-content {
+        background: var(--fc-bg) !important;
+        color: var(--fc-text) !important;
+        padding: 14px !important;
+        max-height: 68vh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .ui-dialog.fc-dialog .ui-dialog-buttonpane {
+        background: var(--fc-surface) !important;
+        border-top: 1px solid #1e293b !important;
+        margin: 0 !important;
+        padding: 10px 12px !important;
+    }
+    .ui-dialog.fc-dialog .ui-dialog-buttonset {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+    }
+    .ui-dialog.fc-dialog .ui-dialog-buttonset button {
+        flex: 1;
+        margin: 0 !important;
+        background: #1e293b !important;
+        color: var(--fc-text) !important;
+        border: 1px solid #475569 !important;
+        border-radius: 9px !important;
+        padding: 10px !important;
+        font-weight: 600 !important;
+        font-size: 13px !important;
+    }
+    .ui-dialog.fc-dialog .ui-dialog-buttonset button:last-child {
+        background: linear-gradient(135deg, #3949ab, #00838f) !important;
+        border-color: var(--fc-accent) !important;
+        color: #fff !important;
+    }
+
+    .fc-dialog-form .form-group { margin-bottom: 12px; }
+    .fc-dialog-form label {
+        display: block;
+        font-size: 11.5px;
+        color: var(--fc-muted);
+        margin-bottom: 5px;
+        font-weight: 600;
+    }
+    .fc-dialog-form input,
+    .fc-dialog-form select,
+    .fc-dialog-form textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 9px;
+        border: 1px solid #334155 !important;
+        background: var(--fc-surface) !important;
+        color: #fff !important;
+        font-family: inherit;
+        font-size: 13px;
+        min-height: 40px;
+    }
+    .fc-dialog-form select option { background: var(--fc-bg); color: #fff; }
+    .fc-dialog-form input:focus,
+    .fc-dialog-form select:focus,
+    .fc-dialog-form textarea:focus {
+        outline: none;
+        border-color: var(--fc-accent) !important;
+        box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.25);
+    }
+
+    .fc-msg-body { text-align: center; padding: 8px 4px; }
+    .fc-msg-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+    .fc-msg-icon.success { background: #064e3b; color: #26de81; border: 2px solid #10b981; }
+    .fc-msg-icon.error { background: #4c1d24; color: #ff8a80; border: 2px solid #ef4444; }
+    .fc-msg-icon.warning { background: #78350f; color: #facc15; border: 2px solid #f59e0b; }
+    .fc-msg-text { font-size: 14px; color: #e2e8f0; line-height: 1.45; margin: 0; }
+    .fc-hidden-dialog { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fc-mobile-wrap" data-role="page" data-enhance="false">
+    <!-- Compact Mobile Hero -->
+    <div class="fc-m-hero">
+        <div class="fc-m-badge"><i class="fas fa-vault"></i> Finance Command</div>
+        <h1>Fees Management</h1>
+        <p>Fee collection, student ledger, and bulk invoices.</p>
+        <div class="fc-actions-grid">
+            <button type="button" class="fc-btn" id="btn-open-payment">
+                <i class="fas fa-money-bill-wave"></i> Pay Fee
+            </button>
+            <button type="button" class="fc-btn fc-btn-muted" id="btn-open-invoices">
+                <i class="fas fa-file-invoice"></i> Invoices
+            </button>
+        </div>
+    </div>
+
+    <!-- 3-Column KPI Grid -->
+    <div class="fc-kpis">
+        <div class="fc-kpi collected">
+            <div class="fc-kpi-val">₹{{ total_collected|default:0 }}</div>
+            <div class="fc-kpi-lbl">Collected</div>
+        </div>
+        <div class="fc-kpi pending">
+            <div class="fc-kpi-val">₹{{ pending|default:0 }}</div>
+            <div class="fc-kpi-lbl">Pending</div>
+        </div>
+        <div class="fc-kpi students">
+            <div class="fc-kpi-val">{{ paid_students|default:0 }}</div>
+            <div class="fc-kpi-lbl">Paid</div>
+        </div>
+    </div>
+
+    <!-- Mobile Tabbar -->
+    <div class="fc-tabbar" role="tablist">
+        <button type="button" class="fc-tab-btn active" data-tab="payments">
+            <i class="fas fa-history"></i> Payments ({{ fee_payments|length }})
+        </button>
+        <button type="button" class="fc-tab-btn" data-tab="ledger">
+            <i class="fas fa-user-graduate"></i> Ledger
+        </button>
+    </div>
+
+    <!-- TAB 1: Recent Payments -->
+    <div id="tab-payments" class="fc-pane active">
+        <div class="fc-panel">
+            <div class="fc-panel-head">
+                <span><i class="fas fa-history"></i> Recent Payments</span>
+            </div>
+            <ul class="fc-mobile-payments" data-role="listview" data-inset="false">
+                {% for payment in fee_payments %}
+                <li class="fc-m-item">
+                    <div class="fc-m-row">
+                        <div class="fc-m-title">{{ payment.student.first_name }} {{ payment.student.last_name }}</div>
+                        <span class="fc-badge fc-badge-{{ payment.status|default:'pending' }}">{{ payment.status }}</span>
+                    </div>
+                    <div class="fc-m-sub">
+                        <strong style="color:#fff;">₹{{ payment.amount }}</strong> • {{ payment.payment_date|date:"d M Y" }}
+                    </div>
+                </li>
+                {% empty %}
+                <li class="fc-m-item" style="text-align:center; color:var(--fc-muted); padding:24px 12px;">
+                    No payments recorded yet.
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- TAB 2: Student Finance Ledger -->
+    <div id="tab-ledger" class="fc-pane">
+        <div class="fc-panel">
+            <div class="fc-panel-head">
+                <span><i class="fas fa-user-graduate"></i> Student Ledger</span>
+            </div>
+            <div class="form-group" style="margin-bottom:10px;">
+                <label for="student-select" class="fc-field-label">Select Student</label>
+                <select id="student-select" class="fc-select">
+                    <option value="">-- Choose Student --</option>
+                    {% for student in students %}
+                    <option value="{{ student.id }}">{{ student.first_name }} {{ student.last_name }} ({{ student.roll_no }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div id="student-finance-details" style="display:none;">
+                <div class="fc-mini-stats">
+                    <div class="fc-mini-stat"><span>Due</span><strong id="student-due">₹0</strong></div>
+                    <div class="fc-mini-stat"><span>Paid</span><strong id="student-paid">₹0</strong></div>
+                    <div class="fc-mini-stat"><span>Balance</span><strong id="student-balance">₹0</strong></div>
+                </div>
+
+                <div class="fc-m-row" style="margin-bottom:10px;">
+                    <strong style="font-size:13px; color:#fff;"><i class="fas fa-list" style="color:var(--fc-accent);"></i> Ledger Entries</strong>
+                    <button type="button" class="fc-btn fc-btn-muted" id="btn-open-adjustment" style="padding:6px 10px; font-size:11.5px; min-height:34px;">
+                        <i class="fas fa-sliders-h"></i> Adjust
+                    </button>
+                </div>
+
+                <ul class="fc-ledger-list" id="student-ledger-list"></ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 1. Record Fee Payment Dialog -->
+<div id="dialog-record-payment" title="Record Fee Payment" class="fc-hidden-dialog">
+    <form id="form-payment" class="fc-dialog-form">
+        <div class="form-group">
+            <label>Student *</label>
+            <select name="student" required>
+                <option value="">-- Select Student --</option>
+                {% for student in students %}<option value="{{ student.id }}">{{ student.first_name }} {{ student.last_name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="form-group"><label>Amount (₹) *</label><input type="number" name="amount" min="1" step="0.01" required></div>
+        <div class="form-group">
+            <label>Payment Method</label>
+            <select name="method">
+                <option value="cash">Cash</option>
+                <option value="bank">Bank Transfer</option>
+                <option value="gateway">Online Gateway (UPI / Card)</option>
+            </select>
+        </div>
+    </form>
+</div>
+
+<!-- 2. Bulk Invoice Generation Dialog -->
+<div id="dialog-generate-invoices" title="Bulk Invoice Generation" class="fc-hidden-dialog">
+    <form id="form-generate-invoices" class="fc-dialog-form">
+        <input type="hidden" name="institution_id" value="{{ school.id }}">
+        <div class="form-group"><label>Academic Year *</label><select name="academic_year_id" required><option value="">-- Select Academic Year --</option></select></div>
+        <div class="form-group"><label>Fee Structure *</label><select name="structure_id" required><option value="">-- Select Fee Structure --</option></select></div>
+    </form>
+</div>
+
+<!-- 3. Manual Adjustment Dialog -->
+<div id="dialog-adjustment" title="Manual Account Adjustment" class="fc-hidden-dialog">
+    <form id="form-adjustment" class="fc-dialog-form">
+        <div class="form-group">
+            <label>Adjustment Type</label>
+            <select name="adjustment_type"><option value="credit">Credit (-)</option><option value="debit">Debit (+)</option></select>
+        </div>
+        <div class="form-group"><label>Amount (₹) *</label><input type="number" name="amount" min="1" step="0.01" required></div>
+        <div class="form-group"><label>Reason</label><textarea name="reason" rows="3" placeholder="Enter reason for adjustment"></textarea></div>
+    </form>
+</div>
+
+<!-- Status Message Dialog -->
+<div id="fc-msg-dialog" title="Status" class="fc-hidden-dialog">
+    <div class="fc-msg-body">
+        <div id="fc-msg-icon" class="fc-msg-icon success">✓</div>
+        <p id="fc-msg-text" class="fc-msg-text"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(function () {
+    function getCsrfToken() {
+        const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '{{ csrf_token }}';
+    }
+
+    function dialogWidth(maxW) {
+        return Math.min(maxW || 420, Math.max(280, $(window).width() - 24));
+    }
+
+    function escapeHtml(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>')
+            .replace(/"/g, '"').replace(/'/g, ''');
+    }
+
+    // Mobile Tabs
+    $(".fc-tab-btn").on("click", function () {
+        const tab = $(this).data("tab");
+        $(".fc-tab-btn").removeClass("active");
+        $(this).addClass("active");
+        $(".fc-pane").removeClass("active");
+        $("#tab-" + tab).addClass("active");
+    });
+
+    function showStatusDialog(type, title, message, onClose) {
+        const iconMap = { success: "✓", error: "✕", warning: "!" };
+        $("#fc-msg-icon").attr("class", "fc-msg-icon " + type).text(iconMap[type] || "i");
+        $("#fc-msg-text").text(message);
+        $("#fc-msg-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: dialogWidth(340), dialogClass: "fc-dialog", title: title,
+            buttons: {
+                "OK": function () {
+                    $(this).dialog("close");
+                    if (typeof onClose === "function") onClose();
+                }
+            }
+        });
+    }
+
+    async function postForm(url, formData) {
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-CSRFToken': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin'
+            });
+            return await res.json();
+        } catch (err) {
+            return { success: false, message: 'Network या server error। कृपया फिर से प्रयास करें।' };
+        }
+    }
+
+    function makeDialog(selector, buttons) {
+        $(selector).dialog({
+            autoOpen: false, modal: true, resizable: false,
+            width: dialogWidth(420), dialogClass: "fc-dialog",
+            buttons: buttons
+        });
+    }
+
+    makeDialog("#dialog-record-payment", {
+        "Cancel": function () { $(this).dialog("close"); },
+        "Save": function () { $("#form-payment").trigger("submit"); }
+    });
+    makeDialog("#dialog-generate-invoices", {
+        "Cancel": function () { $(this).dialog("close"); },
+        "Generate": function () { $("#form-generate-invoices").trigger("submit"); }
+    });
+    makeDialog("#dialog-adjustment", {
+        "Cancel": function () { $(this).dialog("close"); },
+        "Apply": function () { $("#form-adjustment").trigger("submit"); }
+    });
+
+    $("#btn-open-payment").on("click", () => $("#dialog-record-payment").dialog("open"));
+    $("#btn-open-invoices").on("click", () => $("#dialog-generate-invoices").dialog("open"));
+    $("#btn-open-adjustment").on("click", function () {
+        if (!$("#student-select").val()) {
+            showStatusDialog("warning", "Warning", "कृपया पहले Student चुनें।");
+            return;
+        }
+        $("#dialog-adjustment").dialog("open");
+    });
+    $("#student-select").on("change", loadStudentFinance);
+
+    async function loadStudentFinance() {
+        const studentId = $("#student-select").val();
+        if (!studentId) { $("#student-finance-details").hide(); return; }
+        $("#student-finance-details").show();
+        try {
+            const balData = await fetch('/api/admin/fees/ledger/balance/?student_id=' + encodeURIComponent(studentId), { credentials: 'same-origin' }).then(r => r.json());
+            if (balData.success) {
+                $("#student-due").text('₹' + balData.total_due);
+                $("#student-paid").text('₹' + balData.total_paid);
+                $("#student-balance").text('₹' + balData.balance);
+            }
+            const ledData = await fetch('/api/admin/fees/ledger/history/?student_id=' + encodeURIComponent(studentId), { credentials: 'same-origin' }).then(r => r.json());
+            const $list = $("#student-ledger-list").empty();
+            if (ledData.success && ledData.data.length) {
+                ledData.data.forEach(row => {
+                    $list.append(`
+                        <li class="fc-ledger-card">
+                            <div class="fc-m-row">
+                                <strong style="color:#fff; font-size:13px;">${escapeHtml(row.description)}</strong>
+                                <span style="font-size:11px; color:var(--fc-muted);">${escapeHtml(row.date)}</span>
+                            </div>
+                            <div class="fc-ledger-grid">
+                                <div><span>Debit (+)</span><strong>${row.debit > 0 ? '₹' + row.debit : '-'}</strong></div>
+                                <div><span>Credit (-)</span><strong>${row.credit > 0 ? '₹' + row.credit : '-'}</strong></div>
+                                <div><span>Balance</span><strong>₹${row.balance}</strong></div>
+                            </div>
+                        </li>
+                    `);
+                });
+            } else {
+                $list.append('<li class="fc-ledger-card" style="text-align:center; color:var(--fc-muted);">No ledger entries found.</li>');
+            }
+        } catch (err) {
+            showStatusDialog("error", "Failed", "Student ledger load करने में समस्या आई।");
+        }
+    }
+
+    $("#form-payment").on("submit", async function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        const data = await postForm('/api/admin/add-fee-payment/', new FormData(this));
+        if (data.success) {
+            this.reset();
+            $("#dialog-record-payment").dialog("close");
+            showStatusDialog("success", "Success", data.message || "Payment recorded successfully!", () => location.reload());
+        } else {
+            showStatusDialog("error", "Failed", data.message || "Payment record नहीं हो सका।");
+        }
+    });
+
+    $("#form-generate-invoices").on("submit", async function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        const data = await postForm('/api/admin/fees/structures/generate/', new FormData(this));
+        if (data.success) {
+            $("#dialog-generate-invoices").dialog("close");
+            showStatusDialog("success", "Success", `Successfully generated ${data.invoices_generated || 0} invoices!`);
+        } else {
+            showStatusDialog("error", "Failed", data.message || "Invoices generate नहीं हो सके।");
+        }
+    });
+
+    $("#form-adjustment").on("submit", async function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        const fd = new FormData(this);
+        fd.append('student_id', $("#student-select").val());
+        fd.append('academic_year_id', '1');
+        const data = await postForm('/api/admin/fees/adjustments/', fd);
+        if (data.success) {
+            this.reset();
+            $("#dialog-adjustment").dialog("close");
+            showStatusDialog("success", "Success", data.message || "Adjustment applied successfully!", loadStudentFinance);
+        } else {
+            showStatusDialog("error", "Failed", data.message || "Adjustment apply नहीं हो सका।");
+        }
+    });
+
+    $(window).on("resize", function () {
+        ["#dialog-record-payment", "#dialog-generate-invoices", "#dialog-adjustment"].forEach(function (sel) {
+            const $d = $(sel);
+            if ($d.hasClass("ui-dialog-content") && $d.dialog("isOpen")) {
+                $d.dialog("option", "width", dialogWidth(420));
+            }
+        });
+    });
+
+    {% if messages %}
+        {% for message in messages %}
+            showStatusDialog(
+                "{% if 'success' in message.tags %}success{% elif 'error' in message.tags or 'danger' in message.tags %}error{% else %}warning{% endif %}",
+                "{% if 'success' in message.tags %}Success{% elif 'error' in message.tags or 'danger' in message.tags %}Failed{% else %}Notice{% endif %}",
+                "{{ message|escapejs }}"
+            );
+        {% endfor %}
+    {% endif %}
+});
+</script>
+{% endblock %}

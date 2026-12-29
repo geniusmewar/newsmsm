@@ -1,0 +1,1019 @@
+{% extends 'erpSchoolMobile/base.html' %}
+
+{% block title %}Library - {{ school.name|default:"Admin" }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --lib-bg: #0f172a;
+        --lib-surface: #0b1121;
+        --lib-card: #131c31;
+        --lib-border: #1e3a8a;
+        --lib-accent: #00bcd4;
+        --lib-text: #f1f5f9;
+        --lib-muted: #9fb4d4;
+    }
+
+    .lib-mobile-wrap {
+        width: 100%;
+        max-width: 640px;
+        margin: 0 auto;
+        color: var(--lib-text);
+        padding-bottom: 24px;
+    }
+
+    /* Compact Mobile Hero */
+    .lib-m-hero {
+        background: var(--lib-bg);
+        border: 1px solid var(--lib-border);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .lib-m-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #172554;
+        border: 1px solid #3b82f6;
+        color: #7dd3fc;
+        font-size: 11px;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+    .lib-m-hero h1 {
+        margin: 0 0 4px;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 22px;
+        font-weight: 700;
+        color: #fff;
+        line-height: 1.2;
+    }
+    .lib-m-hero p {
+        margin: 0 0 12px;
+        font-size: 12px;
+        color: var(--lib-muted);
+        line-height: 1.4;
+    }
+    .lib-hero-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    /* 3-Column Compact KPI Grid */
+    .lib-kpis {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .lib-kpi {
+        background: #141c34;
+        border: 1px solid #263554;
+        border-radius: 14px;
+        padding: 11px 8px;
+        text-align: center;
+    }
+    .lib-kpi.blue { border-top: 3px solid #598cff; }
+    .lib-kpi.orange { border-top: 3px solid #ff9f43; }
+    .lib-kpi.red { border-top: 3px solid #ff6b6b; }
+    .lib-kpi strong {
+        display: block;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 24px;
+        color: #fff;
+        line-height: 1.05;
+    }
+    .lib-kpi span {
+        font-size: 10px;
+        color: var(--lib-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    /* Tabs */
+    .lib-tabbar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        padding: 6px;
+        background: #090f20;
+        border: 1px solid var(--lib-border);
+        border-radius: 14px;
+        margin-bottom: 12px;
+    }
+    .lib-tab-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 9px 10px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--lib-muted);
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .lib-tab-btn.active {
+        color: #fff;
+        background: linear-gradient(135deg, #3949ab, #00838f);
+        border-color: var(--lib-accent);
+    }
+    .lib-pane { display: none; }
+    .lib-pane.active { display: block; }
+
+    /* Cards & Lists */
+    .lib-card {
+        background: var(--lib-bg);
+        border: 1px solid var(--lib-border);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .lib-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #1e293b;
+    }
+    .lib-head h3 {
+        margin: 0;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 18px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .lib-mobile-list {
+        display: grid;
+        gap: 10px;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .lib-mcard {
+        background: var(--lib-card);
+        border: 1px solid #263554;
+        border-radius: 14px;
+        padding: 12px;
+    }
+    .lib-mcard-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+    .book-title {
+        font-weight: 700;
+        font-size: 14px;
+        color: #fff;
+        display: block;
+    }
+    .book-author {
+        font-size: 11.5px;
+        color: var(--lib-muted);
+        display: block;
+    }
+    .lib-mcard-meta {
+        font-size: 12px;
+        color: #cbd5e1;
+        display: grid;
+        gap: 4px;
+        margin-bottom: 10px;
+        background: var(--lib-surface);
+        border: 1px solid #1e293b;
+        border-radius: 10px;
+        padding: 8px 10px;
+    }
+    .cat-pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(89, 140, 255, 0.16);
+        color: #7dd3fc;
+        font-size: 10.5px;
+        font-weight: 600;
+    }
+    .lib-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .badge-available { background: #064e3b; color: #34d399; border: 1px solid #10b981; }
+    .badge-issued { background: #78350f; color: #fbbf24; border: 1px solid #f59e0b; }
+    .badge-overdue, .badge-inactive { background: #4c1d24; color: #ff8a80; border: 1px solid #ef4444; }
+
+    /* Buttons */
+    .lib-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 9px 12px;
+        border: none;
+        border-radius: 10px;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        min-height: 38px;
+    }
+    .lib-btn:active { transform: scale(0.97); }
+    .lib-btn-primary { background: linear-gradient(135deg, #3949ab, #00838f); color: #fff; }
+    .lib-btn-success { background: #064e3b; color: #34d399; border: 1px solid #10b981; }
+    .lib-btn-info { background: #1e3a5f; color: #7dd3fc; border: 1px solid #3b82f6; }
+    .lib-btn-danger { background: #4c1d24; color: #ff8a80; border: 1px solid #ef4444; }
+    .lib-btn-sm { padding: 6px 10px; font-size: 11.5px; min-height: 34px; border-radius: 8px; }
+
+    .lib-actions-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+    .lib-actions-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    /* Issue Log inside Return Dialog */
+    .issue-log {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 8px;
+    }
+    .issue-log li {
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--lib-surface);
+        border: 1px solid #263554;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    /* Mobile Forms (Single Column) */
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+    .form-field label {
+        display: block;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #cbd5e1;
+        margin-bottom: 4px;
+        font-weight: 600;
+    }
+    .form-field input,
+    .form-field select,
+    .form-field textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 11px;
+        background: var(--lib-surface);
+        border: 1px solid #334155;
+        border-radius: 9px;
+        color: #fff;
+        font-size: 13px;
+        font-family: inherit;
+        min-height: 40px;
+    }
+    .form-field input:focus,
+    .form-field select:focus,
+    .form-field textarea:focus {
+        outline: none;
+        border-color: var(--lib-accent);
+        box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.25);
+    }
+    .form-field select option { background: var(--lib-bg); color: #fff; }
+
+    /* Solid Dark Dialogs */
+    .ui-dialog.lib-dialog {
+        background: var(--lib-bg) !important;
+        color: var(--lib-text) !important;
+        border: 2px solid var(--lib-accent) !important;
+        border-radius: 16px !important;
+        padding: 0 !important;
+        max-width: 96vw !important;
+        z-index: 2001 !important;
+        overflow: hidden;
+    }
+    .ui-dialog.lib-dialog .ui-dialog-titlebar {
+        background: #172554 !important;
+        border: none !important;
+        border-bottom: 1px solid var(--lib-accent) !important;
+        color: #fff !important;
+        padding: 12px 14px !important;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+    }
+    .ui-dialog.lib-dialog .ui-dialog-content {
+        background: var(--lib-bg) !important;
+        color: var(--lib-text) !important;
+        padding: 14px !important;
+        max-height: 68vh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .ui-dialog.lib-dialog .ui-dialog-buttonpane {
+        background: var(--lib-surface) !important;
+        border-top: 1px solid #1e293b !important;
+        margin: 0 !important;
+        padding: 10px 12px !important;
+    }
+    .ui-dialog.lib-dialog .ui-dialog-buttonset {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+    }
+    .ui-dialog.lib-dialog .ui-dialog-buttonset button {
+        flex: 1;
+        margin: 0 !important;
+        background: #1e293b !important;
+        color: var(--lib-text) !important;
+        border: 1px solid #475569 !important;
+        border-radius: 9px !important;
+        padding: 10px !important;
+        font-weight: 600 !important;
+        font-size: 13px !important;
+    }
+    .ui-dialog.lib-dialog .ui-dialog-buttonset button:last-child {
+        background: linear-gradient(135deg, #3949ab, #00838f) !important;
+        border-color: var(--lib-accent) !important;
+        color: #fff !important;
+    }
+
+    .lib-msg-body { text-align: center; padding: 8px 4px; }
+    .lib-msg-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+    .lib-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+    .lib-msg-icon.error { background: #4c1d24; color: #ff8a80; border: 2px solid #ef4444; }
+    .lib-msg-icon.warning { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+    .lib-msg-text { font-size: 14px; color: #e2e8f0; line-height: 1.45; margin: 0; }
+    .lib-hidden { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="lib-mobile-wrap" data-role="page" data-enhance="false">
+    <!-- Hero -->
+    <div class="lib-m-hero">
+        <div class="lib-m-badge"><i class="fas fa-book-open"></i> Library Management</div>
+        <h1>Library</h1>
+        <p>Books, issue/return records, overdue returns, and membership plans.</p>
+        <div class="lib-hero-actions">
+            <button type="button" class="lib-btn lib-btn-primary" id="btnAddBook">
+                <i class="fas fa-plus"></i> Add Book
+            </button>
+            <button type="button" class="lib-btn lib-btn-info" id="btnAddPlan">
+                <i class="fas fa-id-badge"></i> Add Plan
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="lib-kpis">
+        <div class="lib-kpi blue">
+            <strong>{{ total_books|default:0 }}</strong>
+            <span>Total Books</span>
+        </div>
+        <div class="lib-kpi orange">
+            <strong>{{ books_issued|default:0 }}</strong>
+            <span>Issued</span>
+        </div>
+        <div class="lib-kpi red">
+            <strong>{{ overdue|default:0 }}</strong>
+            <span>Overdue</span>
+        </div>
+    </div>
+
+    <!-- Mobile Tabbar -->
+    <div class="lib-tabbar" role="tablist">
+        <button type="button" class="lib-tab-btn active" data-tab="books">
+            <i class="fas fa-book-reader"></i> Books ({{ books|length }})
+        </button>
+        <button type="button" class="lib-tab-btn" data-tab="plans">
+            <i class="fas fa-id-badge"></i> Plans ({{ plans|length }})
+        </button>
+    </div>
+
+    <!-- TAB 1: Library Books -->
+    <div id="tab-books" class="lib-pane active">
+        <div class="lib-card">
+            <div class="lib-head">
+                <h3><i class="fas fa-book-reader"></i> Library Books</h3>
+                <button type="button" class="lib-btn lib-btn-primary lib-btn-sm" id="btnAddBook2">
+                    <i class="fas fa-plus"></i> Add
+                </button>
+            </div>
+            <ul class="lib-mobile-list" data-role="listview" data-inset="false">
+                {% for book in books %}
+                <li class="lib-mcard">
+                    <div class="lib-mcard-head">
+                        <div style="min-width:0;">
+                            <span class="book-title">{{ book.title }}</span>
+                            <span class="book-author">by {{ book.author|default:"Unknown" }}</span>
+                        </div>
+                        <span class="lib-badge {% if book.status == 'available' %}badge-available{% elif book.status == 'issued' %}badge-issued{% elif book.status == 'overdue' %}badge-overdue{% else %}badge-inactive{% endif %}">
+                            {{ book.status|title }}
+                        </span>
+                    </div>
+                    <div class="lib-mcard-meta">
+                        <span><strong>ID:</strong> {{ book.book_id|default:"—" }} · <span class="cat-pill">{{ book.category|default:"General" }}</span></span>
+                        <span><strong>Copies:</strong> {{ book.copies_available }}/{{ book.copies_total }} available</span>
+                    </div>
+                    <div class="lib-actions-row">
+                        {% if book.copies_available > 0 %}
+                        <button type="button" class="lib-btn lib-btn-success lib-btn-sm js-issue-book" data-id="{{ book.id }}">
+                            <i class="fas fa-arrow-right"></i> Issue
+                        </button>
+                        {% else %}
+                        <button type="button" class="lib-btn lib-btn-primary lib-btn-sm js-return-book" data-id="{{ book.id }}">
+                            <i class="fas fa-undo"></i> Return
+                        </button>
+                        {% endif %}
+                        <button type="button" class="lib-btn lib-btn-info lib-btn-sm js-edit-book" data-id="{{ book.id }}">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button type="button" class="lib-btn lib-btn-danger lib-btn-sm js-del-book" data-id="{{ book.id }}" data-title="{{ book.title }}">
+                            <i class="fas fa-trash"></i> Del
+                        </button>
+                    </div>
+                </li>
+                {% empty %}
+                <li class="lib-mcard" style="text-align:center; color:#9fb4d4; padding:24px 12px;">
+                    कोई book नहीं मिली। शुरू करने के लिए Add Book पर क्लिक करें।
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- TAB 2: Membership Plans -->
+    <div id="tab-plans" class="lib-pane">
+        <div class="lib-card">
+            <div class="lib-head">
+                <h3><i class="fas fa-id-badge"></i> Membership Plans</h3>
+                <button type="button" class="lib-btn lib-btn-primary lib-btn-sm" id="btnAddPlan2">
+                    <i class="fas fa-plus"></i> Add
+                </button>
+            </div>
+            <ul class="lib-mobile-list" data-role="listview" data-inset="false">
+                {% for plan in plans %}
+                <li class="lib-mcard">
+                    <div class="lib-mcard-head">
+                        <div style="min-width:0;">
+                            <span class="book-title">{{ plan.name }}</span>
+                            {% if plan.description %}<span class="book-author">{{ plan.description|truncatechars:60 }}</span>{% endif %}
+                        </div>
+                        <span class="lib-badge {% if plan.is_active %}badge-available{% else %}badge-inactive{% endif %}">
+                            {% if plan.is_active %}Active{% else %}Inactive{% endif %}
+                        </span>
+                    </div>
+                    <div class="lib-mcard-meta">
+                        <span><strong>Type:</strong> <span class="cat-pill">{{ plan.get_plan_type_display }}</span></span>
+                        <span><strong>Limit:</strong> {{ plan.max_books }} books · {{ plan.max_days }} days · ₹{{ plan.fine_per_day }}/day</span>
+                    </div>
+                    <div class="lib-actions-2">
+                        <button type="button" class="lib-btn lib-btn-info lib-btn-sm js-edit-plan" data-id="{{ plan.id }}">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button type="button" class="lib-btn lib-btn-danger lib-btn-sm js-del-plan" data-id="{{ plan.id }}" data-name="{{ plan.name }}">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </div>
+                </li>
+                {% empty %}
+                <li class="lib-mcard" style="text-align:center; color:#9fb4d4; padding:24px 12px;">
+                    कोई plan नहीं मिला। Add Plan पर क्लिक करें।
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- 1. Add / Edit Book Dialog -->
+<div id="dialog-book" title="Add Book" class="lib-hidden">
+    <form id="bookForm">
+        <input type="hidden" name="id" id="book_id_field">
+        <div class="form-grid">
+            <div class="form-field"><label>Book ID</label><input type="text" name="book_id" id="form_book_id" placeholder="e.g., BK-101"></div>
+            <div class="form-field"><label>Title *</label><input type="text" name="title" id="form_title" required placeholder="Book title"></div>
+            <div class="form-field"><label>Author</label><input type="text" name="author" id="form_author" placeholder="Author name"></div>
+            <div class="form-field"><label>ISBN</label><input type="text" name="isbn" id="form_isbn" placeholder="ISBN number"></div>
+            <div class="form-field"><label>Category</label><input type="text" name="category" id="form_category" placeholder="e.g., Science, Maths"></div>
+            <div class="form-field"><label>Publisher</label><input type="text" name="publisher" id="form_publisher"></div>
+            <div class="form-field"><label>Edition</label><input type="text" name="edition" id="form_edition"></div>
+            <div class="form-field"><label>Shelf / Rack</label><input type="text" name="shelf" id="form_shelf" placeholder="e.g., A-12"></div>
+            <div class="form-field"><label>Total Copies *</label><input type="number" name="copies_total" id="form_copies_total" min="1" value="1" required></div>
+            <div class="form-field" id="activeRow" style="display:none;">
+                <label style="display:flex; align-items:center; gap:8px; text-transform:none; color:#e2e8f0;">
+                    <input type="checkbox" name="is_active" id="form_is_active" checked style="width:auto; min-height:auto;"> Active
+                </label>
+            </div>
+            <div class="form-field"><label>Description</label><textarea name="description" id="form_description" rows="2"></textarea></div>
+        </div>
+    </form>
+</div>
+
+<!-- 2. Issue Book Dialog -->
+<div id="dialog-issue" title="Issue Book" class="lib-hidden">
+    <form id="issueForm">
+        <input type="hidden" name="book_id" id="issue_book_id">
+        <div class="form-grid">
+            <div class="form-field">
+                <label>Borrower Type</label>
+                <select id="borrower_type">
+                    <option value="student">Existing Student</option>
+                    <option value="name">Free-form Name (staff / guest)</option>
+                </select>
+            </div>
+            <div class="form-field" id="studentField">
+                <label>Student</label>
+                <select name="student_id" id="issue_student_id">
+                    <option value="">— Select student —</option>
+                </select>
+            </div>
+            <div class="form-field" id="nameField" style="display:none;">
+                <label>Borrower Name</label>
+                <input type="text" name="borrower_name" id="issue_borrower_name" placeholder="Enter borrower name">
+            </div>
+            <div class="form-field">
+                <label>Membership Plan</label>
+                <select name="plan_id" id="issue_plan_id">
+                    <option value="">— No plan (manual) —</option>
+                </select>
+                <small id="plan_hint" style="color:#9fb4d4; font-size:11px; display:block; margin-top:4px;"></small>
+            </div>
+            <div class="form-field"><label>Issue Date</label><input type="date" name="issue_date" id="issue_issue_date" disabled></div>
+            <div class="form-field"><label>Due Date</label><input type="date" name="due_date" id="issue_due_date"></div>
+            <div class="form-field"><label>Remarks</label><textarea name="remarks" id="issue_remarks" rows="2"></textarea></div>
+        </div>
+    </form>
+</div>
+
+<!-- 3. Return Book Dialog -->
+<div id="dialog-return" title="Return Book" class="lib-hidden">
+    <ul id="returnIssueList" class="issue-log"></ul>
+</div>
+
+<!-- 4. Add / Edit Membership Plan Dialog -->
+<div id="dialog-plan" title="Add Plan" class="lib-hidden">
+    <form id="planForm">
+        <input type="hidden" name="id" id="plan_id_field">
+        <div class="form-grid">
+            <div class="form-field"><label>Plan Name *</label><input type="text" name="name" id="plan_form_name" required placeholder="e.g. Student Plan"></div>
+            <div class="form-field">
+                <label>Plan Type *</label>
+                <select name="plan_type" id="plan_form_type" required>
+                    <option value="student">Student</option>
+                    <option value="teacher">Teacher / Staff</option>
+                    <option value="guest">Guest</option>
+                    <option value="custom">Custom</option>
+                </select>
+            </div>
+            <div class="form-field"><label>Max Books at Once</label><input type="number" name="max_books" id="plan_form_max_books" min="1" value="2"></div>
+            <div class="form-field"><label>Max Loan Days</label><input type="number" name="max_days" id="plan_form_max_days" min="1" value="14"></div>
+            <div class="form-field"><label>Fine per Day (₹)</label><input type="number" name="fine_per_day" id="plan_form_fine" min="0" step="0.01" value="0"></div>
+            <div class="form-field" id="planActiveRow" style="display:none;">
+                <label style="display:flex; align-items:center; gap:8px; text-transform:none; color:#e2e8f0;">
+                    <input type="checkbox" name="is_active" id="plan_form_active" checked style="width:auto; min-height:auto;"> Active
+                </label>
+            </div>
+            <div class="form-field"><label>Description</label><textarea name="description" id="plan_form_description" rows="2" placeholder="Plan details / eligibility notes"></textarea></div>
+        </div>
+    </form>
+</div>
+
+<!-- Status Message Dialog -->
+<div id="lib-msg-dialog" title="Status" class="lib-hidden">
+    <div class="lib-msg-body">
+        <div id="lib-msg-icon" class="lib-msg-icon success">✓</div>
+        <p id="lib-msg-text" class="lib-msg-text"></p>
+    </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div id="lib-confirm-dialog" title="Confirm Action" class="lib-hidden">
+    <p id="lib-confirm-text" style="margin:0; font-size:14px; text-align:center;"></p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(function () {
+    const CSRF = '{{ csrf_token }}';
+    function getCookie(name) {
+        const match = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)'));
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+    const csrfToken = getCookie('csrftoken') || CSRF;
+
+    function dialogWidth(maxW) {
+        return Math.min(maxW || 460, Math.max(280, $(window).width() - 24));
+    }
+
+    // Tabs
+    $(".lib-tab-btn").on("click", function () {
+        const tab = $(this).data("tab");
+        $(".lib-tab-btn").removeClass("active");
+        $(this).addClass("active");
+        $(".lib-pane").removeClass("active");
+        $("#tab-" + tab).addClass("active");
+    });
+
+    function showStatusDialog(type, title, message, onClose) {
+        const iconMap = { success: "✓", error: "✕", warning: "!" };
+        $("#lib-msg-icon").attr("class", "lib-msg-icon " + type).text(iconMap[type] || "i");
+        $("#lib-msg-text").text(message);
+        $("#lib-msg-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: dialogWidth(340),
+            dialogClass: "lib-dialog", title: title,
+            buttons: {
+                "OK": function () {
+                    $(this).dialog("close");
+                    if (typeof onClose === "function") onClose();
+                }
+            }
+        });
+    }
+
+    function showConfirmDialog(message, onConfirm) {
+        $("#lib-confirm-text").text(message);
+        $("#lib-confirm-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: dialogWidth(340),
+            dialogClass: "lib-dialog",
+            buttons: {
+                "Cancel": function () { $(this).dialog("close"); },
+                "Confirm": function () {
+                    $(this).dialog("close");
+                    if (typeof onConfirm === "function") onConfirm();
+                }
+            }
+        });
+    }
+
+    async function apiPost(url, formData) {
+        const resp = await fetch(url, {
+            method: 'POST', body: formData,
+            headers: { 'X-CSRFToken': csrfToken, 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin'
+        });
+        return resp.json();
+    }
+    async function apiGet(url) {
+        const resp = await fetch(url, { credentials: 'same-origin' });
+        return resp.json();
+    }
+    function escapeHtml(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>')
+            .replace(/"/g, '"').replace(/'/g, ''');
+    }
+
+    // 1. Book Dialog
+    $("#dialog-book").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: dialogWidth(460), dialogClass: "lib-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save Book": function () { $("#bookForm").trigger("submit"); }
+        }
+    });
+
+    $("#btnAddBook, #btnAddBook2").on("click", function () {
+        $("#bookForm")[0].reset();
+        $("#book_id_field").val("");
+        $("#form_copies_total").val(1);
+        $("#activeRow").hide();
+        $("#dialog-book").dialog("option", "title", "Add Book").dialog("open");
+    });
+
+    $(document).on("click", ".js-edit-book", async function () {
+        const bookId = $(this).data("id");
+        try {
+            const resp = await apiGet(`/institutions/api/get-book/${bookId}/`);
+            if (!resp.success) return showStatusDialog("error", "Failed", resp.message || "Book load नहीं हो सकी।");
+            const b = resp.book;
+            $("#book_id_field").val(b.id);
+            $("#form_book_id").val(b.book_id);
+            $("#form_title").val(b.title);
+            $("#form_author").val(b.author);
+            $("#form_isbn").val(b.isbn);
+            $("#form_category").val(b.category);
+            $("#form_publisher").val(b.publisher);
+            $("#form_edition").val(b.edition);
+            $("#form_shelf").val(b.shelf);
+            $("#form_copies_total").val(b.copies_total);
+            $("#form_description").val(b.description);
+            $("#form_is_active").prop("checked", b.is_active);
+            $("#activeRow").show();
+            $("#dialog-book").dialog("option", "title", "Edit: " + b.title).dialog("open");
+        } catch (e) {
+            showStatusDialog("error", "Failed", "Network error: " + e.message);
+        }
+    });
+
+    $("#bookForm").on("submit", async function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        const fd = new FormData(this);
+        const url = fd.get('id') ? '/institutions/api/edit-book/' : '/institutions/api/add-book/';
+        try {
+            const resp = await apiPost(url, fd);
+            if (resp.success) {
+                $("#dialog-book").dialog("close");
+                showStatusDialog("success", "Success", resp.message || "Book saved successfully!", () => location.reload());
+            } else {
+                showStatusDialog("error", "Failed", resp.message || "Save failed.");
+            }
+        } catch (err) {
+            showStatusDialog("error", "Failed", "Network error: " + err.message);
+        }
+    });
+
+    $(document).on("click", ".js-del-book", function () {
+        const bookId = $(this).data("id");
+        const title = $(this).data("title");
+        showConfirmDialog(`क्या आप वाकई '${title}' को डिलीट करना चाहते हैं?`, async function () {
+            const fd = new FormData();
+            fd.append('id', bookId);
+            try {
+                const resp = await apiPost('/institutions/api/delete-book/', fd);
+                if (resp.success) {
+                    showStatusDialog("success", "Success", resp.message || "Book deleted.", () => location.reload());
+                } else {
+                    showStatusDialog("error", "Failed", resp.message || "Delete failed.");
+                }
+            } catch (err) {
+                showStatusDialog("error", "Failed", "Network error: " + err.message);
+            }
+        });
+    });
+
+    // 2. Issue Book Dialog
+    let _studentsCache = null;
+    let _plansCache = null;
+    async function loadStudents() {
+        if (!_studentsCache) _studentsCache = (await apiGet('/institutions/api/get-students-for-library/')).students || [];
+        return _studentsCache;
+    }
+    async function loadPlans() {
+        if (!_plansCache) _plansCache = (await apiGet('/institutions/api/list-library-plans/')).plans || [];
+        return _plansCache;
+    }
+
+    $("#borrower_type").on("change", function () {
+        const isStudent = this.value === 'student';
+        $("#studentField").toggle(isStudent);
+        $("#nameField").toggle(!isStudent);
+    });
+
+    $("#issue_plan_id").on("change", function () {
+        const opt = $(this).find(":selected");
+        if (!opt.val()) { $("#plan_hint").text(""); return; }
+        const maxDays = parseInt(opt.data("maxDays") || "14", 10);
+        $("#plan_hint").text(`Max ${opt.data("maxBooks")} book(s) · ${maxDays}-day loan · ₹${opt.data("fine")}/day overdue`);
+        const due = new Date();
+        due.setDate(due.getDate() + maxDays);
+        $("#issue_due_date").val(due.toISOString().slice(0, 10));
+    });
+
+    $("#dialog-issue").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: dialogWidth(460), dialogClass: "lib-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Issue Book": function () { $("#issueForm").trigger("submit"); }
+        }
+    });
+
+    $(document).on("click", ".js-issue-book", async function () {
+        const bookId = $(this).data("id");
+        $("#issueForm")[0].reset();
+        $("#issue_book_id").val(bookId);
+        $("#borrower_type").val("student").trigger("change");
+
+        const today = new Date(), due = new Date();
+        due.setDate(today.getDate() + 14);
+        $("#issue_issue_date").val(today.toISOString().slice(0, 10));
+        $("#issue_due_date").val(due.toISOString().slice(0, 10));
+
+        try {
+            const [plans, students] = await Promise.all([loadPlans(), loadStudents()]);
+            const $planSel = $("#issue_plan_id").empty().append('<option value="">— No plan (manual) —</option>');
+            plans.forEach(p => {
+                $planSel.append($("<option>")
+                    .val(p.id)
+                    .text(`${p.name} (${p.plan_type_display} · ${p.max_books} books · ${p.max_days} days)`)
+                    .attr({ "data-max-books": p.max_books, "data-max-days": p.max_days, "data-fine": p.fine_per_day }));
+            });
+            const defPlan = plans.find(p => p.plan_type === 'student');
+            if (defPlan) $planSel.val(defPlan.id).trigger("change");
+
+            const $stuSel = $("#issue_student_id").empty().append('<option value="">— Select student —</option>');
+            students.forEach(s => $stuSel.append($("<option>").val(s.id).text(s.name)));
+
+            $("#dialog-issue").dialog("open");
+        } catch (err) {
+            showStatusDialog("error", "Failed", "Students/Plans load नहीं हो सके।");
+        }
+    });
+
+    $("#issueForm").on("submit", async function (e) {
+        e.preventDefault();
+        try {
+            const resp = await apiPost('/institutions/api/issue-book/', new FormData(this));
+            if (resp.success) {
+                $("#dialog-issue").dialog("close");
+                showStatusDialog("success", "Success", resp.message || "Book issued successfully!", () => location.reload());
+            } else {
+                showStatusDialog("error", "Failed", resp.message || "Issue failed.");
+            }
+        } catch (err) {
+            showStatusDialog("error", "Failed", "Network error: " + err.message);
+        }
+    });
+
+    // 3. Return Book Dialog
+    $("#dialog-return").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: dialogWidth(440), dialogClass: "lib-dialog",
+        buttons: { "Close": function () { $(this).dialog("close"); } }
+    });
+
+    $(document).on("click", ".js-return-book", async function () {
+        const bookId = $(this).data("id");
+        try {
+            const resp = await apiGet(`/institutions/api/get-book-issues/${bookId}/`);
+            const $list = $("#returnIssueList").empty();
+            const open = (resp.issues || []).filter(i => i.status !== 'returned');
+            if (!open.length) {
+                $list.append('<li style="text-align:center; color:#9fb4d4;">No open issues to return.</li>');
+            } else {
+                open.forEach(i => {
+                    $list.append(`
+                        <li>
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                <div>
+                                    <strong>${escapeHtml(i.borrower)}</strong>
+                                    <small style="display:block; color:#9fb4d4;">Issued ${i.issue_date} · Due ${i.due_date || '—'}</small>
+                                </div>
+                                <span class="lib-badge ${i.status === 'overdue' ? 'badge-overdue' : 'badge-issued'}">${i.status}</span>
+                            </div>
+                            <button type="button" class="lib-btn lib-btn-success lib-btn-sm js-mark-returned" data-id="${i.id}">
+                                <i class="fas fa-undo"></i> Mark Returned
+                            </button>
+                        </li>
+                    `);
+                });
+            }
+            $("#dialog-return").dialog("option", "title", "Return: " + (resp.title || "Book")).dialog("open");
+        } catch (err) {
+            showStatusDialog("error", "Failed", "Issue history load नहीं हो सकी।");
+        }
+    });
+
+    $(document).on("click", ".js-mark-returned", async function () {
+        const issueId = $(this).data("id");
+        const fd = new FormData();
+        fd.append('issue_id', issueId);
+        try {
+            const resp = await apiPost('/institutions/api/return-book/', fd);
+            if (resp.success) {
+                $("#dialog-return").dialog("close");
+                showStatusDialog("success", "Success", resp.message || "Book returned successfully!", () => location.reload());
+            } else {
+                showStatusDialog("error", "Failed", resp.message || "Return failed.");
+            }
+        } catch (err) {
+            showStatusDialog("error", "Failed", "Network error: " + err.message);
+        }
+    });
+
+    // 4. Plan Dialog
+    $("#dialog-plan").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: dialogWidth(460), dialogClass: "lib-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save Plan": function () { $("#planForm").trigger("submit"); }
+        }
+    });
+
+    $("#btnAddPlan, #btnAddPlan2").on("click", function () {
+        $("#planForm")[0].reset();
+        $("#plan_id_field").val("");
+        $("#plan_form_max_books").val(2);
+        $("#plan_form_max_days").val(14);
+        $("#plan_form_fine").val(0);
+        $("#planActiveRow").hide();
+        $("#dialog-plan").dialog("option", "title", "Add Plan").dialog("open");
+    });
+
+    $(document).on("click", ".js-edit-plan", async function () {
+        const planId = $(this).data("id");
+        try {
+            const resp = await apiGet(`/institutions/api/get-library-plan/${planId}/`);
+            if (!resp.success) return showStatusDialog("error", "Failed", resp.message || "Plan load नहीं हो सका।");
+            const p = resp.plan;
+            $("#plan_id_field").val(p.id);
+            $("#plan_form_name").val(p.name);
+            $("#plan_form_type").val(p.plan_type);
+            $("#plan_form_max_books").val(p.max_books);
+            $("#plan_form_max_days").val(p.max_days);
+            $("#plan_form_fine").val(p.fine_per_day);
+            $("#plan_form_description").val(p.description);
+            $("#plan_form_active").prop("checked", p.is_active);
+            $("#planActiveRow").show();
+            $("#dialog-plan").dialog("option", "title", "Edit: " + p.name).dialog("open");
+        } catch (err) {
+            showStatusDialog("error", "Failed", "Network error: " + err.message);
+        }
+    });
+
+    $("#planForm").on("submit", async function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        const fd = new FormData(this);
+        const url = fd.get('id') ? '/institutions/api/edit-library-plan/' : '/institutions/api/add-library-plan/';
+        try {
+            const resp = await apiPost(url, fd);
+            if (resp.success) {
+                $("#dialog-plan").dialog("close");
+                showStatusDialog("success", "Success", resp.message || "Plan saved successfully!", () => location.reload());
+            } else {
+                showStatusDialog("error", "Failed", resp.message || "Save failed.");
+            }
+        } catch (err) {
+            showStatusDialog("error", "Failed", "Network error: " + err.message);
+        }
+    });
+
+    $(document).on("click", ".js-del-plan", function () {
+        const planId = $(this).data("id");
+        const name = $(this).data("name");
+        showConfirmDialog(`क्या आप वाकई '${name}' Plan को डिलीट करना चाहते हैं?`, async function () {
+            const fd = new FormData();
+            fd.append('id', planId);
+            try {
+                const resp = await apiPost('/institutions/api/delete-library-plan/', fd);
+                if (resp.success) {
+                    showStatusDialog("success", "Success", resp.message || "Plan deleted.", () => location.reload());
+                } else {
+                    showStatusDialog("error", "Failed", resp.message || "Delete failed.");
+                }
+            } catch (err) {
+                showStatusDialog("error", "Failed", "Network error: " + err.message);
+            }
+        });
+    });
+
+    // Show Django server messages (if any)
+    {% if messages %}
+        {% for message in messages %}
+            showStatusDialog(
+                "{% if 'success' in message.tags %}success{% elif 'error' in message.tags or 'danger' in message.tags %}error{% else %}warning{% endif %}",
+                "{% if 'success' in message.tags %}Success{% elif 'error' in message.tags or 'danger' in message.tags %}Failed{% else %}Notice{% endif %}",
+                "{{ message|escapejs }}"
+            );
+        {% endfor %}
+    {% endif %}
+});
+</script>
+{% endblock %}
+```[cite: 17, 18]

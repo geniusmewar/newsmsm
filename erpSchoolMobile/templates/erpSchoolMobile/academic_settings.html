@@ -1,0 +1,362 @@
+{% extends 'erpSchoolMobile/base_back.html' %}
+{% load static %}
+
+{% block title %}Academic Settings - {{ school.name }}{% endblock %}
+{% block header_title %}Academic Settings{% endblock %}
+
+{% block extra_css %}
+<style>
+    .mas-wrap { padding-bottom: 12px; color: #f1f5f9; }
+
+    /* Hero Banner */
+    .mas-hero {
+        background: linear-gradient(135deg, #0a1128 0%, #172554 100%);
+        border: 1px solid #1e3a8a;
+        border-radius: 18px;
+        padding: 16px;
+        margin-bottom: 14px;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    .mas-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: rgba(89, 140, 255, 0.16);
+        border: 1px solid #3b82f6;
+        color: #7dd3fc;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        margin-bottom: 8px;
+    }
+    .mas-hero h1 {
+        margin: 0;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 24px;
+        line-height: 1.15;
+        color: #fff;
+    }
+    .mas-hero p {
+        margin: 6px 0 0;
+        color: #9fb4d4;
+        font-size: 13px;
+    }
+
+    /* Search Box */
+    .mas-search-card {
+        background: #0f172a;
+        border: 1px solid #1e3a8a;
+        border-radius: 14px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+    }
+
+    /* Module Cards Grid */
+    .mas-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+    .mas-tile {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+        background: #0f172a;
+        border: 1px solid #1e3a8a;
+        border-radius: 16px;
+        padding: 13px;
+        text-decoration: none;
+        color: #f1f5f9;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+        transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .mas-tile:active {
+        transform: scale(0.98);
+        border-color: var(--accent);
+    }
+    .mas-tile-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .mas-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 16px;
+        flex-shrink: 0;
+    }
+    .mas-count {
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 26px;
+        font-weight: 700;
+        color: #fff;
+        line-height: 1;
+    }
+    .mas-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: #cbd5e1;
+    }
+
+    /* Icon Gradients */
+    .ic-classes { background: linear-gradient(135deg, #3949ab, #00bcd4); }
+    .ic-sections { background: linear-gradient(135deg, #00796b, #26a69a); }
+    .ic-sessions { background: linear-gradient(135deg, #1b5e20, #26de81); }
+    .ic-terms { background: linear-gradient(135deg, #e65100, #ff9f43); }
+    .ic-exams { background: linear-gradient(135deg, #c62828, #ff6b6b); }
+    .ic-shifts { background: linear-gradient(135deg, #00838f, #26c6da); }
+    .ic-mediums { background: linear-gradient(135deg, #ef6c00, #ffb74d); }
+    .ic-categories { background: linear-gradient(135deg, #6a1b9a, #ab47bc); }
+    .ic-subjects { background: linear-gradient(135deg, #1565c0, #42a5f5); }
+    .ic-religions { background: linear-gradient(135deg, #ad1457, #ff8a80); }
+    .ic-periods { background: linear-gradient(135deg, #0277bd, #4fc3f7); }
+    .ic-streams { background: linear-gradient(135deg, #4527a0, #7e57c2); }
+    .ic-grades { background: linear-gradient(135deg, #2e7d32, #66bb6a); }
+
+    /* Compact List View */
+    .mas-list-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px;
+        background: #0f172a;
+        border: 1px solid #1e3a8a;
+        border-radius: 14px;
+        margin-bottom: 8px;
+        text-decoration: none;
+        color: #f1f5f9;
+    }
+    .mas-list-left { display: flex; align-items: center; gap: 12px; }
+    .mas-pill {
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #131c31;
+        border: 1px solid #263554;
+        color: #38bdf8;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 16px;
+        font-weight: 700;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mas-wrap" data-role="page" data-enhance="false">
+    <!-- Hero -->
+    <section class="mas-hero">
+        <div class="mas-badge"><i class="fas fa-graduation-cap"></i> Academic Settings</div>
+        <h1>{{ school.name }}</h1>
+        <p>Configure classes, sessions, exams, shifts, subjects, and grades.</p>
+    </section>
+
+    <!-- Search -->
+    <div class="mas-search-card">
+        <input type="search" id="masSearchInput" class="m-input" placeholder="Search setting (e.g. classes, exams, grades)...">
+    </div>
+
+    <!-- Dynamic Tabbar (compatible with base_3.html) -->
+    <div class="m-tabbar" data-role="navbar" role="tablist">
+        <button type="button" class="m-tab-btn active" data-tab="grid">
+            <i class="fas fa-th-large"></i> Grid View
+        </button>
+        <button type="button" class="m-tab-btn" data-tab="list">
+            <i class="fas fa-list"></i> Compact List
+        </button>
+    </div>
+
+    <!-- TAB 1: Grid View -->
+    <div id="tab-grid" class="m-tab-pane active">
+        <div class="mas-grid" id="masGrid">
+            <a href="{% url 'erpSchools:classes_settings' %}" class="mas-tile mas-item" data-search="classes door">
+                <div class="mas-tile-top">
+                    <span class="mas-icon ic-classes"><i class="fas fa-door-open"></i></span>
+                    <span class="mas-count">{{ classes.count }}</span>
+                </div>
+                <div class="mas-name">Classes</div>
+            </a>
+
+            <a href="{% url 'erpSchools:sections' %}" class="mas-tile mas-item" data-search="sections users">
+                <div class="mas-tile-top">
+                    <span class="mas-icon ic-sections"><i class="fas fa-users"></i></span>
+                    <span class="mas-count">{{ sections.count }}</span>
+                </div>
+                <div class="mas-name">Sections</div>
+            </a>
+
+            <a href="{% url 'erpSchools:sessions' %}" class="mas-tile mas-item" data-search="sessions academic years calendar">
+                <div class="mas-tile-top">
+                    <span class="mas-icon ic-sessions"><i class="fas fa-calendar-alt"></i></span>
+                    <span class="mas-count">{{ academic_years.count }}</span>
+                </div>
+                <div class="mas-name">Sessions</div>
+            </a>
+
+            <a href="{% url 'erpSchools:terms' %}" class="mas-tile mas-item" data-search="terms book">
+                <div class="mas-tile-top">
+                    <span class="mas-icon ic-terms"><i class="fas fa-book"></i></span>
+                    <span class="mas-count">{{ terms.count }}</span>
+                </div>
+                <div class="mas-name">Terms</div>
+            </a>
+
+            <a href="{% url 'erpSchools:exams_settings' %}" class="mas-tile mas-item" data-search="exams file">
+                <div class="mas-tile-top">
+                    <span class="mas-icon ic-exams"><i class="fas fa-file-alt"></i></span>
+                    <span class="mas-count">{{ exams.count }}</span>
+                </div>
+                <div class="mas-name">Exams</div>
+            </a>
+
+            <a href="{% url 'erpSchools:shifts' %}" class="mas-tile mas-item" data-search="shifts clock">
+                <div class="mas-tile-top">
+                    <span class="mas-icon ic-shifts"><i class="fas fa-clock"></i></span>
+                    <span class="mas-count">{{ shifts.count }}</span>
+                </div>
+                <div class="mas-name">Shifts</div>
+            </a>
+
+            <a href="{% url 'erpSchools:mediums' %}" class="mas-tile mas-item" data-search="mediums language">
+                <div class="mas-tile-top">
+                    <span class="mas-icon ic-mediums"><i class="fas fa-language"></i></span>
+                    <span class="mas-count">{{ mediums.count }}</span>
+                </div>
+                <div class="mas-name">Mediums</div>
+            </a>
+
+            <a href="{% url 'erpSchools:categories' %}" class="mas-tile mas-item" data-search="categories tags">
+                <div class="mas-tile-top">
+                    <span class="mas-icon ic-categories"><i class="fas fa-tags"></i></span>
+                    <span class="mas-count">{{ categories.count }}</span>
+                </div>
+                <div class="mas-name">Categories</div>
+            </a>
+
+            <a href="{% url 'erpSchools:subjects' %}" class="mas-tile mas-item" data-search="subjects book">
+                <div class="mas-tile-top">
+                    <span class="mas-icon ic-subjects"><i class="fas fa-book"></i></span>
+                    <span class="mas-count">{{ subjects.count }}</span>
+                </div>
+                <div class="mas-name">Subjects</div>
+            </a>
+
+            <a href="{% url 'erpSchools:religions' %}" class="mas-tile mas-item" data-search="religions church">
+                <div class="mas-tile-top">
+                    <span class="mas-icon ic-religions"><i class="fas fa-church"></i></span>
+                    <span class="mas-count">{{ religions.count }}</span>
+                </div>
+                <div class="mas-name">Religions</div>
+            </a>
+
+            <a href="{% url 'erpSchools:periods' %}" class="mas-tile mas-item" data-search="periods preiods stream">
+                <div class="mas-tile-top">
+                    <span class="mas-icon ic-periods"><i class="fas fa-stream"></i></span>
+                    {% comment %} <span class="mas-count">{{ periods.count|default:streams.count }}</span> {% endcomment %}
+                </div>
+                <div class="mas-name">Periods</div>
+            </a>
+
+            <a href="{% url 'erpSchools:streams' %}" class="mas-tile mas-item" data-search="streams">
+                <div class="mas-tile-top">
+                    <span class="mas-icon ic-streams"><i class="fas fa-stream"></i></span>
+                    <span class="mas-count">{{ streams.count }}</span>
+                </div>
+                <div class="mas-name">Streams</div>
+            </a>
+
+            <a href="{% url 'erpSchools:grades' %}" class="mas-tile mas-item" data-search="grades">
+                <div class="mas-tile-top">
+                    <span class="mas-icon ic-grades"><i class="fas fa-award"></i></span>
+                    <span class="mas-count">{{ grades.count }}</span>
+                </div>
+                <div class="mas-name">Grades</div>
+            </a>
+        </div>
+    </div>
+
+    <!-- TAB 2: Compact List -->
+    <div id="tab-list" class="m-tab-pane">
+        <a href="{% url 'erpSchools:classes_settings' %}" class="mas-list-item mas-item" data-search="classes">
+            <div class="mas-list-left"><span class="mas-icon ic-classes"><i class="fas fa-door-open"></i></span><span>Classes</span></div>
+            <span class="mas-pill">{{ classes.count }}</span>
+        </a>
+        <a href="{% url 'erpSchools:sections' %}" class="mas-list-item mas-item" data-search="sections">
+            <div class="mas-list-left"><span class="mas-icon ic-sections"><i class="fas fa-users"></i></span><span>Sections</span></div>
+            <span class="mas-pill">{{ sections.count }}</span>
+        </a>
+        <a href="{% url 'erpSchools:sessions' %}" class="mas-list-item mas-item" data-search="sessions">
+            <div class="mas-list-left"><span class="mas-icon ic-sessions"><i class="fas fa-calendar-alt"></i></span><span>Sessions</span></div>
+            <span class="mas-pill">{{ academic_years.count }}</span>
+        </a>
+        <a href="{% url 'erpSchools:terms' %}" class="mas-list-item mas-item" data-search="terms">
+            <div class="mas-list-left"><span class="mas-icon ic-terms"><i class="fas fa-book"></i></span><span>Terms</span></div>
+            <span class="mas-pill">{{ terms.count }}</span>
+        </a>
+        <a href="{% url 'erpSchools:exams_settings' %}" class="mas-list-item mas-item" data-search="exams">
+            <div class="mas-list-left"><span class="mas-icon ic-exams"><i class="fas fa-file-alt"></i></span><span>Exams</span></div>
+            <span class="mas-pill">{{ exams.count }}</span>
+        </a>
+        <a href="{% url 'erpSchools:shifts' %}" class="mas-list-item mas-item" data-search="shifts">
+            <div class="mas-list-left"><span class="mas-icon ic-shifts"><i class="fas fa-clock"></i></span><span>Shifts</span></div>
+            <span class="mas-pill">{{ shifts.count }}</span>
+        </a>
+        <a href="{% url 'erpSchools:mediums' %}" class="mas-list-item mas-item" data-search="mediums">
+            <div class="mas-list-left"><span class="mas-icon ic-mediums"><i class="fas fa-language"></i></span><span>Mediums</span></div>
+            <span class="mas-pill">{{ mediums.count }}</span>
+        </a>
+        <a href="{% url 'erpSchools:categories' %}" class="mas-list-item mas-item" data-search="categories">
+            <div class="mas-list-left"><span class="mas-icon ic-categories"><i class="fas fa-tags"></i></span><span>Categories</span></div>
+            <span class="mas-pill">{{ categories.count }}</span>
+        </a>
+        <a href="{% url 'erpSchools:subjects' %}" class="mas-list-item mas-item" data-search="subjects">
+            <div class="mas-list-left"><span class="mas-icon ic-subjects"><i class="fas fa-book"></i></span><span>Subjects</span></div>
+            <span class="mas-pill">{{ subjects.count }}</span>
+        </a>
+        <a href="{% url 'erpSchools:religions' %}" class="mas-list-item mas-item" data-search="religions">
+            <div class="mas-list-left"><span class="mas-icon ic-religions"><i class="fas fa-church"></i></span><span>Religions</span></div>
+            <span class="mas-pill">{{ religions.count }}</span>
+        </a>
+        <a href="{% url 'erpSchools:periods' %}" class="mas-list-item mas-item" data-search="periods">
+            <div class="mas-list-left"><span class="mas-icon ic-periods"><i class="fas fa-stream"></i></span><span>Periods</span></div>
+            {% comment %} <span class="mas-pill">{{ periods.count|default:streams.count }}</span> {% endcomment %}
+        </a>
+        <a href="{% url 'erpSchools:streams' %}" class="mas-list-item mas-item" data-search="streams">
+            <div class="mas-list-left"><span class="mas-icon ic-streams"><i class="fas fa-stream"></i></span><span>Streams</span></div>
+            <span class="mas-pill">{{ streams.count }}</span>
+        </a>
+        <a href="{% url 'erpSchools:grades' %}" class="mas-list-item mas-item" data-search="grades">
+            <div class="mas-list-left"><span class="mas-icon ic-grades"><i class="fas fa-award"></i></span><span>Grades</span></div>
+            <span class="mas-pill">{{ grades.count }}</span>
+        </a>
+    </div>
+
+    <a href="{% url 'erpSchoolMobile:school-dashboard' %}" class="m-btn m-btn-secondary m-btn-block">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(function () {
+    // Live jQuery filter across Grid & Compact List
+    $("#masSearchInput").on("keyup input", function () {
+        var q = $(this).val().toLowerCase().trim();
+        $(".mas-item").each(function () {
+            var text = ($(this).data("search") || "") + " " + $(this).text().toLowerCase();
+            $(this).toggle(text.indexOf(q) !== -1);
+        });
+    });
+});
+</script>
+{% endblock %}

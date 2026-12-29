@@ -1,0 +1,661 @@
+{% extends 'erpSchoolMobile/base_back.html' %}
+
+{% block title %}Mediums - {{ school.name|default:"ERP Schools" }}{% endblock %}
+{% block header_title %}Mediums{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --md-bg: #0f172a;
+        --md-surface: #0b1121;
+        --md-card: #131c31;
+        --md-border: #1e3a8a;
+        --md-accent: #00bcd4;
+        --md-text: #f1f5f9;
+        --md-muted: #9fb4d4;
+    }
+
+    .md-mobile-wrap {
+        width: 100%;
+        color: var(--md-text);
+        padding-bottom: 18px;
+    }
+
+    /* Compact Hero */
+    .md-m-hero {
+        background: var(--md-bg);
+        border: 1px solid var(--md-border);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .md-m-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #172554;
+        border: 1px solid #3b82f6;
+        color: #7dd3fc;
+        font-size: 11px;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+    .md-m-hero h1 {
+        margin: 0 0 4px;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 22px;
+        font-weight: 700;
+        color: #fff;
+        line-height: 1.2;
+    }
+    .md-m-hero p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--md-muted);
+    }
+
+    /* 3-Column KPI Grid */
+    .md-kpis {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .md-kpi {
+        background: #141c34;
+        border: 1px solid #263554;
+        border-radius: 14px;
+        padding: 10px 6px;
+        text-align: center;
+        min-width: 0;
+    }
+    .md-kpi strong {
+        display: block;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 20px;
+        color: #38bdf8;
+        line-height: 1.1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .md-kpi span {
+        font-size: 10px;
+        color: var(--md-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    /* Cards & Form Controls */
+    .md-card {
+        background: var(--md-bg);
+        border: 1px solid var(--md-border);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .md-card-title {
+        margin: 0 0 12px;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 18px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .md-card-title i { color: var(--md-accent); }
+
+    .md-field {
+        margin-bottom: 10px;
+        min-width: 0;
+    }
+    .md-field label {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #cbd5e1;
+        margin-bottom: 4px;
+    }
+    .md-input {
+        width: 100%;
+        min-height: 42px;
+        padding: 10px 12px;
+        background: var(--md-surface) !important;
+        border: 1px solid #334155 !important;
+        border-radius: 10px;
+        color: #fff !important;
+        font-size: 13.5px;
+        font-family: inherit;
+    }
+    .md-input:focus {
+        outline: none;
+        border-color: var(--md-accent) !important;
+        box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.22);
+    }
+
+    .md-slider-box {
+        background: var(--md-surface);
+        border: 1px solid #1e293b;
+        border-radius: 12px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+    }
+    .md-slider-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #cbd5e1;
+        margin-bottom: 10px;
+    }
+    .md-slider-head strong { color: var(--md-accent); }
+    .ui-slider { background: #1e293b; border: none; height: 8px; border-radius: 999px; }
+    .ui-slider .ui-slider-range { background: linear-gradient(90deg, #3949ab, #00bcd4); border-radius: 999px; }
+    .ui-slider .ui-slider-handle {
+        border-radius: 50%;
+        background: #fff;
+        border: 2px solid var(--md-accent);
+        top: -5px;
+        width: 18px;
+        height: 18px;
+    }
+
+    .md-checks {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+        font-size: 13px;
+        color: #e2e8f0;
+    }
+    .md-checks label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+    }
+    .md-checks input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--md-accent);
+    }
+
+    .md-search-row {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .md-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 8px 12px;
+        border: none;
+        border-radius: 10px;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    .md-btn:active { transform: scale(0.97); }
+    .md-btn-primary { background: linear-gradient(135deg, #3949ab, #00838f); color: #fff !important; }
+    .md-btn-info { background: #1e3a5f; color: #7dd3fc !important; border: 1px solid #3b82f6; }
+    .md-btn-secondary { background: #1e293b; color: #e2e8f0 !important; border: 1px solid #475569; }
+    .md-btn-danger { background: #4c1d24; color: #ff8a80 !important; border: 1px solid #ef4444; }
+    .md-btn-sm { min-height: 36px; padding: 7px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* Mobile List Cards */
+    .md-mobile-list {
+        display: grid;
+        gap: 10px;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .md-mcard {
+        background: var(--md-card);
+        border: 1px solid #263554;
+        border-radius: 14px;
+        padding: 12px;
+    }
+    .md-mcard-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    .md-mcard-title {
+        color: #fff;
+        font-size: 14.5px;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+    .md-mcard-meta {
+        background: var(--md-surface);
+        border: 1px solid #1e293b;
+        border-radius: 10px;
+        padding: 9px 10px;
+        font-size: 12px;
+        color: #cbd5e1;
+        margin: 9px 0 10px;
+        line-height: 1.55;
+        display: grid;
+        gap: 3px;
+    }
+    .md-mcard-meta i {
+        color: var(--md-accent);
+        width: 15px;
+        text-align: center;
+        margin-right: 4px;
+    }
+    .md-mcard-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .md-mcard-actions .md-span-2 {
+        grid-column: 1 / -1;
+    }
+
+    .pill-active { background: #064e3b; color: #34d399; border: 1px solid #10b981; padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .pill-inactive { background: #4c1d24; color: #ff8a80; border: 1px solid #ef4444; padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .pill-default { background: #172554; color: #7dd3fc; border: 1px solid #3b82f6; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; margin-left: 4px; }
+
+    /* Solid Dark jQuery UI Dialogs */
+    .ui-dialog.md-dialog {
+        background: var(--md-bg) !important;
+        color: var(--md-text) !important;
+        border: 2px solid var(--md-accent) !important;
+        border-radius: 16px !important;
+        padding: 0 !important;
+        box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9) !important;
+        max-width: 96vw !important;
+        z-index: 2001 !important;
+        overflow: hidden;
+    }
+    .ui-dialog.md-dialog .ui-dialog-titlebar {
+        background: #172554 !important;
+        border: none !important;
+        border-bottom: 1px solid var(--md-accent) !important;
+        color: #fff !important;
+        padding: 12px 14px !important;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+    }
+    .ui-dialog.md-dialog .ui-dialog-content {
+        background: var(--md-bg) !important;
+        color: var(--md-text) !important;
+        padding: 14px !important;
+        max-height: 68vh;
+        overflow-y: auto;
+    }
+    .ui-dialog.md-dialog .ui-dialog-buttonpane {
+        background: var(--md-surface) !important;
+        border-top: 1px solid #1e293b !important;
+        margin: 0 !important;
+        padding: 10px 12px !important;
+    }
+    .ui-dialog.md-dialog .ui-dialog-buttonset {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+    }
+    .ui-dialog.md-dialog .ui-dialog-buttonset button {
+        flex: 1;
+        margin: 0 !important;
+        background: #1e293b !important;
+        color: var(--md-text) !important;
+        border: 1px solid #475569 !important;
+        border-radius: 9px !important;
+        padding: 10px !important;
+        font-weight: 600 !important;
+        font-size: 13px !important;
+    }
+    .ui-dialog.md-dialog .ui-dialog-buttonset button:last-child {
+        background: linear-gradient(135deg, #3949ab, #00838f) !important;
+        border-color: var(--md-accent) !important;
+        color: #fff !important;
+    }
+
+    .md-msg-body { text-align: center; padding: 8px 4px; }
+    .md-msg-icon {
+        width: 48px; height: 48px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 22px; font-weight: 700; margin-bottom: 8px;
+    }
+    .md-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+    .md-msg-icon.error, .md-msg-icon.danger { background: #4c1d24; color: #ff8a80; border: 2px solid #ef4444; }
+    .md-msg-icon.warning { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+    .md-msg-icon.info { background: #172554; color: #38bdf8; border: 2px solid #00bcd4; }
+    .md-msg-text { font-size: 14px; color: #e2e8f0; line-height: 1.5; margin: 0; }
+    .md-hidden { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="md-mobile-wrap" data-role="page" data-enhance="false">
+    <!-- Hero -->
+    <div class="md-m-hero">
+        <div class="md-m-badge"><i class="fas fa-language"></i> Instruction Mediums</div>
+        <h1>Mediums Management</h1>
+        <p>English, Hindi, Regional Mediums & Display Order</p>
+    </div>
+
+    <!-- 3-Column KPI Grid -->
+    <div class="md-kpis">
+        <div class="md-kpi">
+            <strong>{{ total_count|default:0 }}</strong>
+            <span>Total</span>
+        </div>
+        <div class="md-kpi">
+            <strong>{{ active_count|default:0 }}</strong>
+            <span>Active</span>
+        </div>
+        <div class="md-kpi">
+            <strong>{{ default_medium.name|default:"-" }}</strong>
+            <span>Default</span>
+        </div>
+    </div>
+
+    <!-- Add Medium -->
+    <div class="md-card">
+        <h3 class="md-card-title"><i class="fas fa-plus-circle"></i> Add New Medium</h3>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+
+            <div class="md-field">
+                <label for="id_md_name">Medium Name *</label>
+                <input type="text" id="id_md_name" name="name" class="md-input" maxlength="50" placeholder="e.g., English" required>
+            </div>
+            <div class="md-field">
+                <label for="id_md_code">Code</label>
+                <input type="text" id="id_md_code" name="code" class="md-input" maxlength="20" placeholder="ENG">
+            </div>
+            <div class="md-field">
+                <label for="addOrderInput">Display Order</label>
+                <input type="number" name="display_order" id="addOrderInput" class="md-input" min="1" max="999" value="1">
+            </div>
+
+            <div class="md-slider-box">
+                <div class="md-slider-head">
+                    <span>Quick Order Slider</span>
+                    <strong><span id="addOrderVal">1</span></strong>
+                </div>
+                <div id="addOrderSlider"></div>
+            </div>
+
+            <div class="md-checks">
+                <label><input type="checkbox" name="is_default"> Default Medium</label>
+                <label><input type="checkbox" name="is_active" checked> Active</label>
+            </div>
+
+            <button type="submit" class="md-btn md-btn-primary" style="width:100%;">
+                <i class="fas fa-save"></i> Add Medium
+            </button>
+        </form>
+    </div>
+
+    <!-- Search -->
+    <div class="md-card">
+        <form method="get" class="md-search-row">
+            <input type="text" id="mdSearchInput" name="q" value="{{ search_query }}" class="md-input" placeholder="Search medium name or code...">
+            <button type="submit" class="md-btn md-btn-info md-btn-sm"><i class="fas fa-search"></i></button>
+            <a href="{% url 'erpSchoolMobile:mediums' %}" class="md-btn md-btn-secondary md-btn-sm">Reset</a>
+        </form>
+    </div>
+
+    <!-- Mobile Medium Cards -->
+    <div class="md-card">
+        <h3 class="md-card-title"><i class="fas fa-list"></i> Mediums List</h3>
+        <ul class="md-mobile-list" data-role="listview" data-inset="false" id="mdMobileList">
+            {% for m in mediums %}
+            <li class="md-mcard md-row" data-search="{{ m.name|lower }} {{ m.code|default:''|lower }}">
+                <div class="md-mcard-head">
+                    <div class="md-mcard-title">
+                        {{ m.name }}{% if m.code %} ({{ m.code }}){% endif %}
+                        {% if m.is_default %}<span class="pill-default">Default</span>{% endif %}
+                    </div>
+                    {% if m.is_active %}
+                        <span class="pill-active">Active</span>
+                    {% else %}
+                        <span class="pill-inactive">Inactive</span>
+                    {% endif %}
+                </div>
+
+                <div class="md-mcard-meta">
+                    <span><i class="fas fa-sort-numeric-down"></i> Display Order: {{ m.display_order }}</span>
+                    <span><i class="fas fa-barcode"></i> Code: {{ m.code|default:"-" }}</span>
+                </div>
+
+                <div class="md-mcard-actions">
+                    <button type="button" class="md-btn md-btn-sm md-btn-info js-edit-md"
+                        data-id="{{ m.pk }}"
+                        data-name="{{ m.name|escapejs }}"
+                        data-code="{{ m.code|default:''|escapejs }}"
+                        data-order="{{ m.display_order }}"
+                        data-default="{% if m.is_default %}1{% else %}0{% endif %}"
+                        data-active="{% if m.is_active %}1{% else %}0{% endif %}">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+
+                    <button type="button" class="md-btn md-btn-sm md-btn-danger js-del-md"
+                        data-id="{{ m.pk }}"
+                        data-name="{{ m.name|escapejs }}">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+
+                    {% if not m.is_default %}
+                    <form method="post" class="js-confirm-md-form"
+                        data-title="Set Default Medium"
+                        data-msg="क्या आप '{{ m.name }}' को Default Medium बनाना चाहते हैं?">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="set_default">
+                        <input type="hidden" name="medium_id" value="{{ m.pk }}">
+                        <button type="submit" class="md-btn md-btn-sm md-btn-secondary" style="width:100%;">
+                            <i class="fas fa-star"></i> Set Default
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    <form method="post" class="js-confirm-md-form{% if m.is_default %} md-span-2{% endif %}"
+                        data-title="Confirm Status Change"
+                        data-msg="क्या आप '{{ m.name }}' को {% if m.is_active %}Disable{% else %}Enable{% endif %} करना चाहते हैं?">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="toggle">
+                        <input type="hidden" name="medium_id" value="{{ m.pk }}">
+                        <button type="submit" class="md-btn md-btn-sm md-btn-secondary" style="width:100%;">
+                            <i class="fas fa-power-off"></i> {% if m.is_active %}Disable{% else %}Enable{% endif %}
+                        </button>
+                    </form>
+                </div>
+            </li>
+            {% empty %}
+            <li class="md-mcard" style="text-align:center; color:var(--md-muted); padding:20px 12px;">
+                कोई Medium नहीं मिला।
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<!-- Success / Failed Message Dialog -->
+{% if messages %}
+<div id="statusMsgDialog"
+     title="{% for message in messages %}{% if forloop.first %}{% if 'success' in message.tags %}Success{% elif 'error' in message.tags or 'danger' in message.tags %}Failed{% elif 'warning' in message.tags %}Warning{% else %}Notice{% endif %}{% endif %}{% endfor %}"
+     class="md-hidden">
+    <div class="md-msg-body">
+        {% for message in messages %}
+            {% if forloop.first %}
+                {% if 'success' in message.tags %}
+                    <div class="md-msg-icon success">✓</div>
+                {% elif 'error' in message.tags or 'danger' in message.tags %}
+                    <div class="md-msg-icon error">✕</div>
+                {% elif 'warning' in message.tags %}
+                    <div class="md-msg-icon warning">!</div>
+                {% else %}
+                    <div class="md-msg-icon info">i</div>
+                {% endif %}
+            {% endif %}
+            <p class="md-msg-text">{{ message }}</p>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Edit Dialog -->
+<div id="editMdDialog" title="Edit Medium" class="md-hidden">
+    <form method="post" id="editMdForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="medium_id" id="editMdId">
+        <div class="md-field">
+            <label for="editMdName">Medium Name *</label>
+            <input type="text" name="name" id="editMdName" class="md-input" maxlength="50" required>
+        </div>
+        <div class="md-field">
+            <label for="editMdCode">Code</label>
+            <input type="text" name="code" id="editMdCode" class="md-input" maxlength="20">
+        </div>
+        <div class="md-field">
+            <label for="editMdOrder">Display Order</label>
+            <input type="number" name="display_order" id="editMdOrder" class="md-input" min="1" max="999">
+        </div>
+        <div class="md-checks">
+            <label><input type="checkbox" name="is_default" id="editMdDefault"> Default</label>
+            <label><input type="checkbox" name="is_active" id="editMdActive"> Active</label>
+        </div>
+    </form>
+</div>
+
+<!-- Confirm Action Dialog -->
+<div id="confirmMdDialog" title="Confirm Action" class="md-hidden">
+    <div class="md-msg-body">
+        <div class="md-msg-icon warning">?</div>
+        <p id="confirmMdMsg" class="md-msg-text"></p>
+    </div>
+</div>
+
+<!-- Delete Dialog -->
+<div id="delMdDialog" title="Confirm Delete" class="md-hidden">
+    <div class="md-msg-body">
+        <div class="md-msg-icon error">!</div>
+        <p class="md-msg-text">क्या आप वाकई <strong id="delMdName"></strong> को डिलीट करना चाहते हैं?</p>
+    </div>
+    <form method="post" id="delMdForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="medium_id" id="delMdId">
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(function () {
+    function dialogWidth(maxW) {
+        return Math.min(maxW || 380, Math.max(280, $(window).width() - 24));
+    }
+
+    if ($("#statusMsgDialog").length) {
+        $("#statusMsgDialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: dialogWidth(360), dialogClass: "md-dialog",
+            buttons: { "OK": function () { $(this).dialog("close"); } }
+        });
+    }
+
+    $("#addOrderSlider").slider({
+        range: "min", min: 1, max: 50, value: 1,
+        slide: function (e, ui) {
+            $("#addOrderVal").text(ui.value);
+            $("#addOrderInput").val(ui.value);
+        }
+    });
+    $("#addOrderInput").on("change input", function () {
+        const v = Math.max(1, Math.min(999, parseInt(this.value, 10) || 1));
+        $("#addOrderSlider").slider("value", Math.min(50, v));
+        $("#addOrderVal").text(v);
+    });
+
+    $("#mdSearchInput").on("input", function () {
+        const q = $(this).val().toLowerCase().trim();
+        $(".md-row").each(function () {
+            const hay = String($(this).data("search") || "");
+            $(this).toggle(!q || hay.indexOf(q) !== -1);
+        });
+    });
+
+    $("#editMdDialog").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: dialogWidth(420), dialogClass: "md-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save": function () { $("#editMdForm").trigger("submit"); }
+        }
+    });
+
+    $(document).on("click", ".js-edit-md", function () {
+        const b = $(this);
+        $("#editMdId").val(b.data("id") || "");
+        $("#editMdName").val(b.data("name") || "");
+        $("#editMdCode").val(b.data("code") || "");
+        $("#editMdOrder").val(b.data("order") || 1);
+        $("#editMdDefault").prop("checked", String(b.data("default")) === "1");
+        $("#editMdActive").prop("checked", String(b.data("active")) === "1");
+        $("#editMdDialog").dialog("open");
+    });
+
+    let pendingForm = null;
+    $("#confirmMdDialog").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: dialogWidth(360), dialogClass: "md-dialog",
+        buttons: {
+            "Cancel": function () {
+                pendingForm = null;
+                $(this).dialog("close");
+            },
+            "Confirm": function () {
+                if (pendingForm) {
+                    const formToSubmit = pendingForm;
+                    pendingForm = null;
+                    $(this).dialog("close");
+                    formToSubmit.submit();
+                }
+            }
+        }
+    });
+
+    $(document).on("submit", ".js-confirm-md-form", function (e) {
+        e.preventDefault();
+        pendingForm = this;
+        $("#confirmMdDialog").dialog("option", "title", $(this).data("title") || "Confirm Action");
+        $("#confirmMdMsg").text($(this).data("msg") || "क्या आप वाकई यह कार्रवाई करना चाहते हैं?");
+        $("#confirmMdDialog").dialog("open");
+    });
+
+    $("#delMdDialog").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: dialogWidth(360), dialogClass: "md-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Yes, Delete": function () { $("#delMdForm").trigger("submit"); }
+        }
+    });
+
+    $(document).on("click", ".js-del-md", function () {
+        $("#delMdId").val($(this).data("id") || "");
+        $("#delMdName").text($(this).data("name") || "");
+        $("#delMdDialog").dialog("open");
+    });
+});
+</script>
+{% endblock %}

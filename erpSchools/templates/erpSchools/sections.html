@@ -1,0 +1,1032 @@
+{% extends 'erpSchools/base.html' %}
+
+{% block title %}Sections Settings - {{ school.name|default:"ERP Schools" }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile.structure-1.4.5.min.css">
+
+<style>
+    :root {
+        --bg-panel: rgba(15, 23, 46, 0.94);
+        --bg-card: rgba(24, 36, 70, 0.92);
+        --border-glass: rgba(125, 162, 255, 0.22);
+        --accent-cyan: #38bdf8;
+        --accent-indigo: #6366f1;
+        --text-muted: #9fb4d4;
+    }
+
+    .sec-studio-wrap {
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 24px 16px 48px;
+    }
+
+    .sec-hero {
+        background: linear-gradient(135deg, rgba(30, 46, 94, 0.96), rgba(14, 22, 46, 0.96));
+        border: 1px solid var(--border-glass);
+        border-radius: 24px;
+        padding: 22px 28px;
+        color: #fff;
+        box-shadow: 0 22px 55px rgba(0, 0, 0, 0.38);
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .sec-hero h2 {
+        margin: 0;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+    }
+
+    .sec-kpis {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .sec-kpi {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 14px;
+        padding: 10px 16px;
+        min-width: 112px;
+        text-align: center;
+    }
+
+    .sec-kpi strong {
+        display: block;
+        font-size: 20px;
+        color: var(--accent-cyan);
+    }
+
+    .sec-kpi span {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: var(--text-muted);
+    }
+
+    .sec-card {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-glass);
+        border-radius: 22px;
+        padding: 22px;
+        color: #fff;
+        margin-bottom: 20px;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+    }
+
+    .sec-form-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(200px, 1fr));
+        gap: 14px;
+        align-items: end;
+    }
+
+    .sec-field label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #cfe0f5;
+        margin-bottom: 6px;
+    }
+
+    .sec-input,
+    .sec-select {
+        width: 100%;
+        background: rgba(9, 15, 32, 0.88) !important;
+        color: #fff !important;
+        border: 1px solid rgba(148, 163, 184, 0.32) !important;
+        border-radius: 12px !important;
+        padding: 10px 12px !important;
+        font-size: 14px !important;
+        outline: none;
+    }
+
+    .sec-input:focus,
+    .sec-select:focus {
+        border-color: var(--accent-cyan) !important;
+        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18) !important;
+    }
+
+    .sec-error {
+        color: #fb7185;
+        font-size: 12px;
+        margin-top: 4px;
+        display: none;
+    }
+
+    .capacity-box {
+        background: rgba(9, 15, 32, 0.65);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 14px;
+        padding: 12px 14px;
+    }
+
+    .capacity-top {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #cde0f7;
+        margin-bottom: 8px;
+    }
+
+    .ui-slider.ui-corner-all {
+        background: rgba(148, 163, 184, 0.28);
+        border: none;
+        height: 7px;
+        border-radius: 999px;
+    }
+
+    .ui-slider .ui-slider-range {
+        background: linear-gradient(90deg, var(--accent-indigo), var(--accent-cyan));
+        border-radius: 999px;
+    }
+
+    .ui-slider .ui-slider-handle {
+        width: 20px;
+        height: 20px;
+        top: -7px;
+        border-radius: 50%;
+        background: #fff;
+        border: 3px solid var(--accent-cyan);
+        cursor: pointer;
+    }
+
+    .jqm-view-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    .jqm-seg-group {
+        display: inline-flex;
+        background: rgba(9, 15, 32, 0.85);
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        border-radius: 12px;
+        padding: 4px;
+        gap: 4px;
+    }
+
+    .jqm-seg-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        padding: 8px 14px;
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+
+    .jqm-seg-btn.active {
+        background: linear-gradient(135deg, var(--accent-indigo), var(--accent-cyan));
+        color: #fff;
+    }
+
+    .sec-filter-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(150px, 1fr)) auto;
+        gap: 12px;
+        align-items: end;
+        margin-bottom: 16px;
+    }
+
+    .sec-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .sec-table th,
+    .sec-table td {
+        padding: 11px 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        text-align: left;
+        vertical-align: middle;
+        font-size: 13px;
+    }
+
+    .sec-table th {
+        color: var(--text-muted);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+    }
+
+    .sec-mobile-cards {
+        display: none;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 14px;
+    }
+
+    .sec-mobile-card {
+        background: var(--bg-card);
+        border: 1px solid rgba(125, 162, 255, 0.22);
+        border-radius: 18px;
+        padding: 16px;
+    }
+
+    .meta-tag {
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 2px 8px;
+        font-size: 11px;
+        color: #dce8f8;
+    }
+
+    .pill-active {
+        background: rgba(34, 197, 94, 0.16);
+        color: #4ade80;
+        border: 1px solid rgba(34, 197, 94, 0.35);
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .pill-inactive {
+        background: rgba(244, 63, 94, 0.16);
+        color: #fb7185;
+        border: 1px solid rgba(244, 63, 94, 0.35);
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .sec-actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .btn-grad-primary {
+        background: linear-gradient(135deg, var(--accent-indigo), var(--accent-cyan));
+        border: none;
+        color: #fff;
+        font-weight: 600;
+        border-radius: 12px;
+        padding: 11px 18px;
+        cursor: pointer;
+    }
+
+    .dialog-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .dialog-grid .full {
+        grid-column: 1 / -1;
+    }
+
+    /* jQuery UI Dialog styling */
+    .ui-dialog.sec-ui-dialog {
+        background: #121c38;
+        color: #fff;
+        border: 1px solid rgba(125, 162, 255, 0.38);
+        border-radius: 18px;
+        padding: 12px;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+    }
+
+    .ui-dialog.sec-ui-dialog .ui-dialog-titlebar {
+        background: rgba(255, 255, 255, 0.05);
+        border: none;
+        border-radius: 12px;
+        color: #fff;
+    }
+
+    .ui-dialog.sec-ui-dialog .ui-dialog-content {
+        background: transparent;
+        color: #e2ecf9;
+        padding-top: 12px;
+    }
+
+    .ui-dialog.sec-ui-dialog .ui-dialog-buttonpane {
+        background: transparent;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .ui-widget-overlay {
+        background: rgba(2, 6, 23, 0.78) !important;
+        opacity: 1 !important;
+    }
+
+    /* Status Message Dialog Box */
+    .sec-msg-body {
+        text-align: center;
+        padding: 10px 6px 4px;
+    }
+
+    .sec-msg-icon {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        font-weight: bold;
+        margin-bottom: 12px;
+    }
+
+    .sec-msg-icon.success {
+        background: rgba(34, 197, 94, 0.16);
+        color: #4ade80;
+        border: 2px solid rgba(34, 197, 94, 0.45);
+    }
+
+    .sec-msg-icon.error,
+    .sec-msg-icon.danger {
+        background: rgba(244, 63, 94, 0.16);
+        color: #fb7185;
+        border: 2px solid rgba(244, 63, 94, 0.45);
+    }
+
+    .sec-msg-icon.warning {
+        background: rgba(250, 204, 21, 0.16);
+        color: #facc15;
+        border: 2px solid rgba(250, 204, 21, 0.45);
+    }
+
+    .sec-msg-icon.info {
+        background: rgba(56, 189, 248, 0.16);
+        color: #38bdf8;
+        border: 2px solid rgba(56, 189, 248, 0.45);
+    }
+
+    .sec-msg-text {
+        font-size: 15px;
+        color: #e2e8f0;
+        line-height: 1.5;
+        margin: 0 0 6px;
+    }
+
+    @media (max-width: 1100px) {
+        .sec-form-grid {
+            grid-template-columns: repeat(2, minmax(180px, 1fr));
+        }
+        .sec-filter-grid {
+            grid-template-columns: repeat(2, minmax(160px, 1fr));
+        }
+    }
+
+    @media (max-width: 900px) {
+        .sec-table-wrap {
+            display: none;
+        }
+        .sec-mobile-cards {
+            display: grid;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .sec-form-grid,
+        .sec-filter-grid,
+        .dialog-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sec-studio-wrap">
+    <div class="sec-hero">
+        <div>
+            <h2>Sections Management</h2>
+        </div>
+        <div class="sec-kpis">
+            <div class="sec-kpi"><strong>{{ total_count }}</strong><span>Sections</span></div>
+            <div class="sec-kpi"><strong>{{ active_count }}</strong><span>Active</span></div>
+            <div class="sec-kpi"><strong>{{ total_capacity }}</strong><span>Total Seats</span></div>
+        </div>
+    </div>
+
+    <!-- Add Section Card -->
+    <div class="sec-card">
+        <h4 style="margin: 0 0 14px;">Add New Section</h4>
+        <form method="post" id="addSectionForm" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+
+            <div class="sec-form-grid">
+                <div class="sec-field">
+                    <label for="addClass">Class *</label>
+                    <select name="academic_class" id="addClass" class="sec-select" required>
+                        <option value="">-- Class चुनें --</option>
+                        {% for cls in classes %}
+                            <option value="{{ cls.pk }}">{{ cls.name }}{% if cls.code %} ({{ cls.code }}){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="sec-error" id="addClassErr">कृपया class चुनें।</div>
+                </div>
+
+                <div class="sec-field">
+                    <label for="addName">Section Name *</label>
+                    <input type="text" name="name" id="addName" class="sec-input" maxlength="50" placeholder="e.g., A, B, C" required>
+                    <div class="sec-error" id="addNameErr">Section name (1-50 chars) ज़रूरी है।</div>
+                </div>
+
+                <div class="sec-field">
+                    <label for="addSession">Academic Session *</label>
+                    <select name="session" id="addSession" class="sec-select" required>
+                        {% for value, label in session_choices %}
+                            <option value="{{ value }}" {% if value == default_session %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="sec-field">
+                    <label for="addStream">Stream</label>
+                    <select name="stream" id="addStream" class="sec-select">
+                        <option value="">-- Optional / Common --</option>
+                        {% for st in streams %}
+                            <option value="{{ st.pk }}">{{ st.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="sec-field">
+                    <label for="addMedium">Medium</label>
+                    <select name="medium" id="addMedium" class="sec-select">
+                        <option value="">-- Optional --</option>
+                        {% for med in mediums %}
+                            <option value="{{ med.pk }}">{{ med.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="sec-field">
+                    <label for="addTeacher">Class Teacher</label>
+                    <select name="class_teacher" id="addTeacher" class="sec-select">
+                        <option value="">-- Optional --</option>
+                        {% for teacher in teachers %}
+                            <option value="{{ teacher.pk }}">{{ teacher }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="sec-field">
+                    <label for="addShift">Shift</label>
+                    <select name="shift" id="addShift" class="sec-select">
+                        <option value="">-- Optional --</option>
+                        {% for sh in shifts %}
+                            <option value="{{ sh.pk }}">{{ sh.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="sec-field capacity-box" style="grid-column: span 2;">
+                    <div class="capacity-top">
+                        <span>Students Capacity</span>
+                        <strong><span id="addCapacityLabel">40</span> students</strong>
+                    </div>
+                    <div id="addCapacitySlider"></div>
+                    <input type="number" name="capacity" id="addCapacity" class="sec-input mt-2" min="1" max="500" value="40" required>
+                    <div class="sec-error" id="addCapacityErr">Capacity 1 से 500 के बीच होनी चाहिए।</div>
+                </div>
+
+                <div class="sec-field" style="grid-column: span 2; display: flex; gap: 14px; align-items: center;">
+                    <label class="form-check" style="margin: 0; cursor: pointer; white-space: nowrap;">
+                        <input class="form-check-input" type="checkbox" name="is_active" id="addActive" checked>
+                        <span style="margin-left: 6px;">Active</span>
+                    </label>
+                    <button type="submit" class="btn-grad-primary" id="addSubmitBtn" style="flex: 1;">Add Section</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Filter & Records Card -->
+    <div class="sec-card">
+        <div class="jqm-view-bar">
+            <h4 style="margin: 0;">Configured Sections</h4>
+            <div class="jqm-seg-group" role="group" aria-label="View Mode">
+                <button type="button" class="jqm-seg-btn active" data-view="table">Table View</button>
+                <button type="button" class="jqm-seg-btn" data-view="cards">Mobile Cards</button>
+            </div>
+        </div>
+
+        <form method="get" class="sec-filter-grid">
+            <div>
+                <label class="form-label">Class</label>
+                <select name="class_id" class="sec-select">
+                    <option value="">All Classes</option>
+                    {% for cls in classes %}
+                        <option value="{{ cls.pk }}" {% if selected_class == cls.pk|stringformat:"s" %}selected{% endif %}>{{ cls.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="form-label">Session</label>
+                <select name="session" class="sec-select">
+                    <option value="">All Sessions</option>
+                    {% for value, label in session_choices %}
+                        <option value="{{ value }}" {% if selected_session == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="form-label">Stream</label>
+                <select name="stream_id" class="sec-select">
+                    <option value="">All Streams</option>
+                    {% for st in streams %}
+                        <option value="{{ st.pk }}" {% if selected_stream == st.pk|stringformat:"s" %}selected{% endif %}>{{ st.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="form-label">Shift</label>
+                <select name="shift_id" class="sec-select">
+                    <option value="">All Shifts</option>
+                    {% for sh in shifts %}
+                        <option value="{{ sh.pk }}" {% if selected_shift == sh.pk|stringformat:"s" %}selected{% endif %}>{{ sh.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="form-label">Search</label>
+                <input type="text" name="q" id="sectionSearch" class="sec-input" value="{{ search_query }}" placeholder="Section / Teacher">
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <button type="submit" class="btn btn-info">Filter</button>
+                <a href="{% url 'erpSchools:sections' %}" class="btn btn-outline-light">Reset</a>
+            </div>
+        </form>
+
+        <!-- Desktop Table -->
+        <div class="table-responsive sec-table-wrap">
+            <table class="sec-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Class & Section</th>
+                        <th>Session</th>
+                        <th>Stream / Medium</th>
+                        <th>Shift</th>
+                        <th>Class Teacher</th>
+                        <th>Capacity</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sec in sections %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ sec.academic_class.name }} - {{ sec.name }}</strong></td>
+                        <td>{{ sec.session }}</td>
+                        <td>
+                            <span class="meta-tag">{{ sec.stream.name|default:"Common" }}</span>
+                            <span class="meta-tag">{{ sec.medium.name|default:"-" }}</span>
+                        </td>
+                        <td>
+                            <span class="meta-tag">{{ sec.shift.name|default:"-" }}</span>
+                        </td>
+                        <td>{{ sec.class_teacher|default:"Not Assigned" }}</td>
+                        <td>{{ sec.capacity }}</td>
+                        <td>
+                            {% if sec.is_active %}
+                                <span class="pill-active">Active</span>
+                            {% else %}
+                                <span class="pill-inactive">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="sec-actions">
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-info js-edit-section"
+                                    data-id="{{ sec.pk }}"
+                                    data-class-id="{{ sec.academic_class_id }}"
+                                    data-session="{{ sec.session }}"
+                                    data-name="{{ sec.name }}"
+                                    data-stream-id="{{ sec.stream_id|default:'' }}"
+                                    data-medium-id="{{ sec.medium_id|default:'' }}"
+                                    data-teacher-id="{{ sec.class_teacher_id|default:'' }}"
+                                    data-shift-id="{{ sec.shift_id|default:'' }}"
+                                    data-capacity="{{ sec.capacity }}"
+                                    data-active="{% if sec.is_active %}1{% else %}0{% endif %}">
+                                    Edit
+                                </button>
+
+                                <form method="post" class="js-toggle-form" data-label="{{ sec.academic_class.name }} - {{ sec.name }}" data-next="{% if sec.is_active %}Disable{% else %}Enable{% endif %}" style="display:inline;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="toggle">
+                                    <input type="hidden" name="section_id" value="{{ sec.pk }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-light">
+                                        {% if sec.is_active %}Disable{% else %}Enable{% endif %}
+                                    </button>
+                                </form>
+
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-danger js-delete-section"
+                                    data-id="{{ sec.pk }}"
+                                    data-label="{{ sec.academic_class.name }} - {{ sec.name }} ({{ sec.session }})">
+                                    Delete
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" style="text-align:center; color:var(--text-muted); padding:24px;">कोई section नहीं मिला।</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Mobile / Touch Cards -->
+        <div class="sec-mobile-cards">
+            {% for sec in sections %}
+            <div class="sec-mobile-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <strong>{{ sec.academic_class.name }} - {{ sec.name }}</strong>
+                    {% if sec.is_active %}
+                        <span class="pill-active">Active</span>
+                    {% else %}
+                        <span class="pill-inactive">Inactive</span>
+                    {% endif %}
+                </div>
+                <div style="font-size:13px; color:var(--text-muted); margin-bottom:12px; display:grid; gap:3px;">
+                    <div>Session: <strong style="color:#fff;">{{ sec.session }}</strong></div>
+                    <div>Stream / Medium: <strong style="color:#fff;">{{ sec.stream.name|default:"Common" }} / {{ sec.medium.name|default:"-" }}</strong></div>
+                    <div>Shift: <strong style="color:#fff;">{{ sec.shift.name|default:"-" }}</strong></div>
+                    <div>Teacher: <strong style="color:#fff;">{{ sec.class_teacher|default:"Not Assigned" }}</strong></div>
+                    <div>Capacity: <strong style="color:#fff;">{{ sec.capacity }}</strong></div>
+                </div>
+                <div class="sec-actions">
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-info js-edit-section"
+                        data-id="{{ sec.pk }}"
+                        data-class-id="{{ sec.academic_class_id }}"
+                        data-session="{{ sec.session }}"
+                        data-name="{{ sec.name }}"
+                        data-stream-id="{{ sec.stream_id|default:'' }}"
+                        data-medium-id="{{ sec.medium_id|default:'' }}"
+                        data-teacher-id="{{ sec.class_teacher_id|default:'' }}"
+                        data-shift-id="{{ sec.shift_id|default:'' }}"
+                        data-capacity="{{ sec.capacity }}"
+                        data-active="{% if sec.is_active %}1{% else %}0{% endif %}">
+                        Edit
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-danger js-delete-section"
+                        data-id="{{ sec.pk }}"
+                        data-label="{{ sec.academic_class.name }} - {{ sec.name }} ({{ sec.session }})">
+                        Delete
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- jQuery UI Success / Failed / Warning Message Dialog -->
+{% if messages %}
+<div id="statusMsgDialog"
+     title="{% for message in messages %}{% if forloop.first %}{% if 'success' in message.tags %}Success{% elif 'error' in message.tags or 'danger' in message.tags %}Failed{% elif 'warning' in message.tags %}Warning{% else %}Notice{% endif %}{% endif %}{% endfor %}"
+     style="display:none;">
+    <div class="sec-msg-body">
+        {% for message in messages %}
+            {% if forloop.first %}
+                {% if 'success' in message.tags %}
+                    <div class="sec-msg-icon success">✓</div>
+                {% elif 'error' in message.tags or 'danger' in message.tags %}
+                    <div class="sec-msg-icon error">✕</div>
+                {% elif 'warning' in message.tags %}
+                    <div class="sec-msg-icon warning">!</div>
+                {% else %}
+                    <div class="sec-msg-icon info">i</div>
+                {% endif %}
+            {% endif %}
+            <p class="sec-msg-text">{{ message }}</p>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- jQuery UI Edit Dialog Form -->
+<div id="editSectionDialog" title="Edit Section" style="display:none;">
+    <form method="post" id="editSectionForm" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="section_id" id="editSectionId">
+
+        <div class="dialog-grid">
+            <div>
+                <label class="form-label">Class *</label>
+                <select name="academic_class" id="editClass" class="sec-select" required>
+                    {% for cls in classes %}
+                        <option value="{{ cls.pk }}">{{ cls.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label">Section Name *</label>
+                <input type="text" name="name" id="editName" class="sec-input" maxlength="50" required>
+                <div class="sec-error" id="editNameErr">Section name ज़रूरी है।</div>
+            </div>
+
+            <div>
+                <label class="form-label">Session *</label>
+                <select name="session" id="editSession" class="sec-select" required>
+                    {% for value, label in session_choices %}
+                        <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label">Stream</label>
+                <select name="stream" id="editStream" class="sec-select">
+                    <option value="">-- Optional --</option>
+                    {% for st in streams %}
+                        <option value="{{ st.pk }}">{{ st.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label">Medium</label>
+                <select name="medium" id="editMedium" class="sec-select">
+                    <option value="">-- Optional --</option>
+                    {% for med in mediums %}
+                        <option value="{{ med.pk }}">{{ med.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label">Class Teacher</label>
+                <select name="class_teacher" id="editTeacher" class="sec-select">
+                    <option value="">-- Optional --</option>
+                    {% for teacher in teachers %}
+                        <option value="{{ teacher.pk }}">{{ teacher }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label">Shift</label>
+                <select name="shift" id="editShift" class="sec-select">
+                    <option value="">-- Optional --</option>
+                    {% for sh in shifts %}
+                        <option value="{{ sh.pk }}">{{ sh.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="capacity-box full">
+                <div class="capacity-top">
+                    <span>Students Capacity</span>
+                    <strong><span id="editCapacityLabel">40</span> students</strong>
+                </div>
+                <div id="editCapacitySlider"></div>
+                <input type="number" name="capacity" id="editCapacity" class="sec-input mt-2" min="1" max="500" required>
+                <div class="sec-error" id="editCapacityErr">Capacity 1 से 500 के बीच रखें।</div>
+            </div>
+
+            <label class="form-check full" style="cursor:pointer;">
+                <input class="form-check-input" type="checkbox" name="is_active" id="editActive">
+                <span style="margin-left:6px;">Active Section</span>
+            </label>
+        </div>
+    </form>
+</div>
+
+<!-- jQuery UI Toggle Confirm Dialog -->
+<div id="toggleSectionDialog" title="Confirm Status Change" style="display:none;">
+    <p style="margin:0;">क्या आप वाकई <strong id="toggleSectionLabel"></strong> को <strong id="toggleSectionAction"></strong> करना चाहते हैं?</p>
+</div>
+
+<!-- jQuery UI Delete Confirm Dialog -->
+<div id="deleteSectionDialog" title="Confirm Delete" style="display:none;">
+    <p style="margin:0 0 10px;">क्या आप वाकई <strong id="deleteSectionLabel"></strong> को delete करना चाहते हैं?</p>
+    <form method="post" id="deleteSectionForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="section_id" id="deleteSectionId">
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script>
+    $(document).on("mobileinit", function () {
+        $.mobile.ajaxEnabled = false;
+        $.mobile.linkBindingEnabled = false;
+        $.mobile.hashListeningEnabled = false;
+        $.mobile.autoInitializePage = false;
+    });
+</script>
+<script src="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.js"></script>
+
+<script>
+$(function () {
+    // Auto-open Success / Failed / Warning Message Dialog
+    if ($("#statusMsgDialog").length) {
+        $("#statusMsgDialog").dialog({
+            autoOpen: true,
+            modal: true,
+            resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "sec-ui-dialog",
+            buttons: {
+                "OK": function () {
+                    $(this).dialog("close");
+                }
+            }
+        });
+    }
+
+    $("#addCapacitySlider").slider({
+        range: "min",
+        min: 1,
+        max: 500,
+        value: Number($("#addCapacity").val()) || 40,
+        slide: function (_, ui) {
+            $("#addCapacity").val(ui.value);
+            $("#addCapacityLabel").text(ui.value);
+        }
+    });
+    $("#addCapacity").on("input change", function () {
+        var v = Math.max(1, Math.min(500, Number(this.value) || 1));
+        $("#addCapacitySlider").slider("value", v);
+        $("#addCapacityLabel").text(v);
+    });
+
+    $("#editCapacitySlider").slider({
+        range: "min",
+        min: 1,
+        max: 500,
+        value: 40,
+        slide: function (_, ui) {
+            $("#editCapacity").val(ui.value);
+            $("#editCapacityLabel").text(ui.value);
+        }
+    });
+    $("#editCapacity").on("input change", function () {
+        var v = Math.max(1, Math.min(500, Number(this.value) || 1));
+        $("#editCapacitySlider").slider("value", v);
+        $("#editCapacityLabel").text(v);
+    });
+
+    var sectionHints = [];
+    $(".sec-table tbody tr td:nth-child(2)").each(function () {
+        var t = $.trim($(this).text());
+        if (t && $.inArray(t, sectionHints) === -1) sectionHints.push(t);
+    });
+    $("#sectionSearch").autocomplete({ source: sectionHints, minLength: 1 });
+
+    $(".jqm-seg-btn").on("click", function () {
+        var view = $(this).data("view");
+        $(".jqm-seg-btn").removeClass("active");
+        $(this).addClass("active");
+        if (view === "cards") {
+            $(".sec-table-wrap").hide();
+            $(".sec-mobile-cards").css("display", "grid");
+        } else {
+            $(".sec-mobile-cards").hide();
+            $(".sec-table-wrap").show();
+        }
+    });
+
+    function validateSectionForm(isEdit) {
+        var ok = true;
+        if (!isEdit) {
+            var clsVal = $.trim($("#addClass").val());
+            $("#addClassErr").toggle(!clsVal);
+            if (!clsVal) ok = false;
+        }
+        var nameSelector = isEdit ? "#editName" : "#addName";
+        var nameErrSelector = isEdit ? "#editNameErr" : "#addNameErr";
+        var nameVal = $.trim($(nameSelector).val());
+        $(nameSelector).val(nameVal);
+        $(nameErrSelector).toggle(!nameVal || nameVal.length > 50);
+        if (!nameVal || nameVal.length > 50) ok = false;
+
+        var capSelector = isEdit ? "#editCapacity" : "#addCapacity";
+        var capErrSelector = isEdit ? "#editCapacityErr" : "#addCapacityErr";
+        var capVal = Number($(capSelector).val());
+        var capValid = Number.isInteger(capVal) && capVal >= 1 && capVal <= 500;
+        $(capErrSelector).toggle(!capValid);
+        if (!capValid) ok = false;
+        return ok;
+    }
+
+    $("#addSectionForm").on("submit", function (e) {
+        if (!validateSectionForm(false)) {
+            e.preventDefault();
+            return;
+        }
+        $("#addSubmitBtn").prop("disabled", true).text("Saving...");
+    });
+
+    $("#editSectionDialog").dialog({
+        autoOpen: false,
+        modal: true,
+        width: Math.min(620, $(window).width() - 24),
+        dialogClass: "sec-ui-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save Changes": function () {
+                if (!validateSectionForm(true)) return;
+                $("#editSectionForm").trigger("submit");
+            }
+        }
+    });
+
+    $(document).on("click", ".js-edit-section", function () {
+        var $btn = $(this);
+        var cap = Number($btn.data("capacity")) || 40;
+        $("#editSectionId").val($btn.data("id"));
+        $("#editClass").val($btn.data("class-id"));
+        $("#editSession").val($btn.data("session"));
+        $("#editName").val($btn.data("name"));
+        $("#editStream").val($btn.data("stream-id") || "");
+        $("#editMedium").val($btn.data("medium-id") || "");
+        $("#editTeacher").val($btn.data("teacher-id") || "");
+        $("#editShift").val($btn.data("shift-id") || "");
+        $("#editCapacity").val(cap);
+        $("#editCapacityLabel").text(cap);
+        $("#editCapacitySlider").slider("value", cap);
+        $("#editActive").prop("checked", String($btn.data("active")) === "1");
+        $("#editNameErr, #editCapacityErr").hide();
+        $("#editSectionDialog").dialog("open");
+    });
+
+    // Confirm Delete Dialog
+    $("#deleteSectionDialog").dialog({
+        autoOpen: false,
+        modal: true,
+        width: Math.min(440, $(window).width() - 24),
+        dialogClass: "sec-ui-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Yes, Delete": function () { $("#deleteSectionForm").trigger("submit"); }
+        }
+    });
+
+    $(document).on("click", ".js-delete-section", function () {
+        $("#deleteSectionId").val($(this).data("id"));
+        $("#deleteSectionLabel").text($(this).data("label"));
+        $("#deleteSectionDialog").dialog("open");
+    });
+
+    // Confirm Toggle (Enable / Disable) Dialog
+    var pendingToggleForm = null;
+    $("#toggleSectionDialog").dialog({
+        autoOpen: false,
+        modal: true,
+        width: Math.min(420, $(window).width() - 24),
+        dialogClass: "sec-ui-dialog",
+        buttons: {
+            "Cancel": function () {
+                pendingToggleForm = null;
+                $(this).dialog("close");
+            },
+            "Confirm": function () {
+                if (pendingToggleForm) {
+                    var formToSubmit = pendingToggleForm;
+                    pendingToggleForm = null;
+                    $(this).dialog("close");
+                    formToSubmit.submit();
+                }
+            }
+        }
+    });
+
+    $(".js-toggle-form").on("submit", function (e) {
+        e.preventDefault();
+        pendingToggleForm = this;
+        var label = $(this).data("label") || "section";
+        var nextState = $(this).data("next") || "update";
+        $("#toggleSectionLabel").text(label);
+        $("#toggleSectionAction").text(nextState);
+        $("#toggleSectionDialog").dialog("open");
+    });
+});
+</script>
+{% endblock %}

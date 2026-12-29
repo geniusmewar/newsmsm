@@ -1,0 +1,922 @@
+{% extends 'erpSchoolMobile/base.html' %}
+
+{% block title %}Attendance - {{ school.name }}{% endblock %}
+{% block header_title %}Attendance{% endblock %}
+
+{% block extra_css %}
+<style>
+    .ma-wrap { padding-bottom: 14px; color: #f1f5f9; }
+
+    /* Hero Card */
+    .ma-hero {
+        background: linear-gradient(135deg, #0a1128 0%, #172554 100%);
+        border: 1px solid #1e3a8a;
+        border-radius: 18px;
+        padding: 16px;
+        margin-bottom: 14px;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    .ma-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 4px 10px; border-radius: 999px;
+        background: #172554; border: 1px solid #3b82f6;
+        color: #7dd3fc; font-size: 10px; font-weight: 600; margin-bottom: 6px;
+    }
+    .ma-hero h1 { margin: 0; font-family: 'Rajdhani', sans-serif; font-size: 22px; color: #fff; line-height: 1.15; }
+    .ma-hero p { margin: 4px 0 12px; color: #9fb4d4; font-size: 12px; line-height: 1.4; }
+    .ma-hero-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .ma-hero-actions .ma-span-2 { grid-column: span 2; }
+
+    /* 2x2 KPI Grid */
+    .ma-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .ma-kpi {
+        background: #141c34; border: 1px solid #263554; border-radius: 14px;
+        padding: 12px; display: flex; align-items: center; gap: 10px;
+    }
+    .ma-kpi-icon {
+        width: 40px; height: 40px; border-radius: 11px;
+        display: flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; flex-shrink: 0;
+    }
+    .ma-kpi-icon.present { background: linear-gradient(135deg, #1b5e20, #26de81); }
+    .ma-kpi-icon.absent { background: linear-gradient(135deg, #c62828, #ff6b6b); }
+    .ma-kpi-icon.leave { background: linear-gradient(135deg, #e65100, #ff9f43); }
+    .ma-kpi-icon.working { background: linear-gradient(135deg, #0277bd, #59d0ff); }
+    .ma-kpi-val { font-family: 'Rajdhani', sans-serif; font-size: 22px; font-weight: 700; color: #fff; line-height: 1.05; }
+    .ma-kpi-lbl { font-size: 10px; color: #9fb4d4; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* Filter Grid inside m-card */
+    .ma-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .ma-grid-2 .m-form-group { margin-bottom: 10px; }
+    .m-input option { background: #0f172a; color: #fff; }
+
+    /* Buttons */
+    .ma-btn-pdf { background: linear-gradient(135deg, #b91c1c, #ef4444); color: #fff; }
+    .ma-btn-present { background: #064e3b; color: #34d399; border: 1px solid #10b981; }
+    .ma-btn-absent { background: #4c1d24; color: #ff8a80; border: 1px solid #ef4444; }
+    .ma-btn-leave { background: #78350f; color: #fbbf24; border: 1px solid #f59e0b; }
+
+    .ma-bulk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 10px; }
+
+    /* Mobile Card List for Daily Marking */
+    .ma-list { display: flex; flex-direction: column; gap: 10px; }
+    .ma-item-card {
+        background: #0b1121; border: 1px solid #1e293b; border-radius: 14px; padding: 12px;
+    }
+    .ma-item-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .ma-item-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .ma-avatar {
+        width: 38px; height: 38px; border-radius: 10px;
+        background: linear-gradient(135deg, #3949ab, #00838f);
+        display: inline-flex; align-items: center; justify-content: center;
+        font-weight: 700; color: #fff; font-size: 14px; flex-shrink: 0;
+    }
+    .ma-name { font-weight: 600; color: #fff; font-size: 13px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ma-sub { font-size: 11px; color: #94a3b8; display: block; }
+    .ma-badges { display: flex; gap: 5px; margin-top: 3px; flex-wrap: wrap; }
+    .ma-class-badge { display: inline-flex; padding: 2px 7px; border-radius: 999px; background: #0c4a6e; color: #38bdf8; font-size: 10px; font-weight: 600; }
+    .ma-sec-badge { display: inline-flex; padding: 2px 7px; border-radius: 999px; background: #064e3b; color: #34d399; font-size: 10px; font-weight: 600; }
+
+    .ma-status-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 600; color: #cbd5e1; white-space: nowrap; }
+    .ma-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .ma-dot.present { background: #26de81; }
+    .ma-dot.absent { background: #ff6b6b; }
+    .ma-dot.leave { background: #ff9f43; }
+    .ma-dot.half_day { background: #ffd166; }
+    .ma-dot.not-marked { background: #64748b; }
+
+    .ma-st-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .ma-st-row.emp { grid-template-columns: repeat(5, 1fr); }
+    .ma-st-btn {
+        padding: 8px 4px; border-radius: 8px; border: 1px solid #334155;
+        background: #131c31; color: #cbd5e1; cursor: pointer;
+        font-size: 11px; font-weight: 600; text-align: center;
+    }
+    .ma-st-btn.present.active { background: #064e3b; color: #34d399; border-color: #10b981; }
+    .ma-st-btn.absent.active { background: #4c1d24; color: #ff8a80; border-color: #ef4444; }
+    .ma-st-btn.leave.active { background: #78350f; color: #fbbf24; border-color: #f59e0b; }
+    .ma-st-btn.half.active { background: #713f12; color: #fde047; border-color: #eab308; }
+    .ma-st-btn.remark { background: #172554; color: #7dd3fc; border-color: #3b82f6; }
+
+    /* Report Summary & Thin Scrollable Table */
+    .ma-report-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .ma-sum-card { background: #141c34; border: 1px solid #263554; border-radius: 12px; padding: 10px 6px; text-align: center; }
+    .ma-sum-card .val { font-family: 'Rajdhani', sans-serif; font-size: 20px; font-weight: 700; color: #fff; line-height: 1.1; }
+    .ma-sum-card .lbl { font-size: 10px; color: #9fb4d4; margin-top: 2px; }
+
+    .ma-table-wrap {
+        overflow-x: auto; border-radius: 12px; border: 1px solid #1e293b; background: #0b1121;
+        scrollbar-width: thin; scrollbar-color: rgba(0, 188, 212, 0.45) transparent;
+    }
+    .ma-table-wrap::-webkit-scrollbar { width: 4px; height: 4px; }
+    .ma-table-wrap::-webkit-scrollbar-track { background: transparent; }
+    .ma-table-wrap::-webkit-scrollbar-thumb { background: linear-gradient(90deg, rgba(57, 73, 171, 0.72), rgba(0, 188, 212, 0.72)); border-radius: 999px; }
+    .ma-table { width: 100%; border-collapse: collapse; }
+    .ma-table th {
+        padding: 10px; text-align: left; font-size: 10px; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.5px;
+        background: #172554; color: #cbd5e1; white-space: nowrap;
+    }
+    .ma-table td { padding: 9px 10px; font-size: 12px; color: #e2e8f0; border-bottom: 1px solid #1e293b; white-space: nowrap; }
+
+    .pct-badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+    .pct-badge.high { background: #064e3b; color: #34d399; }
+    .pct-badge.mid { background: #78350f; color: #fbbf24; }
+    .pct-badge.low { background: #4c1d24; color: #ff8a80; }
+    .m-p { color: #34d399; font-weight: 600; }
+    .m-a { color: #ff8a80; font-weight: 600; }
+    .m-l { color: #fbbf24; font-weight: 600; }
+    .m-h { color: #fde047; font-weight: 600; }
+    .month-cell { font-size: 10px; text-align: center; min-width: 36px; }
+
+    .ma-empty { text-align: center; padding: 28px 12px; color: #94a3b8; font-size: 13px; }
+    .ma-empty i { font-size: 32px; margin-bottom: 8px; display: block; opacity: 0.55; }
+
+    .ma-msg-body { text-align: center; padding: 6px 2px; }
+    .ma-msg-icon {
+        width: 48px; height: 48px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 22px; font-weight: bold; margin-bottom: 10px;
+    }
+    .ma-msg-icon.warning { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ma-wrap" data-role="page" data-enhance="false">
+    <!-- Hero -->
+    <section class="ma-hero">
+        <div class="ma-badge"><i class="fas fa-calendar-check"></i> Attendance Management</div>
+        <h1>Student & Employee Attendance</h1>
+        <p>Mark daily attendance, add remarks, and download monthly or yearly PDF reports.</p>
+        <div class="ma-hero-actions">
+            <button type="button" class="m-btn m-btn-primary" id="btnOpenBulkStudent"><i class="fas fa-users"></i> Bulk Student</button>
+            <button type="button" class="m-btn ma-btn-present" id="btnOpenBulkEmp"><i class="fas fa-user-tie"></i> Bulk Employee</button>
+            <button type="button" class="m-btn ma-btn-pdf ma-span-2" id="btnOpenReportSheet"><i class="fas fa-file-pdf"></i> Quick Report PDF</button>
+        </div>
+    </section>
+
+    <!-- 2x2 KPI Grid -->
+    <div class="ma-kpis">
+        <div class="ma-kpi">
+            <div class="ma-kpi-icon present"><i class="fas fa-user-check"></i></div>
+            <div><div class="ma-kpi-val">{{ present_today }}</div><div class="ma-kpi-lbl">Present</div></div>
+        </div>
+        <div class="ma-kpi">
+            <div class="ma-kpi-icon absent"><i class="fas fa-user-times"></i></div>
+            <div><div class="ma-kpi-val">{{ absent_today }}</div><div class="ma-kpi-lbl">Absent</div></div>
+        </div>
+        <div class="ma-kpi">
+            <div class="ma-kpi-icon leave"><i class="fas fa-user-clock"></i></div>
+            <div><div class="ma-kpi-val">{{ leave_today }}</div><div class="ma-kpi-lbl">On Leave</div></div>
+        </div>
+        <div class="ma-kpi">
+            <div class="ma-kpi-icon working"><i class="fas fa-calendar-alt"></i></div>
+            <div><div class="ma-kpi-val">{{ total_working_days }}</div><div class="ma-kpi-lbl">Working Days</div></div>
+        </div>
+    </div>
+
+    <!-- Scrollable Mobile Tabbar -->
+    <div class="m-tabbar" data-role="navbar" role="tablist">
+        <button type="button" class="m-tab-btn active" data-tab="daily"><i class="fas fa-calendar-day"></i> Daily</button>
+        <button type="button" class="m-tab-btn" data-tab="monthly"><i class="fas fa-calendar-alt"></i> Monthly</button>
+        <button type="button" class="m-tab-btn" data-tab="yearly"><i class="fas fa-calendar"></i> Yearly</button>
+        <button type="button" class="m-tab-btn" data-tab="employee"><i class="fas fa-chalkboard-teacher"></i> Emp Daily</button>
+        <button type="button" class="m-tab-btn" data-tab="employee-monthly"><i class="fas fa-calendar-alt"></i> Emp Monthly</button>
+        <button type="button" class="m-tab-btn" data-tab="employee-yearly"><i class="fas fa-calendar"></i> Emp Yearly</button>
+    </div>
+
+    <!-- TAB 1: DAILY STUDENT -->
+    <div id="tab-daily" class="m-tab-pane active">
+        <div class="m-card">
+            <div class="m-form-group">
+                <label>Date</label>
+                <input type="date" id="attendanceDate" class="m-input" value="{{ today|date:'Y-m-d' }}">
+            </div>
+            <div class="ma-grid-2">
+                <div class="m-form-group">
+                    <label>Class</label>
+                    <select id="classSelect" class="m-input">
+                        <option value="">Select Class</option>
+                        {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="m-form-group">
+                    <label>Section</label>
+                    <select id="sectionSelect" class="m-input">
+                        <option value="">All Sections</option>
+                        {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="ma-grid-2">
+                <button type="button" id="loadStudents" class="m-btn m-btn-primary"><i class="fas fa-search"></i> Load Students</button>
+                <button type="button" class="m-btn ma-btn-pdf btn-pdf" data-type="daily"><i class="fas fa-file-pdf"></i> PDF</button>
+            </div>
+
+            <div id="studentListContainer" style="display:none; margin-top:12px;">
+                <div class="ma-bulk-grid">
+                    <button type="button" class="m-btn ma-btn-present" id="btnAllStuPresent" style="padding:8px 4px;font-size:11px;"><i class="fas fa-check"></i> All P</button>
+                    <button type="button" class="m-btn ma-btn-absent" id="btnAllStuAbsent" style="padding:8px 4px;font-size:11px;"><i class="fas fa-times"></i> All A</button>
+                    <button type="button" class="m-btn ma-btn-leave" id="btnAllStuLeave" style="padding:8px 4px;font-size:11px;"><i class="fas fa-plane"></i> All L</button>
+                </div>
+                <button type="button" class="m-btn m-btn-primary m-btn-block" id="btnSaveStuAtt" style="margin-bottom:12px;"><i class="fas fa-save"></i> Save Attendance</button>
+                <div id="studentListBody" class="ma-list"></div>
+            </div>
+            <div id="loadingIndicator" class="ma-empty" style="display:none;"><i class="fas fa-spinner fa-spin"></i><p>Loading students...</p></div>
+            <div id="noStudents" class="ma-empty" style="display:none;"><i class="fas fa-users-slash"></i><p>No students found for selected class.</p></div>
+        </div>
+    </div>
+
+    <!-- TAB 2: MONTHLY STUDENT -->
+    <div id="tab-monthly" class="m-tab-pane">
+        <div class="m-card">
+            <div class="ma-grid-2">
+                <div class="m-form-group">
+                    <label>Month</label>
+                    <select id="monthlyMonth" class="m-input">
+                        <option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option>
+                        <option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option>
+                        <option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option>
+                    </select>
+                </div>
+                <div class="m-form-group"><label>Year</label><input type="number" id="monthlyYear" class="m-input" value="{{ today.year }}" min="2000" max="2100"></div>
+                <div class="m-form-group">
+                    <label>Class</label>
+                    <select id="monthlyClass" class="m-input">
+                        <option value="">All Classes</option>
+                        {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="m-form-group">
+                    <label>Section</label>
+                    <select id="monthlySection" class="m-input">
+                        <option value="">All Sections</option>
+                        {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="ma-grid-2" style="margin-bottom:12px;">
+                <button type="button" id="btnGenMonthly" class="m-btn m-btn-primary"><i class="fas fa-chart-bar"></i> Generate</button>
+                <button type="button" class="m-btn ma-btn-pdf btn-pdf" data-type="monthly"><i class="fas fa-file-pdf"></i> PDF</button>
+            </div>
+            <div id="monthlyReportSummary" class="ma-report-summary" style="display:none;"></div>
+            <div id="monthlyReportContainer"><div class="ma-empty"><i class="fas fa-calendar-alt"></i><p>Select filters and tap Generate.</p></div></div>
+        </div>
+    </div>
+
+    <!-- TAB 3: YEARLY STUDENT -->
+    <div id="tab-yearly" class="m-tab-pane">
+        <div class="m-card">
+            <div class="ma-grid-2">
+                <div class="m-form-group"><label>Year</label><input type="number" id="yearlyYear" class="m-input" value="{{ today.year }}" min="2000" max="2100"></div>
+                <div class="m-form-group">
+                    <label>Class</label>
+                    <select id="yearlyClass" class="m-input">
+                        <option value="">All Classes</option>
+                        {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="m-form-group">
+                <label>Section</label>
+                <select id="yearlySection" class="m-input">
+                    <option value="">All Sections</option>
+                    {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="ma-grid-2" style="margin-bottom:12px;">
+                <button type="button" id="btnGenYearly" class="m-btn m-btn-primary"><i class="fas fa-chart-line"></i> Generate</button>
+                <button type="button" class="m-btn ma-btn-pdf btn-pdf" data-type="yearly"><i class="fas fa-file-pdf"></i> PDF</button>
+            </div>
+            <div id="yearlyReportContainer"><div class="ma-empty"><i class="fas fa-calendar"></i><p>Select year & class, then tap Generate.</p></div></div>
+        </div>
+    </div>
+
+    <!-- TAB 4: EMPLOYEE DAILY -->
+    <div id="tab-employee" class="m-tab-pane">
+        <div class="m-card">
+            <div class="m-form-group">
+                <label>Date</label>
+                <input type="date" id="employeeAttendanceDate" class="m-input" value="{{ today|date:'Y-m-d' }}">
+            </div>
+            <div class="ma-grid-2">
+                <button type="button" id="loademployeeBtn" class="m-btn m-btn-primary"><i class="fas fa-search"></i> Load Staff</button>
+                <button type="button" class="m-btn ma-btn-pdf btn-pdf" data-type="employee-daily"><i class="fas fa-file-pdf"></i> PDF</button>
+            </div>
+            <div id="employeeListContainer" style="display:none; margin-top:12px;">
+                <div class="ma-bulk-grid">
+                    <button type="button" class="m-btn ma-btn-present" id="btnAllEmpPresent" style="padding:8px 4px;font-size:11px;"><i class="fas fa-check"></i> All P</button>
+                    <button type="button" class="m-btn ma-btn-absent" id="btnAllEmpAbsent" style="padding:8px 4px;font-size:11px;"><i class="fas fa-times"></i> All A</button>
+                    <button type="button" class="m-btn ma-btn-leave" id="btnAllEmpLeave" style="padding:8px 4px;font-size:11px;"><i class="fas fa-plane"></i> All L</button>
+                </div>
+                <button type="button" class="m-btn m-btn-primary m-btn-block" id="btnSaveEmpAtt" style="margin-bottom:12px;"><i class="fas fa-save"></i> Save Employee Attendance</button>
+                <div id="employeeListBody" class="ma-list"></div>
+            </div>
+            <div id="employeeLoadingIndicator" class="ma-empty" style="display:none;"><i class="fas fa-spinner fa-spin"></i><p>Loading employees...</p></div>
+            <div id="noemployeeFound" class="ma-empty" style="display:none;"><i class="fas fa-users-slash"></i><p>No active employees found.</p></div>
+        </div>
+    </div>
+
+    <!-- TAB 5: EMPLOYEE MONTHLY -->
+    <div id="tab-employee-monthly" class="m-tab-pane">
+        <div class="m-card">
+            <div class="ma-grid-2">
+                <div class="m-form-group">
+                    <label>Month</label>
+                    <select id="employeeMonthlyMonth" class="m-input">
+                        <option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option>
+                        <option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option>
+                        <option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option>
+                    </select>
+                </div>
+                <div class="m-form-group"><label>Year</label><input type="number" id="employeeMonthlyYear" class="m-input" value="{{ today.year }}" min="2000" max="2100"></div>
+            </div>
+            <div class="ma-grid-2" style="margin-bottom:12px;">
+                <button type="button" id="btnGenEmpMonthly" class="m-btn m-btn-primary"><i class="fas fa-chart-bar"></i> Generate</button>
+                <button type="button" class="m-btn ma-btn-pdf btn-pdf" data-type="employee-monthly"><i class="fas fa-file-pdf"></i> PDF</button>
+            </div>
+            <div id="employeeMonthlyReportSummary" class="ma-report-summary" style="display:none;"></div>
+            <div id="employeeMonthlyReportContainer"><div class="ma-empty"><i class="fas fa-calendar-alt"></i><p>Select month & year, then tap Generate.</p></div></div>
+        </div>
+    </div>
+
+    <!-- TAB 6: EMPLOYEE YEARLY -->
+    <div id="tab-employee-yearly" class="m-tab-pane">
+        <div class="m-card">
+            <div class="m-form-group"><label>Year</label><input type="number" id="employeeYearlyYear" class="m-input" value="{{ today.year }}" min="2000" max="2100"></div>
+            <div class="ma-grid-2" style="margin-bottom:12px;">
+                <button type="button" id="btnGenEmpYearly" class="m-btn m-btn-primary"><i class="fas fa-chart-line"></i> Generate</button>
+                <button type="button" class="m-btn ma-btn-pdf btn-pdf" data-type="employee-yearly"><i class="fas fa-file-pdf"></i> PDF</button>
+            </div>
+            <div id="employeeYearlyReportContainer"><div class="ma-empty"><i class="fas fa-calendar"></i><p>Select year, then tap Generate.</p></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- Shared Bottom Sheet Overlay -->
+<div class="m-sheet-overlay" onclick="closeBottomSheet()"></div>
+
+<!-- Bottom Sheet 1: Bulk Student -->
+<div id="sheet-bulk-student" class="m-sheet">
+    <div class="m-sheet-handle"></div>
+    <div class="m-card-title"><span>Bulk Student Attendance</span><button type="button" class="m-icon-btn" style="width:32px;height:32px;" onclick="closeBottomSheet()">×</button></div>
+    <div class="m-form-group"><label>Date *</label><input type="date" id="dlgStuDate" class="m-input" required></div>
+    <div class="m-form-group">
+        <label>Class *</label>
+        <select id="dlgStuClass" class="m-input" required>
+            <option value="">Select Class</option>
+            {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="m-form-group">
+        <label>Section</label>
+        <select id="dlgStuSection" class="m-input">
+            <option value="">All Sections</option>
+            {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="m-form-group">
+        <label>Default Status *</label>
+        <select id="dlgStuDefaultStatus" class="m-input">
+            <option value="present">Present</option><option value="absent">Absent</option><option value="leave">Leave</option>
+        </select>
+    </div>
+    <div class="ma-grid-2">
+        <button type="button" class="m-btn m-btn-secondary" onclick="closeBottomSheet()">Cancel</button>
+        <button type="button" class="m-btn m-btn-primary" id="btnApplyBulkStu">Load & Apply</button>
+    </div>
+</div>
+
+<!-- Bottom Sheet 2: Student Remark -->
+<div id="sheet-stu-remark" class="m-sheet">
+    <div class="m-sheet-handle"></div>
+    <div class="m-card-title"><span>Student Remark</span><button type="button" class="m-icon-btn" style="width:32px;height:32px;" onclick="closeBottomSheet()">×</button></div>
+    <input type="hidden" id="remarkStuId">
+    <div class="m-form-group"><label>Student</label><input type="text" id="remarkStuName" class="m-input" readonly></div>
+    <div class="m-form-group">
+        <label>Status</label>
+        <select id="remarkStuStatus" class="m-input">
+            <option value="present">Present</option><option value="absent">Absent</option><option value="leave">Leave</option><option value="half_day">Half Day</option>
+        </select>
+    </div>
+    <div class="m-form-group"><label>Remarks</label><input type="text" id="remarkStuText" class="m-input" placeholder="Optional note"></div>
+    <div class="ma-grid-2">
+        <button type="button" class="m-btn m-btn-secondary" onclick="closeBottomSheet()">Cancel</button>
+        <button type="button" class="m-btn m-btn-primary" id="btnApplyStuRemark">Apply</button>
+    </div>
+</div>
+
+<!-- Bottom Sheet 3: Bulk Employee -->
+<div id="sheet-bulk-emp" class="m-sheet">
+    <div class="m-sheet-handle"></div>
+    <div class="m-card-title"><span>Bulk Employee Attendance</span><button type="button" class="m-icon-btn" style="width:32px;height:32px;" onclick="closeBottomSheet()">×</button></div>
+    <div class="m-form-group"><label>Date *</label><input type="date" id="dlgEmpDate" class="m-input" required></div>
+    <div class="m-form-group">
+        <label>Default Status *</label>
+        <select id="dlgEmpDefaultStatus" class="m-input">
+            <option value="present">Present</option><option value="absent">Absent</option><option value="leave">Leave</option><option value="half_day">Half Day</option>
+        </select>
+    </div>
+    <div class="ma-grid-2">
+        <button type="button" class="m-btn m-btn-secondary" onclick="closeBottomSheet()">Cancel</button>
+        <button type="button" class="m-btn m-btn-primary" id="btnApplyBulkEmp">Load & Apply</button>
+    </div>
+</div>
+
+<!-- Bottom Sheet 4: Employee Remark -->
+<div id="sheet-emp-remark" class="m-sheet">
+    <div class="m-sheet-handle"></div>
+    <div class="m-card-title"><span>Employee Remark</span><button type="button" class="m-icon-btn" style="width:32px;height:32px;" onclick="closeBottomSheet()">×</button></div>
+    <input type="hidden" id="remarkEmpId">
+    <div class="m-form-group"><label>Employee</label><input type="text" id="remarkEmpName" class="m-input" readonly></div>
+    <div class="m-form-group">
+        <label>Status</label>
+        <select id="remarkEmpStatus" class="m-input">
+            <option value="present">Present</option><option value="absent">Absent</option><option value="leave">Leave</option><option value="half_day">Half Day</option>
+        </select>
+    </div>
+    <div class="m-form-group"><label>Remarks</label><input type="text" id="remarkEmpText" class="m-input" placeholder="Optional note"></div>
+    <div class="ma-grid-2">
+        <button type="button" class="m-btn m-btn-secondary" onclick="closeBottomSheet()">Cancel</button>
+        <button type="button" class="m-btn m-btn-primary" id="btnApplyEmpRemark">Apply</button>
+    </div>
+</div>
+
+<!-- Bottom Sheet 5: Quick PDF Report -->
+<div id="sheet-report" class="m-sheet">
+    <div class="m-sheet-handle"></div>
+    <div class="m-card-title"><span>Download Report PDF</span><button type="button" class="m-icon-btn" style="width:32px;height:32px;" onclick="closeBottomSheet()">×</button></div>
+    <div class="m-form-group">
+        <label>Report Type</label>
+        <select id="dlgReportType" class="m-input">
+            <option value="monthly">Student Monthly</option><option value="yearly">Student Yearly</option>
+            <option value="employee-monthly">Employee Monthly</option><option value="employee-yearly">Employee Yearly</option>
+        </select>
+    </div>
+    <div class="ma-grid-2">
+        <div class="m-form-group"><label>Year</label><input type="number" id="dlgReportYear" class="m-input" value="{{ today.year }}" min="2000" max="2100"></div>
+        <div class="m-form-group">
+            <label>Month</label>
+            <select id="dlgReportMonth" class="m-input">
+                <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option><option value="4">Apr</option>
+                <option value="5">May</option><option value="6">Jun</option><option value="7">Jul</option><option value="8">Aug</option>
+                <option value="9">Sep</option><option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+            </select>
+        </div>
+    </div>
+    <div class="m-form-group">
+        <label>Class (Students)</label>
+        <select id="dlgReportClass" class="m-input">
+            <option value="">All Classes</option>
+            {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="ma-grid-2">
+        <button type="button" class="m-btn m-btn-secondary" onclick="closeBottomSheet()">Cancel</button>
+        <button type="button" class="m-btn ma-btn-pdf" id="btnDownloadReportPdf"><i class="fas fa-file-pdf"></i> Download</button>
+    </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div id="ma-confirm-dialog" title="Confirm Action" class="erp-hidden">
+    <div class="ma-msg-body">
+        <div class="ma-msg-icon warning">?</div>
+        <p id="ma-confirm-text" style="margin:0; font-size:14px; line-height:1.5;"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(function () {
+    let studentsData = [];
+    let employeeData = [];
+
+    const URLS = {
+        getStudents: "{% url 'erpSchools:get_students' %}",
+        saveBulk: "{% url 'erpSchools:save_bulk_attendance' %}",
+        monthly: "{% url 'erpSchools:monthly_attendance' %}",
+        yearly: "{% url 'erpSchools:yearly_attendance' %}",
+        getEmp: "{% url 'erpSchools:get_employee_for_attendance' %}",
+        saveEmp: "{% url 'erpSchools:add_employee_attendance' %}",
+        empMonthly: "{% url 'erpSchools:employee_monthly_attendance' %}",
+        empYearly: "{% url 'erpSchools:employee_yearly_attendance' %}",
+        pdfDaily: "{% url 'erpSchools:attendance_pdf_daily' %}",
+        pdfMonthly: "{% url 'erpSchools:attendance_pdf_monthly' %}",
+        pdfYearly: "{% url 'erpSchools:attendance_pdf_yearly' %}",
+        pdfEmpDaily: "{% url 'erpSchools:employee_attendance_pdf_daily' %}",
+        pdfEmpMonthly: "{% url 'erpSchools:employee_attendance_pdf_monthly' %}",
+        pdfEmpYearly: "{% url 'erpSchools:employee_attendance_pdf_yearly' %}"
+    };
+
+    function getCookie(name) {
+        let val = null;
+        if (document.cookie && document.cookie !== "") {
+            document.cookie.split(";").forEach(c => {
+                c = c.trim();
+                if (c.startsWith(name + "=")) val = decodeURIComponent(c.substring(name.length + 1));
+            });
+        }
+        return val;
+    }
+
+    function escapeHtml(v) {
+        if (v === null || v === undefined) return "";
+        return String(v).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, """).replace(/'/g, "'");
+    }
+
+    function showConfirm(msg, onConfirm) {
+        $("#ma-confirm-text").text(msg);
+        $("#ma-confirm-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(340, $(window).width() - 32),
+            dialogClass: "erp-dialog",
+            buttons: {
+                "Cancel": function () { $(this).dialog("close"); },
+                "Confirm": function () { $(this).dialog("close"); if (typeof onConfirm === "function") onConfirm(); }
+            }
+        });
+    }
+
+    function statusLabel(s) { return { present: "Present", absent: "Absent", leave: "Leave", half_day: "Half Day" }[s] || "Not Marked"; }
+
+    const today = new Date();
+    const iso = today.toISOString().split("T")[0];
+    $("#attendanceDate, #employeeAttendanceDate, #dlgStuDate, #dlgEmpDate").val(iso);
+    $("#monthlyMonth, #employeeMonthlyMonth, #dlgReportMonth").val(today.getMonth() + 1);
+
+    function bindSectionFilter(classSel, secSel) {
+        $(classSel).on("change", function () {
+            const cid = $(this).val();
+            $(secSel).val("");
+            $(secSel + " option[data-class]").each(function () {
+                $(this).toggle(!cid || String($(this).data("class")) === String(cid));
+            });
+        });
+    }
+    bindSectionFilter("#classSelect", "#sectionSelect");
+    bindSectionFilter("#monthlyClass", "#monthlySection");
+    bindSectionFilter("#yearlyClass", "#yearlySection");
+    bindSectionFilter("#dlgStuClass", "#dlgStuSection");
+
+    // Bottom Sheet Triggers
+    $("#btnOpenBulkStudent").on("click", () => openBottomSheet("sheet-bulk-student"));
+    $("#btnOpenBulkEmp").on("click", () => openBottomSheet("sheet-bulk-emp"));
+    $("#btnOpenReportSheet").on("click", () => openBottomSheet("sheet-report"));
+
+    // Bulk Student Sheet Apply
+    $("#btnApplyBulkStu").on("click", function () {
+        const dt = $("#dlgStuDate").val(), cid = $("#dlgStuClass").val(), sid = $("#dlgStuSection").val(), defSt = $("#dlgStuDefaultStatus").val();
+        if (!dt || !cid) { showMobileAlert("Required", "Date and Class are required."); return; }
+        $("#attendanceDate").val(dt); $("#classSelect").val(cid).trigger("change"); $("#sectionSelect").val(sid);
+        closeBottomSheet();
+        $('.m-tabbar .m-tab-btn[data-tab="daily"]').trigger("click");
+        $("#loadingIndicator").show(); $("#studentListContainer, #noStudents").hide();
+        fetch(`${URLS.getStudents}?class_id=${encodeURIComponent(cid)}§ion_id=${encodeURIComponent(sid)}&date=${encodeURIComponent(dt)}`)
+            .then(r => r.json())
+            .then(d => {
+                $("#loadingIndicator").hide();
+                if (d.success) { studentsData = (d.students || []).map(s => ({ ...s, status: defSt })); renderStudents(); }
+                else showMobileAlert("Failed", d.message || "Error loading students.");
+            })
+            .catch(() => { $("#loadingIndicator").hide(); showMobileAlert("Failed", "Network error."); });
+    });
+
+    // Bulk Employee Sheet Apply
+    $("#btnApplyBulkEmp").on("click", function () {
+        const dt = $("#dlgEmpDate").val(), defSt = $("#dlgEmpDefaultStatus").val();
+        if (!dt) { showMobileAlert("Required", "Date is required."); return; }
+        $("#employeeAttendanceDate").val(dt);
+        closeBottomSheet();
+        $('.m-tabbar .m-tab-btn[data-tab="employee"]').trigger("click");
+        $("#employeeLoadingIndicator").show(); $("#employeeListContainer, #noemployeeFound").hide();
+        fetch(`${URLS.getEmp}?date=${encodeURIComponent(dt)}`)
+            .then(r => r.json())
+            .then(d => {
+                $("#employeeLoadingIndicator").hide();
+                if (d.success) { employeeData = (d.employee || []).map(m => ({ ...m, status: defSt })); renderEmployees(); }
+                else showMobileAlert("Failed", d.message || "Error loading employees.");
+            })
+            .catch(() => { $("#employeeLoadingIndicator").hide(); showMobileAlert("Failed", "Network error."); });
+    });
+
+    // Quick PDF Sheet Download
+    $("#btnDownloadReportPdf").on("click", function () {
+        const t = $("#dlgReportType").val(), y = $("#dlgReportYear").val(), m = $("#dlgReportMonth").val(), c = $("#dlgReportClass").val();
+        const map = {
+            "monthly": `${URLS.pdfMonthly}?month=${m}&year=${y}&class_id=${c}`,
+            "yearly": `${URLS.pdfYearly}?year=${y}&class_id=${c}`,
+            "employee-monthly": `${URLS.pdfEmpMonthly}?month=${m}&year=${y}`,
+            "employee-yearly": `${URLS.pdfEmpYearly}?year=${y}`
+        };
+        closeBottomSheet();
+        window.location.href = map[t];
+    });
+
+    // Render Student Cards
+    function renderStudents() {
+        if (!studentsData.length) { $("#noStudents").show(); $("#studentListContainer").hide(); return; }
+        $("#noStudents").hide(); $("#studentListContainer").show();
+        const html = studentsData.map(s => `
+            <div class="ma-item-card">
+                <div class="ma-item-top">
+                    <div class="ma-item-info">
+                        <div class="ma-avatar">${escapeHtml((s.name || "?").charAt(0).toUpperCase())}</div>
+                        <div style="min-width:0;">
+                            <span class="ma-name">${escapeHtml(s.name)}</span>
+                            <span class="ma-sub">Roll: ${escapeHtml(s.roll_number || "-")}${s.remarks ? " • " + escapeHtml(s.remarks) : ""}</span>
+                            <div class="ma-badges">
+                                <span class="ma-class-badge">${escapeHtml(s.class_name || "-")}</span>
+                                <span class="ma-sec-badge">${escapeHtml(s.section || "-")}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="ma-status-pill"><span class="ma-dot ${s.status || 'not-marked'}"></span>${statusLabel(s.status)}</span>
+                </div>
+                <div class="ma-st-row">
+                    <button type="button" class="ma-st-btn present btn-stu-st ${s.status === 'present' ? 'active' : ''}" data-id="${s.id}" data-st="present">Present</button>
+                    <button type="button" class="ma-st-btn absent btn-stu-st ${s.status === 'absent' ? 'active' : ''}" data-id="${s.id}" data-st="absent">Absent</button>
+                    <button type="button" class="ma-st-btn leave btn-stu-st ${s.status === 'leave' ? 'active' : ''}" data-id="${s.id}" data-st="leave">Leave</button>
+                    <button type="button" class="ma-st-btn remark btn-stu-remark" data-id="${s.id}"><i class="fas fa-comment"></i></button>
+                </div>
+            </div>`).join("");
+        $("#studentListBody").html(html);
+    }
+
+    $("#loadStudents").on("click", function () {
+        const cid = $("#classSelect").val(), sid = $("#sectionSelect").val(), dt = $("#attendanceDate").val();
+        if (!cid) { showMobileAlert("Select Class", "Please select a class first."); return; }
+        $("#loadingIndicator").show(); $("#studentListContainer, #noStudents").hide();
+        fetch(`${URLS.getStudents}?class_id=${encodeURIComponent(cid)}§ion_id=${encodeURIComponent(sid)}&date=${encodeURIComponent(dt)}`)
+            .then(r => r.json())
+            .then(d => {
+                $("#loadingIndicator").hide();
+                if (d.success) { studentsData = d.students || []; renderStudents(); }
+                else showMobileAlert("Failed", d.message || "Error loading students.");
+            })
+            .catch(() => { $("#loadingIndicator").hide(); showMobileAlert("Failed", "Network error loading students."); });
+    });
+
+    $(document).on("click", ".btn-stu-st", function () {
+        const s = studentsData.find(x => String(x.id) === String($(this).data("id")));
+        if (s) { s.status = $(this).data("st"); renderStudents(); }
+    });
+
+    $(document).on("click", ".btn-stu-remark", function () {
+        const s = studentsData.find(x => String(x.id) === String($(this).data("id")));
+        if (!s) return;
+        $("#remarkStuId").val(s.id); $("#remarkStuName").val(s.name);
+        $("#remarkStuStatus").val(s.status || "present"); $("#remarkStuText").val(s.remarks || "");
+        openBottomSheet("sheet-stu-remark");
+    });
+
+    $("#btnApplyStuRemark").on("click", function () {
+        const s = studentsData.find(x => String(x.id) === String($("#remarkStuId").val()));
+        if (s) { s.status = $("#remarkStuStatus").val(); s.remarks = $("#remarkStuText").val(); renderStudents(); }
+        closeBottomSheet();
+    });
+
+    $("#btnAllStuPresent").on("click", () => { studentsData.forEach(s => s.status = "present"); renderStudents(); });
+    $("#btnAllStuAbsent").on("click", () => { studentsData.forEach(s => s.status = "absent"); renderStudents(); });
+    $("#btnAllStuLeave").on("click", () => { studentsData.forEach(s => s.status = "leave"); renderStudents(); });
+
+    $("#btnSaveStuAtt").on("click", function () {
+        const dt = $("#attendanceDate").val();
+        if (!dt) { showMobileAlert("Select Date", "Please select a date."); return; }
+        const dataMap = {};
+        studentsData.forEach(s => { if (s.status) dataMap[s.id] = s.status; });
+        const count = Object.keys(dataMap).length;
+        if (!count) { showMobileAlert("No Data", "Please mark attendance for at least one student."); return; }
+        showConfirm(`Save attendance for ${count} student(s) on ${dt}?`, function () {
+            const fd = new FormData();
+            fd.append("date", dt);
+            fd.append("attendance_data", JSON.stringify(dataMap));
+            fetch(URLS.saveBulk, { method: "POST", headers: { "X-CSRFToken": getCookie("csrftoken") }, body: fd })
+                .then(r => r.json())
+                .then(d => {
+                    if (d.success) showMobileAlert("Saved", "Attendance saved successfully!", () => $("#loadStudents").trigger("click"));
+                    else showMobileAlert("Failed", d.message || "Failed to save attendance.");
+                })
+                .catch(() => showMobileAlert("Failed", "Network error saving attendance."));
+        });
+    });
+
+    // PDF Buttons
+    $(".btn-pdf").on("click", function () {
+        const type = $(this).data("type");
+        let url = "";
+        if (type === "daily") {
+            const dt = $("#attendanceDate").val();
+            if (!dt) { showMobileAlert("Select Date", "Please select a date first."); return; }
+            url = `${URLS.pdfDaily}?date=${encodeURIComponent(dt)}&class_id=${encodeURIComponent($("#classSelect").val())}§ion_id=${encodeURIComponent($("#sectionSelect").val())}`;
+        } else if (type === "monthly") {
+            url = `${URLS.pdfMonthly}?month=${encodeURIComponent($("#monthlyMonth").val())}&year=${encodeURIComponent($("#monthlyYear").val())}&class_id=${encodeURIComponent($("#monthlyClass").val())}§ion_id=${encodeURIComponent($("#monthlySection").val())}`;
+        } else if (type === "yearly") {
+            url = `${URLS.pdfYearly}?year=${encodeURIComponent($("#yearlyYear").val())}&class_id=${encodeURIComponent($("#yearlyClass").val())}§ion_id=${encodeURIComponent($("#yearlySection").val())}`;
+        } else if (type === "employee-daily") {
+            const dt = $("#employeeAttendanceDate").val();
+            if (!dt) { showMobileAlert("Select Date", "Please select a date first."); return; }
+            url = `${URLS.pdfEmpDaily}?date=${encodeURIComponent(dt)}`;
+        } else if (type === "employee-monthly") {
+            url = `${URLS.pdfEmpMonthly}?month=${encodeURIComponent($("#employeeMonthlyMonth").val())}&year=${encodeURIComponent($("#employeeMonthlyYear").val())}`;
+        } else if (type === "employee-yearly") {
+            url = `${URLS.pdfEmpYearly}?year=${encodeURIComponent($("#employeeYearlyYear").val())}`;
+        }
+        if (url) window.location.href = url;
+    });
+
+    // Student Monthly Report
+    $("#btnGenMonthly").on("click", function () {
+        const m = $("#monthlyMonth").val(), y = $("#monthlyYear").val(), c = $("#monthlyClass").val(), s = $("#monthlySection").val();
+        $("#monthlyReportContainer").html('<div class="ma-empty"><i class="fas fa-spinner fa-spin"></i><p>Generating report...</p></div>');
+        $("#monthlyReportSummary").hide();
+        let url = `${URLS.monthly}?month=${m}&year=${y}`;
+        if (c) url += `&class_id=${c}`;
+        if (s) url += `§ion_id=${s}`;
+        fetch(url).then(r => r.json()).then(d => {
+            if (!d.success) { showMobileAlert("Failed", d.message || "Error"); return; }
+            const rows = d.data || [];
+            if (!rows.length) { $("#monthlyReportContainer").html('<div class="ma-empty"><i class="fas fa-users-slash"></i><p>No records found.</p></div>'); return; }
+            const totP = rows.reduce((a, r) => a + r.present, 0), totA = rows.reduce((a, r) => a + r.absent, 0), totL = rows.reduce((a, r) => a + r.leave, 0);
+            const avg = (rows.reduce((a, r) => a + r.percentage, 0) / rows.length).toFixed(1);
+            $("#monthlyReportSummary").html(`
+                <div class="ma-sum-card"><div class="val">${rows.length}</div><div class="lbl">Students</div></div>
+                <div class="ma-sum-card"><div class="val" style="color:#34d399">${totP}</div><div class="lbl">Present</div></div>
+                <div class="ma-sum-card"><div class="val" style="color:#ff8a80">${totA}</div><div class="lbl">Absent</div></div>
+                <div class="ma-sum-card"><div class="val" style="color:#fbbf24">${totL}</div><div class="lbl">Leave</div></div>
+                <div class="ma-sum-card"><div class="val" style="color:#7dd3fc">${avg}%</div><div class="lbl">Average</div></div>
+            `).show();
+            const tb = rows.map((r, i) => {
+                const pc = r.percentage >= 75 ? "high" : r.percentage >= 50 ? "mid" : "low";
+                return `<tr><td>${i+1}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.class_name)}</td><td>${escapeHtml(r.section)}</td><td class="m-p">${r.present}</td><td class="m-a">${r.absent}</td><td class="m-l">${r.leave}</td><td>${d.total_days}</td><td><span class="pct-badge ${pc}">${r.percentage}%</span></td></tr>`;
+            }).join("");
+            $("#monthlyReportContainer").html(`<div class="ma-table-wrap"><table class="ma-table"><thead><tr><th>#</th><th>Student</th><th>Class</th><th>Sec</th><th>P</th><th>A</th><th>L</th><th>Days</th><th>%</th></tr></thead><tbody>${tb}</tbody></table></div>`);
+        }).catch(() => showMobileAlert("Failed", "Error generating monthly report."));
+    });
+
+    // Student Yearly Report
+    $("#btnGenYearly").on("click", function () {
+        const y = $("#yearlyYear").val(), c = $("#yearlyClass").val(), s = $("#yearlySection").val();
+        $("#yearlyReportContainer").html('<div class="ma-empty"><i class="fas fa-spinner fa-spin"></i><p>Generating report...</p></div>');
+        let url = `${URLS.yearly}?year=${y}`;
+        if (c) url += `&class_id=${c}`;
+        if (s) url += `§ion_id=${s}`;
+        fetch(url).then(r => r.json()).then(d => {
+            if (!d.success) { showMobileAlert("Failed", d.message || "Error"); return; }
+            const rows = d.data || [];
+            if (!rows.length) { $("#yearlyReportContainer").html('<div class="ma-empty"><i class="fas fa-users-slash"></i><p>No records found.</p></div>'); return; }
+            const mh = d.months.map(m => `<th class="month-cell">${escapeHtml(m)}</th>`).join("");
+            const tb = rows.map((r, i) => {
+                const mc = r.monthly.map(m => `<td class="month-cell"><div class="m-p">${m.present}</div><div class="m-a">${m.absent}</div><div class="m-l">${m.leave}</div></td>`).join("");
+                const pc = r.percentage >= 75 ? "high" : r.percentage >= 50 ? "mid" : "low";
+                return `<tr><td>${i+1}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.class_name)}</td><td>${escapeHtml(r.section)}</td>${mc}<td class="m-p">${r.total_present}</td><td class="m-a">${r.total_absent}</td><td class="m-l">${r.total_leave}</td><td><span class="pct-badge ${pc}">${r.percentage}%</span></td></tr>`;
+            }).join("");
+            $("#yearlyReportContainer").html(`<div class="ma-table-wrap"><table class="ma-table"><thead><tr><th>#</th><th>Student</th><th>Class</th><th>Sec</th>${mh}<th>P</th><th>A</th><th>L</th><th>%</th></tr></thead><tbody>${tb}</tbody></table></div>`);
+        }).catch(() => showMobileAlert("Failed", "Error generating yearly report."));
+    });
+
+    // Render Employee Cards
+    function renderEmployees() {
+        if (!employeeData.length) { $("#noemployeeFound").show(); $("#employeeListContainer").hide(); return; }
+        $("#noemployeeFound").hide(); $("#employeeListContainer").show();
+        const html = employeeData.map(m => `
+            <div class="ma-item-card">
+                <div class="ma-item-top">
+                    <div class="ma-item-info">
+                        <div class="ma-avatar">${escapeHtml((m.name || "?").charAt(0).toUpperCase())}</div>
+                        <div style="min-width:0;">
+                            <span class="ma-name">${escapeHtml(m.name)}</span>
+                            <span class="ma-sub">${escapeHtml(m.designation || "")}${m.remarks ? " • " + escapeHtml(m.remarks) : ""}</span>
+                            <div class="ma-badges">
+                                <span class="ma-class-badge">${escapeHtml(m.employee_id || "-")}</span>
+                                <span class="ma-sec-badge">${escapeHtml(m.employee_type || "employee")}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="ma-status-pill"><span class="ma-dot ${m.status || 'not-marked'}"></span>${statusLabel(m.status)}</span>
+                </div>
+                <div class="ma-st-row emp">
+                    <button type="button" class="ma-st-btn present btn-emp-st ${m.status === 'present' ? 'active' : ''}" data-id="${m.id}" data-st="present">P</button>
+                    <button type="button" class="ma-st-btn absent btn-emp-st ${m.status === 'absent' ? 'active' : ''}" data-id="${m.id}" data-st="absent">A</button>
+                    <button type="button" class="ma-st-btn leave btn-emp-st ${m.status === 'leave' ? 'active' : ''}" data-id="${m.id}" data-st="leave">L</button>
+                    <button type="button" class="ma-st-btn half btn-emp-st ${m.status === 'half_day' ? 'active' : ''}" data-id="${m.id}" data-st="half_day">HD</button>
+                    <button type="button" class="ma-st-btn remark btn-emp-remark" data-id="${m.id}"><i class="fas fa-comment"></i></button>
+                </div>
+            </div>`).join("");
+        $("#employeeListBody").html(html);
+    }
+
+    $("#loademployeeBtn").on("click", function () {
+        const dt = $("#employeeAttendanceDate").val();
+        if (!dt) { showMobileAlert("Select Date", "Please select a date."); return; }
+        $("#employeeLoadingIndicator").show(); $("#employeeListContainer, #noemployeeFound").hide();
+        fetch(`${URLS.getEmp}?date=${encodeURIComponent(dt)}`)
+            .then(r => r.json())
+            .then(d => {
+                $("#employeeLoadingIndicator").hide();
+                if (d.success) { employeeData = d.employee || []; renderEmployees(); }
+                else showMobileAlert("Failed", d.message || "Error loading employees.");
+            })
+            .catch(() => { $("#employeeLoadingIndicator").hide(); showMobileAlert("Failed", "Network error loading employees."); });
+    });
+
+    $(document).on("click", ".btn-emp-st", function () {
+        const m = employeeData.find(x => String(x.id) === String($(this).data("id")));
+        if (m) { m.status = $(this).data("st"); renderEmployees(); }
+    });
+
+    $(document).on("click", ".btn-emp-remark", function () {
+        const m = employeeData.find(x => String(x.id) === String($(this).data("id")));
+        if (!m) return;
+        $("#remarkEmpId").val(m.id); $("#remarkEmpName").val(m.name);
+        $("#remarkEmpStatus").val(m.status || "present"); $("#remarkEmpText").val(m.remarks || "");
+        openBottomSheet("sheet-emp-remark");
+    });
+
+    $("#btnApplyEmpRemark").on("click", function () {
+        const m = employeeData.find(x => String(x.id) === String($("#remarkEmpId").val()));
+        if (m) { m.status = $("#remarkEmpStatus").val(); m.remarks = $("#remarkEmpText").val(); renderEmployees(); }
+        closeBottomSheet();
+    });
+
+    $("#btnAllEmpPresent").on("click", () => { employeeData.forEach(m => m.status = "present"); renderEmployees(); });
+    $("#btnAllEmpAbsent").on("click", () => { employeeData.forEach(m => m.status = "absent"); renderEmployees(); });
+    $("#btnAllEmpLeave").on("click", () => { employeeData.forEach(m => m.status = "leave"); renderEmployees(); });
+
+    $("#btnSaveEmpAtt").on("click", function () {
+        const dt = $("#employeeAttendanceDate").val();
+        const dirty = employeeData.filter(m => m.status);
+        if (!dt || !dirty.length) { showMobileAlert("No Data", "Select date and mark attendance for at least one employee."); return; }
+        showConfirm(`Save attendance for ${dirty.length} employee(s) on ${dt}?`, function () {
+            const csrf = getCookie("csrftoken");
+            let ok = 0, fail = 0; const fails = [];
+            dirty.reduce((chain, m) => chain.then(() => {
+                const fd = new FormData();
+                fd.append("employee_id", m.id);
+                fd.append("date", dt);
+                fd.append("status", m.status);
+                fd.append("remarks", m.remarks || "");
+                return fetch(URLS.saveEmp, { method: "POST", headers: { "X-CSRFToken": csrf }, body: fd })
+                    .then(r => r.json())
+                    .then(d => { if (d.success) ok++; else { fail++; fails.push(`${m.name}: ${d.message || "failed"}`); } })
+                    .catch(e => { fail++; fails.push(`${m.name}: ${e}`); });
+            }), Promise.resolve()).then(() => {
+                if (fail === 0) showMobileAlert("Saved", `Employee attendance saved for ${ok} member(s).`, () => $("#loademployeeBtn").trigger("click"));
+                else showMobileAlert("Partial Failure", `Saved ${ok}, Failed ${fail}:\n${fails.join("\n")}`);
+            });
+        });
+    });
+
+    // Employee Monthly Report
+    $("#btnGenEmpMonthly").on("click", function () {
+        const m = $("#employeeMonthlyMonth").val(), y = $("#employeeMonthlyYear").val();
+        $("#employeeMonthlyReportContainer").html('<div class="ma-empty"><i class="fas fa-spinner fa-spin"></i><p>Generating report...</p></div>');
+        $("#employeeMonthlyReportSummary").hide();
+        fetch(`${URLS.empMonthly}?month=${m}&year=${y}`).then(r => r.json()).then(d => {
+            if (!d.success) { showMobileAlert("Failed", d.message || "Error"); return; }
+            const rows = d.data || [];
+            if (!rows.length) { $("#employeeMonthlyReportContainer").html('<div class="ma-empty"><i class="fas fa-users-slash"></i><p>No records found.</p></div>'); return; }
+            const totP = rows.reduce((a, r) => a + r.present, 0), totA = rows.reduce((a, r) => a + r.absent, 0), totL = rows.reduce((a, r) => a + r.leave, 0), totH = rows.reduce((a, r) => a + r.half_day, 0);
+            const avg = (rows.reduce((a, r) => a + r.percentage, 0) / rows.length).toFixed(1);
+            $("#employeeMonthlyReportSummary").html(`
+                <div class="ma-sum-card"><div class="val">${rows.length}</div><div class="lbl">Staff</div></div>
+                <div class="ma-sum-card"><div class="val" style="color:#34d399">${totP}</div><div class="lbl">Present</div></div>
+                <div class="ma-sum-card"><div class="val" style="color:#ff8a80">${totA}</div><div class="lbl">Absent</div></div>
+                <div class="ma-sum-card"><div class="val" style="color:#fbbf24">${totL}</div><div class="lbl">Leave</div></div>
+                <div class="ma-sum-card"><div class="val" style="color:#fde047">${totH}</div><div class="lbl">Half Day</div></div>
+                <div class="ma-sum-card"><div class="val" style="color:#7dd3fc">${avg}%</div><div class="lbl">Average</div></div>
+            `).show();
+            const tb = rows.map((r, i) => {
+                const pc = r.percentage >= 75 ? "high" : r.percentage >= 50 ? "mid" : "low";
+                return `<tr><td>${i+1}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.employee_id || "-")}</td><td>${escapeHtml(r.employee_type || "employee")}</td><td class="m-p">${r.present}</td><td class="m-a">${r.absent}</td><td class="m-l">${r.leave}</td><td class="m-h">${r.half_day}</td><td>${d.total_days}</td><td><span class="pct-badge ${pc}">${r.percentage}%</span></td></tr>`;
+            }).join("");
+            $("#employeeMonthlyReportContainer").html(`<div class="ma-table-wrap"><table class="ma-table"><thead><tr><th>#</th><th>Employee</th><th>ID</th><th>Role</th><th>P</th><th>A</th><th>L</th><th>HD</th><th>Days</th><th>%</th></tr></thead><tbody>${tb}</tbody></table></div>`);
+        }).catch(() => showMobileAlert("Failed", "Error generating employee monthly report."));
+    });
+
+    // Employee Yearly Report
+    $("#btnGenEmpYearly").on("click", function () {
+        const y = $("#employeeYearlyYear").val();
+        $("#employeeYearlyReportContainer").html('<div class="ma-empty"><i class="fas fa-spinner fa-spin"></i><p>Generating report...</p></div>');
+        fetch(`${URLS.empYearly}?year=${y}`).then(r => r.json()).then(d => {
+            if (!d.success) { showMobileAlert("Failed", d.message || "Error"); return; }
+            const rows = d.data || [];
+            if (!rows.length) { $("#employeeYearlyReportContainer").html('<div class="ma-empty"><i class="fas fa-users-slash"></i><p>No records found.</p></div>'); return; }
+            const mh = d.months.map(m => `<th class="month-cell">${escapeHtml(m)}</th>`).join("");
+            const tb = rows.map((r, i) => {
+                const mc = r.monthly.map(m => `<td class="month-cell"><div class="m-p">${m.present}</div><div class="m-a">${m.absent}</div><div class="m-l">${m.leave}</div><div class="m-h">${m.half_day}</div></td>`).join("");
+                const pc = r.percentage >= 75 ? "high" : r.percentage >= 50 ? "mid" : "low";
+                return `<tr><td>${i+1}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.employee_id || "-")}</td><td>${escapeHtml(r.employee_type || "employee")}</td>${mc}<td class="m-p">${r.total_present}</td><td class="m-a">${r.total_absent}</td><td class="m-l">${r.total_leave}</td><td class="m-h">${r.total_half_day}</td><td><span class="pct-badge ${pc}">${r.percentage}%</span></td></tr>`;
+            }).join("");
+            $("#employeeYearlyReportContainer").html(`<div class="ma-table-wrap"><table class="ma-table"><thead><tr><th>#</th><th>Employee</th><th>ID</th><th>Role</th>${mh}<th>P</th><th>A</th><th>L</th><th>HD</th><th>%</th></tr></thead><tbody>${tb}</tbody></table></div>`);
+        }).catch(() => showMobileAlert("Failed", "Error generating employee yearly report."));
+    });
+});
+</script>
+{% endblock %}
+```[cite: 9, 10]
+
+### Mobile Android Changes
+* **Base layout sync:** `erpSchoolMobile/base_6.html` extend kiya gaya hai aur duplicate jQuery/jQuery UI scripts hata di gayi hain.
+* **Touch-friendly cards:** Daily Student aur Employee attendance ab wide table ki jagah mobile cards me render hote hain taaki Android screen par seedha tap karke **P / A / L / HD / Remark** mark kiya ja sake.
+* **Bottom sheets & thin scrollbar:** Bulk Student, Bulk Employee, Remarks, aur Quick PDF Report ke liye `openBottomSheet()` / `closeBottomSheet()` wired hain, aur Monthly/Yearly report tables me patla transparent cyan-indigo scrollbar lagaya gaya hai[cite: 9, 10].

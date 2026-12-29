@@ -1,0 +1,311 @@
+{% extends 'erpSchools/base.html' %}
+
+{% block title %}Grades - {{ school.name|default:"ERP Schools" }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<style>
+    .gr-wrap { max-width: 1240px; margin: 0 auto; padding: 24px 16px 56px; }
+    .gr-hero, .gr-card {
+        background: linear-gradient(145deg, rgba(15, 23, 46, 0.96), rgba(20, 31, 62, 0.92));
+        border: 1px solid rgba(125, 162, 255, 0.22);
+        border-radius: 22px;
+        padding: 22px;
+        color: #f1f5f9;
+        margin-bottom: 20px;
+        box-shadow: 0 18px 42px rgba(2, 6, 23, 0.45);
+        backdrop-filter: blur(12px);
+    }
+    .gr-hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .gr-kpis { display: flex; gap: 10px; flex-wrap: wrap; }
+    .gr-kpi {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 14px;
+        padding: 8px 16px;
+        text-align: center;
+        min-width: 108px;
+    }
+    .gr-kpi strong { display: block; font-size: 18px; color: #38bdf8; }
+    .gr-kpi span { font-size: 11px; color: #9fb4d4; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    .gr-grid { display: grid; grid-template-columns: 1fr 0.8fr 0.8fr 0.8fr 0.8fr 1.4fr; gap: 12px; align-items: end; }
+    .gr-input {
+        width: 100%; background: rgba(9, 15, 32, 0.9); color: #fff;
+        border: 1px solid rgba(148, 163, 184, 0.34); border-radius: 12px; padding: 10px 12px;
+    }
+    .gr-input:focus { outline: none; border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
+
+    .gr-slider-box { background: rgba(9, 15, 32, 0.55); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 12px; padding: 10px 12px; margin-top: 14px; max-width: 480px; }
+    .gr-slider-head { display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 8px; }
+    .gr-slider-head strong { color: #38bdf8; }
+    .ui-slider { background: rgba(148, 163, 184, 0.28); border: none; height: 8px; border-radius: 999px; }
+    .ui-slider .ui-slider-range { background: linear-gradient(90deg, #38bdf8, #6366f1); border-radius: 999px; }
+    .ui-slider .ui-slider-handle { border-radius: 50%; background: #fff; border: 2px solid #38bdf8; top: -5px; width: 18px; height: 18px; }
+
+    .gr-table { width: 100%; border-collapse: collapse; }
+    .gr-table th, .gr-table td { padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); text-align: left; vertical-align: middle; }
+    .gr-table th { color: #9fb4d4; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    .pill-active { background: rgba(34, 197, 94, 0.16); color: #4ade80; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+    .pill-inactive { background: rgba(244, 63, 94, 0.16); color: #fb7185; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+    .pill-default { background: rgba(56, 189, 248, 0.18); color: #38bdf8; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+
+    .gr-mobile-list { display: none; list-style: none; padding: 0; margin: 0; gap: 12px; }
+    .gr-mcard { background: rgba(9, 15, 32, 0.72); border: 1px solid rgba(125, 162, 255, 0.24); border-radius: 16px; padding: 14px; }
+    .gr-mcard-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; font-size: 12px; color: #cbd5e1; }
+    .ui-dialog.gr-dialog { background: #121c38; color: #fff; border: 1px solid rgba(125, 162, 255, 0.4); border-radius: 18px; padding: 14px; }
+    .ui-dialog.gr-dialog .ui-dialog-titlebar { background: rgba(56, 189, 248, 0.14); border: none; color: #fff; border-radius: 10px; }
+    .ui-dialog.gr-dialog .ui-dialog-buttonpane { background: transparent; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+
+    @media (max-width: 1024px) { .gr-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 768px) {
+        .gr-grid { grid-template-columns: 1fr; }
+        .gr-desktop-table { display: none; }
+        .gr-mobile-list { display: grid; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="gr-wrap" data-role="page" data-enhance="false">
+    <div class="gr-hero">
+        <div>
+            <h2 style="margin:0;">Grading Scales</h2>
+            <small style="color:#9fb4d4;">Score Ranges, Grade Points & Remarks</small>
+        </div>
+        <div class="gr-kpis">
+            <div class="gr-kpi"><strong>{{ total_count }}</strong><span>Total</span></div>
+            <div class="gr-kpi"><strong>{{ active_count }}</strong><span>Active</span></div>
+            <div class="gr-kpi"><strong>{{ default_grade.name|default:"-" }}</strong><span>Default</span></div>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show">{{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Add Grade -->
+    <div class="gr-card">
+        <h4 style="margin:0 0 14px;">Add New Grade</h4>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+            <div class="gr-grid">
+                <div>
+                    <label class="form-label">Grade *</label>
+                    <input type="text" name="name" class="gr-input" maxlength="20" placeholder="e.g., A+" required>
+                </div>
+                <div>
+                    <label class="form-label">Code</label>
+                    <input type="text" name="code" class="gr-input" maxlength="20" placeholder="G1">
+                </div>
+                <div>
+                    <label class="form-label">Min Score</label>
+                    <input type="number" step="0.01" name="min_score" id="addMinInput" class="gr-input" value="90">
+                </div>
+                <div>
+                    <label class="form-label">Max Score</label>
+                    <input type="number" step="0.01" name="max_score" id="addMaxInput" class="gr-input" value="100">
+                </div>
+                <div>
+                    <label class="form-label">Grade Point</label>
+                    <input type="number" step="0.01" name="grade_point" class="gr-input" value="10">
+                </div>
+                <div>
+                    <label class="form-label">Remark</label>
+                    <input type="text" name="remark" class="gr-input" maxlength="120" placeholder="Outstanding">
+                </div>
+            </div>
+
+            <div class="gr-slider-box">
+                <div class="gr-slider-head">
+                    <span>Score Range Slider</span>
+                    <strong><span id="addRangeVal">90 - 100</span></strong>
+                </div>
+                <div id="addRangeSlider"></div>
+            </div>
+
+            <div style="margin-top:14px; display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+                <label>Order: <input type="number" name="display_order" class="gr-input" style="width:88px; display:inline-block;" min="1" max="999" value="1"></label>
+                <label><input type="checkbox" name="is_default"> Default Grade</label>
+                <label><input type="checkbox" name="is_active" checked> Active</label>
+                <button type="submit" class="btn btn-primary ms-auto">Add Grade</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Search -->
+    <div class="gr-card" style="padding:14px 18px;">
+        <form method="get" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <input type="text" name="q" value="{{ search_query }}" class="gr-input" style="max-width:280px;" placeholder="Search grade...">
+            <button type="submit" class="btn btn-outline-info">Search</button>
+            <a href="{% url 'erpSchools:grades' %}" class="btn btn-outline-light">Reset</a>
+        </form>
+    </div>
+
+    <!-- Desktop Table + Mobile Cards -->
+    <div class="gr-card">
+        <div class="table-responsive gr-desktop-table">
+            <table class="gr-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Grade</th>
+                        <th>Score Range</th>
+                        <th>GP</th>
+                        <th>Remark</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for g in grades %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ g.name }}</strong>
+                            {% if g.is_default %}<span class="pill-default ms-1">Default</span>{% endif %}
+                        </td>
+                        <td>{{ g.min_score }} - {{ g.max_score }}</td>
+                        <td>{{ g.grade_point }}</td>
+                        <td>{{ g.remark|default:"-" }}</td>
+                        <td>{% if g.is_active %}<span class="pill-active">Active</span>{% else %}<span class="pill-inactive">Inactive</span>{% endif %}</td>
+                        <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-sm btn-info js-edit-gr"
+                                data-id="{{ g.pk }}" data-name="{{ g.name }}" data-code="{{ g.code }}"
+                                data-min="{{ g.min_score }}" data-max="{{ g.max_score }}" data-gp="{{ g.grade_point }}"
+                                data-remark="{{ g.remark }}" data-order="{{ g.display_order }}"
+                                data-default="{% if g.is_default %}1{% else %}0{% endif %}"
+                                data-active="{% if g.is_active %}1{% else %}0{% endif %}">Edit</button>
+                            {% if not g.is_default %}
+                            <form method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="set_default">
+                                <input type="hidden" name="grade_id" value="{{ g.pk }}">
+                                <button type="submit" class="btn btn-sm btn-outline-info">Default</button>
+                            </form>
+                            {% endif %}
+                            <form method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle">
+                                <input type="hidden" name="grade_id" value="{{ g.pk }}">
+                                <button type="submit" class="btn btn-sm btn-outline-light">{% if g.is_active %}Disable{% else %}Enable{% endif %}</button>
+                            </form>
+                            <button type="button" class="btn btn-sm btn-danger js-del-gr" data-id="{{ g.pk }}" data-name="{{ g.name }}">Delete</button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" style="text-align:center; color:#9fb4d4;">कोई Grade नहीं मिला।</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <ul class="gr-mobile-list" data-role="listview" data-inset="true">
+            {% for g in grades %}
+            <li class="gr-mcard">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <strong>{{ g.name }} ({{ g.min_score }} - {{ g.max_score }})</strong>
+                    {% if g.is_active %}<span class="pill-active">Active</span>{% else %}<span class="pill-inactive">Inactive</span>{% endif %}
+                </div>
+                <div class="gr-mcard-meta">
+                    <span>GP: {{ g.grade_point }}</span>
+                    {% if g.remark %}<span>{{ g.remark }}</span>{% endif %}
+                    {% if g.is_default %}<span>Default</span>{% endif %}
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-info js-edit-gr"
+                        data-id="{{ g.pk }}" data-name="{{ g.name }}" data-code="{{ g.code }}"
+                        data-min="{{ g.min_score }}" data-max="{{ g.max_score }}" data-gp="{{ g.grade_point }}"
+                        data-remark="{{ g.remark }}" data-order="{{ g.display_order }}"
+                        data-default="{% if g.is_default %}1{% else %}0{% endif %}"
+                        data-active="{% if g.is_active %}1{% else %}0{% endif %}">Edit</button>
+                    <button type="button" class="btn btn-sm btn-danger js-del-gr" data-id="{{ g.pk }}" data-name="{{ g.name }}">Delete</button>
+                </div>
+            </li>
+            {% empty %}
+            <li class="gr-mcard" style="text-align:center; color:#9fb4d4;">कोई Grade नहीं मिला।</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<!-- Edit Dialog -->
+<div id="editGrDialog" title="Edit Grade" style="display:none;">
+    <form method="post" id="editGrForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="grade_id" id="editGrId">
+        <div class="mb-2"><label class="form-label">Grade *</label><input type="text" name="name" id="editGrName" class="gr-input" required></div>
+        <div class="mb-2"><label class="form-label">Code</label><input type="text" name="code" id="editGrCode" class="gr-input"></div>
+        <div class="mb-2"><label class="form-label">Min Score</label><input type="number" step="0.01" name="min_score" id="editGrMin" class="gr-input"></div>
+        <div class="mb-2"><label class="form-label">Max Score</label><input type="number" step="0.01" name="max_score" id="editGrMax" class="gr-input"></div>
+        <div class="mb-2"><label class="form-label">Grade Point</label><input type="number" step="0.01" name="grade_point" id="editGrGp" class="gr-input"></div>
+        <div class="mb-2"><label class="form-label">Remark</label><input type="text" name="remark" id="editGrRemark" class="gr-input"></div>
+        <div class="mb-2"><label class="form-label">Display Order</label><input type="number" name="display_order" id="editGrOrder" class="gr-input" min="1" max="999"></div>
+        <label class="me-3"><input type="checkbox" name="is_default" id="editGrDefault"> Default</label>
+        <label><input type="checkbox" name="is_active" id="editGrActive"> Active</label>
+    </form>
+</div>
+
+<!-- Delete Dialog -->
+<div id="delGrDialog" title="Confirm Delete" style="display:none;">
+    <p>क्या आप वाकई <strong id="delGrName"></strong> को डिलीट करना चाहते हैं?</p>
+    <form method="post" id="delGrForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="grade_id" id="delGrId">
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script>
+$(function () {
+    $("#addRangeSlider").slider({
+        range: true, min: 0, max: 100, values: [90, 100],
+        slide: function (e, ui) {
+            $("#addMinInput").val(ui.values[0]);
+            $("#addMaxInput").val(ui.values[1]);
+            $("#addRangeVal").text(ui.values[0] + " - " + ui.values[1]);
+        }
+    });
+
+    $("#editGrDialog").dialog({
+        autoOpen: false, modal: true, width: Math.min(440, $(window).width() - 24), dialogClass: "gr-dialog",
+        buttons: { "Cancel": function () { $(this).dialog("close"); }, "Save": function () { $("#editGrForm").trigger("submit"); } }
+    });
+    $(".js-edit-gr").on("click", function () {
+        const b = $(this);
+        $("#editGrId").val(b.data("id"));
+        $("#editGrName").val(b.data("name"));
+        $("#editGrCode").val(b.data("code") || "");
+        $("#editGrMin").val(b.data("min"));
+        $("#editGrMax").val(b.data("max"));
+        $("#editGrGp").val(b.data("gp"));
+        $("#editGrRemark").val(b.data("remark") || "");
+        $("#editGrOrder").val(b.data("order") || 1);
+        $("#editGrDefault").prop("checked", String(b.data("default")) === "1");
+        $("#editGrActive").prop("checked", String(b.data("active")) === "1");
+        $("#editGrDialog").dialog("open");
+    });
+
+    $("#delGrDialog").dialog({
+        autoOpen: false, modal: true, width: Math.min(400, $(window).width() - 24), dialogClass: "gr-dialog",
+        buttons: { "Cancel": function () { $(this).dialog("close"); }, "Yes, Delete": function () { $("#delGrForm").trigger("submit"); } }
+    });
+    $(".js-del-gr").on("click", function () {
+        $("#delGrId").val($(this).data("id"));
+        $("#delGrName").text($(this).data("name"));
+        $("#delGrDialog").dialog("open");
+    });
+});
+</script>
+{% endblock %}

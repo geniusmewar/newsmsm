@@ -1,0 +1,682 @@
+{% extends 'erpSchoolMobile/base_back.html' %}
+
+{% block title %}Academic Terms - {{ school.name|default:"ERP Schools" }}{% endblock %}
+{% block header_title %}Terms{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --tm-bg: #0f172a;
+        --tm-surface: #0b1121;
+        --tm-card: #131c31;
+        --tm-border: #1e3a8a;
+        --tm-accent: #00bcd4;
+        --tm-text: #f1f5f9;
+        --tm-muted: #9fb4d4;
+    }
+
+    .term-mobile-wrap {
+        width: 100%;
+        color: var(--tm-text);
+        padding-bottom: 18px;
+    }
+
+    /* Compact Hero */
+    .tm-hero {
+        background: var(--tm-bg);
+        border: 1px solid var(--tm-border);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .tm-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #172554;
+        border: 1px solid #3b82f6;
+        color: #7dd3fc;
+        font-size: 11px;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+    .tm-hero h1 {
+        margin: 0 0 4px;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 22px;
+        font-weight: 700;
+        color: #fff;
+        line-height: 1.2;
+    }
+    .tm-hero p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--tm-muted);
+    }
+
+    /* 3-Column KPI Grid */
+    .term-kpis {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .term-kpi {
+        background: #141c34;
+        border: 1px solid #263554;
+        border-radius: 14px;
+        padding: 10px 6px;
+        text-align: center;
+        min-width: 0;
+    }
+    .term-kpi strong {
+        display: block;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 19px;
+        color: #38bdf8;
+        line-height: 1.1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .term-kpi span {
+        font-size: 10px;
+        color: var(--tm-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    /* Cards & Form Controls */
+    .tm-card {
+        background: var(--tm-bg);
+        border: 1px solid var(--tm-border);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .tm-card-title {
+        margin: 0 0 12px;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 18px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .tm-card-title i { color: var(--tm-accent); }
+
+    .term-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .term-field {
+        margin-bottom: 10px;
+        min-width: 0;
+    }
+    .term-field.full {
+        grid-column: 1 / -1;
+    }
+    .term-field label {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #cbd5e1;
+        margin-bottom: 4px;
+    }
+    .term-input {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 11px;
+        background: var(--tm-surface) !important;
+        border: 1px solid #334155 !important;
+        border-radius: 10px !important;
+        color: #fff !important;
+        font-size: 13px !important;
+        font-family: inherit;
+    }
+    .term-input:focus {
+        outline: none;
+        border-color: var(--tm-accent) !important;
+        box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.22);
+    }
+
+    .tm-checks {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+        font-size: 13px;
+        color: #e2e8f0;
+    }
+    .tm-checks label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+    }
+    .tm-checks input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--tm-accent);
+    }
+
+    .tm-search-row {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .tm-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 8px 12px;
+        border: none;
+        border-radius: 10px;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    .tm-btn:active { transform: scale(0.97); }
+    .tm-btn-primary { background: linear-gradient(135deg, #3949ab, #00838f); color: #fff !important; }
+    .tm-btn-info { background: #1e3a5f; color: #7dd3fc !important; border: 1px solid #3b82f6; }
+    .tm-btn-secondary { background: #1e293b; color: #e2e8f0 !important; border: 1px solid #475569; }
+    .tm-btn-danger { background: #4c1d24; color: #ff8a80 !important; border: 1px solid #ef4444; }
+    .tm-btn-sm { min-height: 36px; padding: 7px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* Mobile List Cards */
+    .tm-mobile-list {
+        display: grid;
+        gap: 10px;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .tm-card-item {
+        background: var(--tm-card);
+        border: 1px solid #263554;
+        border-radius: 14px;
+        padding: 12px;
+    }
+    .tm-item-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    .tm-item-title {
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+    .tm-item-meta {
+        background: var(--tm-surface);
+        border: 1px solid #1e293b;
+        border-radius: 10px;
+        padding: 9px 10px;
+        font-size: 12px;
+        color: #cbd5e1;
+        margin: 9px 0 10px;
+        line-height: 1.6;
+        display: grid;
+        gap: 3px;
+    }
+    .tm-item-meta i {
+        color: var(--tm-accent);
+        width: 15px;
+        text-align: center;
+        margin-right: 4px;
+    }
+    .tm-item-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .tm-item-actions .tm-span-2 {
+        grid-column: 1 / -1;
+    }
+
+    .pill-active {
+        background: #064e3b;
+        color: #34d399;
+        border: 1px solid #10b981;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .pill-inactive {
+        background: #4c1d24;
+        color: #ff8a80;
+        border: 1px solid #ef4444;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .pill-current {
+        background: #172554;
+        color: #7dd3fc;
+        border: 1px solid #3b82f6;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        margin-left: 4px;
+    }
+
+    /* Solid Dark jQuery UI Dialog Theme */
+    .ui-dialog.term-dialog {
+        background: var(--tm-bg) !important;
+        color: var(--tm-text) !important;
+        border: 2px solid var(--tm-accent) !important;
+        border-radius: 16px !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        max-width: 96vw !important;
+        z-index: 2001 !important;
+        box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9) !important;
+    }
+    .ui-dialog.term-dialog .ui-dialog-titlebar {
+        background: #172554 !important;
+        color: #ffffff !important;
+        border: none !important;
+        border-bottom: 1px solid var(--tm-accent) !important;
+        padding: 12px 14px !important;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+    }
+    .ui-dialog.term-dialog .ui-dialog-content {
+        background: var(--tm-bg) !important;
+        color: var(--tm-text) !important;
+        padding: 14px !important;
+        max-height: 68vh;
+        overflow-y: auto;
+    }
+    .ui-dialog.term-dialog .ui-dialog-buttonpane {
+        background: var(--tm-surface) !important;
+        border-top: 1px solid #1e293b !important;
+        margin: 0 !important;
+        padding: 10px 12px !important;
+    }
+    .ui-dialog.term-dialog .ui-dialog-buttonset {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+    }
+    .ui-dialog.term-dialog .ui-dialog-buttonset button {
+        flex: 1;
+        margin: 0 !important;
+        background: #1e293b !important;
+        color: #ffffff !important;
+        border: 1px solid #475569 !important;
+        border-radius: 9px !important;
+        padding: 10px !important;
+        font-weight: 600 !important;
+        font-size: 13px !important;
+    }
+    .ui-dialog.term-dialog .ui-dialog-buttonset button:last-child {
+        background: linear-gradient(135deg, #3949ab, #00838f) !important;
+        border-color: var(--tm-accent) !important;
+        color: #fff !important;
+    }
+
+    .term-msg-box { text-align: center; padding: 8px 4px; }
+    .term-msg-icon {
+        width: 48px; height: 48px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 22px; font-weight: 700; margin-bottom: 8px;
+    }
+    .term-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+    .term-msg-icon.error, .term-msg-icon.danger { background: #4c1d24; color: #fda4af; border: 2px solid #f43f5e; }
+    .term-msg-icon.warning, .term-msg-icon.info { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+    .term-msg-text { font-size: 14px; color: #e2e8f0; line-height: 1.5; margin: 0; }
+    .tm-hidden { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="term-mobile-wrap" data-role="page" data-enhance="false">
+    <!-- Hero -->
+    <div class="tm-hero">
+        <div class="tm-badge"><i class="fas fa-layer-group"></i> Term Schedule</div>
+        <h1>Academic Terms</h1>
+        <p>Term Codes, Order & Current Term Control</p>
+    </div>
+
+    <!-- 3-Column KPI Grid -->
+    <div class="term-kpis">
+        <div class="term-kpi">
+            <strong>{{ total_count|default:0 }}</strong>
+            <span>Total</span>
+        </div>
+        <div class="term-kpi">
+            <strong>{{ active_count|default:0 }}</strong>
+            <span>Active</span>
+        </div>
+        <div class="term-kpi">
+            <strong>{{ current_term.name|default:"-" }}</strong>
+            <span>Current</span>
+        </div>
+    </div>
+
+    {% if messages %}
+    <ul id="djangoFlashMessages" class="tm-hidden">
+        {% for message in messages %}
+        <li data-tags="{{ message.tags|default:'info' }}">{{ message }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+
+    <!-- Add Term Card -->
+    <div class="tm-card">
+        <h3 class="tm-card-title"><i class="fas fa-plus-circle"></i> Add New Term</h3>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+
+            <div class="term-form-grid">
+                <div class="term-field full">
+                    <label for="id_term_name">Term Name *</label>
+                    <input type="text" id="id_term_name" name="name" class="term-input" maxlength="50" placeholder="e.g., Term 1" required>
+                </div>
+                <div class="term-field">
+                    <label for="id_term_code">Code</label>
+                    <input type="text" id="id_term_code" name="code" class="term-input" maxlength="20" placeholder="T1">
+                </div>
+                <div class="term-field">
+                    <label for="id_term_order">Order</label>
+                    <input type="number" id="id_term_order" name="order" class="term-input" min="1" value="1">
+                </div>
+            </div>
+
+            <div class="tm-checks">
+                <label><input type="checkbox" name="is_current"> Current Term</label>
+                <label><input type="checkbox" name="is_active" checked> Active</label>
+            </div>
+
+            <button type="submit" class="tm-btn tm-btn-primary" style="width:100%;">
+                <i class="fas fa-save"></i> Add Term
+            </button>
+        </form>
+    </div>
+
+    <!-- Search -->
+    <div class="tm-card">
+        <form method="get" class="tm-search-row">
+            <input type="text" id="termSearchInput" name="q" value="{{ search_query }}" class="term-input" placeholder="Search term name or code...">
+            <button type="submit" class="tm-btn tm-btn-info tm-btn-sm"><i class="fas fa-search"></i></button>
+            <a href="{% url 'erpSchoolMobile:terms' %}" class="tm-btn tm-btn-secondary tm-btn-sm">Reset</a>
+        </form>
+    </div>
+
+    <!-- Mobile Term Cards -->
+    <div class="tm-card">
+        <h3 class="tm-card-title"><i class="fas fa-list"></i> Terms List</h3>
+        <ul class="tm-mobile-list" data-role="listview" data-inset="false" id="termsMobileList">
+            {% for t in terms %}
+            <li class="tm-card-item tm-row" data-search="{{ t.name|lower }} {{ t.code|default:''|lower }} {{ t.order }}">
+                <div class="tm-item-head">
+                    <div class="tm-item-title">
+                        {{ forloop.counter }}. {{ t.name }}
+                        {% if t.is_current %}<span class="pill-current">Current</span>{% endif %}
+                    </div>
+                    {% if t.is_active %}
+                        <span class="pill-active">Active</span>
+                    {% else %}
+                        <span class="pill-inactive">Inactive</span>
+                    {% endif %}
+                </div>
+
+                <div class="tm-item-meta">
+                    <span><i class="fas fa-barcode"></i> Code: <strong>{{ t.code|default:"-" }}</strong></span>
+                    <span><i class="fas fa-sort-numeric-down"></i> Order: <strong>{{ t.order }}</strong></span>
+                </div>
+
+                <div class="tm-item-actions">
+                    <button type="button" class="tm-btn tm-btn-sm tm-btn-info js-edit-term"
+                        data-id="{{ t.pk }}"
+                        data-name="{{ t.name|escapejs }}"
+                        data-code="{{ t.code|default:''|escapejs }}"
+                        data-order="{{ t.order }}"
+                        data-current="{% if t.is_current %}1{% else %}0{% endif %}"
+                        data-active="{% if t.is_active %}1{% else %}0{% endif %}">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+
+                    <button type="button" class="tm-btn tm-btn-sm tm-btn-danger js-del-term"
+                        data-id="{{ t.pk }}"
+                        data-name="{{ t.name|escapejs }}">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+
+                    {% if not t.is_current %}
+                    <form method="post" class="js-confirm-form"
+                        data-confirm="'{{ t.name|escapejs }}' को Current Term सेट करें?">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="set_current">
+                        <input type="hidden" name="term_id" value="{{ t.pk }}">
+                        <button type="submit" class="tm-btn tm-btn-sm tm-btn-info" style="width:100%;">
+                            <i class="fas fa-check-circle"></i> Set Current
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    <form method="post" class="js-confirm-form{% if t.is_current %} tm-span-2{% endif %}"
+                        data-confirm="क्या आप '{{ t.name|escapejs }}' को {% if t.is_active %}Disable{% else %}Enable{% endif %} करना चाहते हैं?">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="toggle">
+                        <input type="hidden" name="term_id" value="{{ t.pk }}">
+                        <button type="submit" class="tm-btn tm-btn-sm tm-btn-secondary" style="width:100%;">
+                            <i class="fas fa-power-off"></i> {% if t.is_active %}Disable{% else %}Enable{% endif %}
+                        </button>
+                    </form>
+                </div>
+            </li>
+            {% empty %}
+            <li class="tm-card-item" style="text-align:center; color:var(--tm-muted); padding:20px 12px;">
+                कोई term नहीं मिला।
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<!-- Edit Dialog -->
+<div id="editTermDialog" title="Edit Term" class="tm-hidden">
+    <form method="post" id="editTermForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="term_id" id="editTermId">
+
+        <div class="term-field">
+            <label for="editTermName">Term Name *</label>
+            <input type="text" name="name" id="editTermName" class="term-input" maxlength="50" required>
+        </div>
+        <div class="term-form-grid">
+            <div class="term-field">
+                <label for="editTermCode">Code</label>
+                <input type="text" name="code" id="editTermCode" class="term-input" maxlength="20">
+            </div>
+            <div class="term-field">
+                <label for="editTermOrder">Order</label>
+                <input type="number" name="order" id="editTermOrder" class="term-input" min="1">
+            </div>
+        </div>
+        <div class="tm-checks">
+            <label><input type="checkbox" name="is_current" id="editTermCurrent"> Current</label>
+            <label><input type="checkbox" name="is_active" id="editTermActive"> Active</label>
+        </div>
+    </form>
+</div>
+
+<!-- Delete Dialog -->
+<div id="delTermDialog" title="Confirm Delete" class="tm-hidden">
+    <div class="term-msg-box">
+        <div class="term-msg-icon danger">!</div>
+        <p class="term-msg-text">क्या आप वाकई <strong id="delTermName"></strong> को डिलीट करना चाहते हैं?</p>
+    </div>
+    <form method="post" id="delTermForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="term_id" id="delTermId">
+    </form>
+</div>
+
+<!-- Generic Confirm Dialog -->
+<div id="termConfirmDialog" title="Confirm Action" class="tm-hidden">
+    <div class="term-msg-box">
+        <div class="term-msg-icon warning">?</div>
+        <p id="termConfirmText" class="term-msg-text"></p>
+    </div>
+</div>
+
+<!-- Success / Failed / Info Status Dialog -->
+<div id="termStatusDialog" title="Notification" class="tm-hidden">
+    <div class="term-msg-box">
+        <div id="termStatusIcon" class="term-msg-icon success">✓</div>
+        <p id="termStatusText" class="term-msg-text"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(function () {
+    function dialogWidth(maxW) {
+        return Math.min(maxW || 380, Math.max(280, $(window).width() - 24));
+    }
+
+    function openStatusDialog(type, title, message) {
+        var normalized = (type || "info").toLowerCase();
+        var kind = normalized.includes("error") || normalized.includes("danger") || normalized.includes("fail")
+            ? "error"
+            : normalized.includes("success")
+                ? "success"
+                : "warning";
+        var symbol = kind === "success" ? "✓" : (kind === "error" ? "✕" : "!");
+
+        $("#termStatusIcon").attr("class", "term-msg-icon " + kind).text(symbol);
+        $("#termStatusText").text(message);
+        $("#termStatusDialog").dialog({
+            autoOpen: true,
+            modal: true,
+            resizable: false,
+            width: dialogWidth(360),
+            dialogClass: "term-dialog",
+            title: title || "Notification",
+            buttons: {
+                "OK": function () { $(this).dialog("close"); }
+            }
+        });
+    }
+
+    function openConfirmDialog(message, onConfirm) {
+        $("#termConfirmText").text(message);
+        $("#termConfirmDialog").dialog({
+            autoOpen: true,
+            modal: true,
+            resizable: false,
+            width: dialogWidth(360),
+            dialogClass: "term-dialog",
+            buttons: {
+                "Cancel": function () { $(this).dialog("close"); },
+                "Confirm": function () {
+                    $(this).dialog("close");
+                    if (typeof onConfirm === "function") onConfirm();
+                }
+            }
+        });
+    }
+
+    var $flashItems = $("#djangoFlashMessages li");
+    if ($flashItems.length) {
+        var items = [];
+        var primaryTag = "info";
+        $flashItems.each(function (idx) {
+            var tags = String($(this).data("tags") || "info");
+            if (idx === 0) primaryTag = tags;
+            items.push($.trim($(this).text()));
+        });
+        var title = primaryTag.includes("error") || primaryTag.includes("danger")
+            ? "Failed"
+            : primaryTag.includes("success") ? "Success" : "Notice";
+        openStatusDialog(primaryTag, title, items.join("\n"));
+    }
+
+    $("#termSearchInput").on("input", function () {
+        var q = $(this).val().toLowerCase().trim();
+        $(".tm-row").each(function () {
+            var hay = String($(this).data("search") || "");
+            $(this).toggle(!q || hay.indexOf(q) !== -1);
+        });
+    });
+
+    $("#editTermDialog").dialog({
+        autoOpen: false,
+        modal: true,
+        resizable: false,
+        width: dialogWidth(420),
+        dialogClass: "term-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save": function () { $("#editTermForm").trigger("submit"); }
+        }
+    });
+
+    $(document).on("click", ".js-edit-term", function () {
+        var b = $(this);
+        $("#editTermId").val(b.data("id") || "");
+        $("#editTermName").val(b.data("name") || "");
+        $("#editTermCode").val(b.data("code") || "");
+        $("#editTermOrder").val(b.data("order") || 1);
+        $("#editTermCurrent").prop("checked", String(b.data("current")) === "1");
+        $("#editTermActive").prop("checked", String(b.data("active")) === "1");
+        $("#editTermDialog").dialog("open");
+    });
+
+    $("#delTermDialog").dialog({
+        autoOpen: false,
+        modal: true,
+        resizable: false,
+        width: dialogWidth(360),
+        dialogClass: "term-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Yes, Delete": function () { $("#delTermForm").trigger("submit"); }
+        }
+    });
+
+    $(document).on("click", ".js-del-term", function () {
+        $("#delTermId").val($(this).data("id") || "");
+        $("#delTermName").text($(this).data("name") || "");
+        $("#delTermDialog").dialog("open");
+    });
+
+    $(document).on("submit", ".js-confirm-form", function (e) {
+        var form = this;
+        if (form.dataset.confirmed === "1") return true;
+        e.preventDefault();
+        openConfirmDialog($(form).data("confirm") || "क्या आप आगे बढ़ना चाहते हैं?", function () {
+            form.dataset.confirmed = "1";
+            form.submit();
+        });
+    });
+});
+</script>
+{% endblock %}

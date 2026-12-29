@@ -1,0 +1,355 @@
+{% extends 'erpSchools/base.html' %}
+
+{% block title %}Subjects - {{ school.name|default:"ERP Schools" }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<style>
+    .sub-wrap { max-width: 1240px; margin: 0 auto; color: var(--text-light); }
+    .sub-hero, .sub-card {
+        background: linear-gradient(145deg, rgba(16, 25, 48, 0.95), rgba(10, 16, 32, 0.97));
+        border: 1px solid rgba(57, 73, 171, 0.35);
+        border-radius: 20px;
+        padding: 22px;
+        margin-bottom: 20px;
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+    }
+    .sub-hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .sub-hero h2 {
+        margin: 0;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 28px;
+        font-weight: 700;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .sub-hero h2 i { color: var(--accent); }
+    .sub-kpis { display: flex; gap: 10px; flex-wrap: wrap; }
+    .sub-kpi {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(0, 188, 212, 0.28);
+        border-radius: 14px;
+        padding: 8px 16px;
+        text-align: center;
+        min-width: 110px;
+    }
+    .sub-kpi strong { display: block; font-size: 20px; color: var(--accent); font-family: 'Rajdhani', sans-serif; }
+    .sub-kpi span { font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
+
+    .sub-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .sub-search { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .sub-input {
+        background: rgba(9, 15, 32, 0.9);
+        color: #fff;
+        border: 1px solid rgba(148, 163, 184, 0.32);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-family: inherit;
+    }
+    .sub-input:focus { outline: none; border-color: var(--accent); }
+
+    .sub-table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.08); }
+    .sub-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .sub-table th {
+        background: rgba(26, 35, 126, 0.45);
+        color: var(--text-muted);
+        text-transform: uppercase;
+        font-size: 11px;
+        letter-spacing: 0.7px;
+        padding: 12px 14px;
+        text-align: left;
+    }
+    .sub-table td { padding: 12px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+    .sub-table tr:hover td { background: rgba(0, 188, 212, 0.06); }
+
+    .pill-active { background: rgba(38, 222, 129, 0.16); color: #26de81; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .pill-inactive { background: rgba(255, 107, 107, 0.16); color: #ff8a80; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+
+    /* Shared jQuery UI Dialog styling */
+    .ui-dialog.sub-dialog {
+        background: linear-gradient(145deg, #101b36, #0a1124);
+        color: var(--text-light);
+        border: 1px solid rgba(0, 188, 212, 0.45);
+        border-radius: 18px;
+        padding: 12px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .ui-dialog.sub-dialog .ui-dialog-titlebar {
+        background: rgba(0, 188, 212, 0.14);
+        border: none;
+        color: #fff;
+        border-radius: 10px;
+    }
+    .ui-dialog.sub-dialog .ui-dialog-buttonpane {
+        background: transparent;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    /* Status Message Dialog Box */
+    .sub-msg-body { text-align: center; padding: 10px 6px 4px; }
+    .sub-msg-icon {
+        width: 58px; height: 58px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 28px; font-weight: bold; margin-bottom: 12px;
+    }
+    .sub-msg-icon.success { background: rgba(38, 222, 129, 0.16); color: #26de81; border: 2px solid rgba(38, 222, 129, 0.45); }
+    .sub-msg-icon.error,
+    .sub-msg-icon.danger { background: rgba(255, 107, 107, 0.16); color: #ff8a80; border: 2px solid rgba(255, 107, 107, 0.45); }
+    .sub-msg-icon.warning { background: rgba(250, 204, 21, 0.16); color: #facc15; border: 2px solid rgba(250, 204, 21, 0.45); }
+    .sub-msg-icon.info { background: rgba(0, 188, 212, 0.16); color: #00bcd4; border: 2px solid rgba(0, 188, 212, 0.45); }
+    .sub-msg-text { font-size: 15px; color: #e2e8f0; line-height: 1.5; margin: 0 0 6px; }
+
+    .sub-hidden { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sub-wrap">
+    <div class="sub-hero">
+        <div>
+            <h2><i class="fas fa-book"></i> Subjects</h2>
+            <p style="margin:4px 0 0; color:var(--text-muted); font-size:13px;">Manage institution subjects, codes, and active status</p>
+        </div>
+        <div class="sub-kpis">
+            <div class="sub-kpi"><strong>{{ total_count|default:subjects|length }}</strong><span>Total</span></div>
+        </div>
+    </div>
+
+    <div class="sub-card">
+        <div class="sub-toolbar">
+            <form method="get" class="sub-search">
+                <input type="text" name="q" value="{{ search_query }}" class="sub-input" placeholder="Search subject name...">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Search</button>
+                <a href="{% url 'erpSchools:subjects' %}" class="btn btn-secondary">Reset</a>
+            </form>
+            <button type="button" class="btn btn-primary" id="btnAddSubject">
+                <i class="fas fa-plus"></i> Add Subject
+            </button>
+        </div>
+    </div>
+
+    <div class="sub-card">
+        <div class="sub-table-wrap">
+            <table class="sub-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Subject</th>
+                        <th>Code</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in subjects %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ s.name }}</strong></td>
+                        <td>{{ s.code|default:"—" }}</td>
+                        <td>
+                            {% if s.is_active|default:True %}
+                                <span class="pill-active">Active</span>
+                            {% else %}
+                                <span class="pill-inactive">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-edit js-edit-sub"
+                                data-id="{{ s.pk }}"
+                                data-name="{{ s.name }}"
+                                data-code="{{ s.code|default:'' }}"
+                                data-active="{% if s.is_active|default:True %}1{% else %}0{% endif %}">
+                                Edit
+                            </button>
+                            <form method="post" class="js-confirm-form"
+                                data-title="Confirm Status Change"
+                                data-msg="क्या आप '{{ s.name }}' को {% if s.is_active|default:True %}Disable{% else %}Enable{% endif %} करना चाहते हैं?"
+                                style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle">
+                                <input type="hidden" name="subject_id" value="{{ s.pk }}">
+                                <button type="submit" class="btn btn-secondary">
+                                    {% if s.is_active|default:True %}Disable{% else %}Enable{% endif %}
+                                </button>
+                            </form>
+                            <button type="button" class="btn btn-delete js-del-sub"
+                                data-id="{{ s.pk }}"
+                                data-name="{{ s.name }}">
+                                Delete
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" style="text-align:center; color:var(--text-muted);">कोई subject नहीं मिला।</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Success / Failed / Warning Message Dialog -->
+{% if messages %}
+<div id="statusMsgDialog"
+     title="{% for message in messages %}{% if forloop.first %}{% if 'success' in message.tags %}Success{% elif 'error' in message.tags or 'danger' in message.tags %}Failed{% elif 'warning' in message.tags %}Warning{% else %}Notice{% endif %}{% endif %}{% endfor %}"
+     class="sub-hidden">
+    <div class="sub-msg-body">
+        {% for message in messages %}
+            {% if forloop.first %}
+                {% if 'success' in message.tags %}
+                    <div class="sub-msg-icon success">✓</div>
+                {% elif 'error' in message.tags or 'danger' in message.tags %}
+                    <div class="sub-msg-icon error">✕</div>
+                {% elif 'warning' in message.tags %}
+                    <div class="sub-msg-icon warning">!</div>
+                {% else %}
+                    <div class="sub-msg-icon info">i</div>
+                {% endif %}
+            {% endif %}
+            <p class="sub-msg-text">{{ message }}</p>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Add/Edit Dialog -->
+<div id="subjectDialog" title="Subject" class="sub-hidden">
+    <form method="post" id="subjectForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" id="subAction" value="add">
+        <input type="hidden" name="subject_id" id="subId">
+        <div class="form-group">
+            <label>Subject Name *</label>
+            <input type="text" name="name" id="subName" class="sub-input" style="width:100%;" required>
+        </div>
+        <div class="form-group">
+            <label>Code</label>
+            <input type="text" name="code" id="subCode" class="sub-input" style="width:100%;" maxlength="20">
+        </div>
+        <label class="checkbox-label">
+            <input type="checkbox" name="is_active" id="subActive" checked> Active
+        </label>
+    </form>
+</div>
+
+<!-- Confirm Action Dialog (Enable / Disable) -->
+<div id="confirmActionDialog" title="Confirm Action" class="sub-hidden">
+    <p id="confirmActionMsg" style="margin:0; font-size:15px;"></p>
+</div>
+
+<!-- Delete Dialog -->
+<div id="delSubjectDialog" title="Confirm Delete" class="sub-hidden">
+    <p style="margin-bottom:12px;">क्या आप वाकई <strong id="delSubName"></strong> को डिलीट करना चाहते हैं?</p>
+    <form method="post" id="delSubjectForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="subject_id" id="delSubId">
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script>
+$(function () {
+    // Auto-open Success / Failed / Warning Message Dialog
+    if ($("#statusMsgDialog").length) {
+        $("#statusMsgDialog").dialog({
+            autoOpen: true,
+            modal: true,
+            resizable: false,
+            width: Math.min(400, $(window).width() - 24),
+            dialogClass: "sub-dialog",
+            buttons: {
+                "OK": function () {
+                    $(this).dialog("close");
+                }
+            }
+        });
+    }
+
+    $("#subjectDialog").dialog({
+        autoOpen: false,
+        modal: true,
+        width: Math.min(440, $(window).width() - 24),
+        dialogClass: "sub-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save": function () { $("#subjectForm").trigger("submit"); }
+        }
+    });
+
+    // Confirm Action Dialog (Enable / Disable)
+    let pendingForm = null;
+    $("#confirmActionDialog").dialog({
+        autoOpen: false,
+        modal: true,
+        width: Math.min(400, $(window).width() - 24),
+        dialogClass: "sub-dialog",
+        buttons: {
+            "Cancel": function () {
+                pendingForm = null;
+                $(this).dialog("close");
+            },
+            "Confirm": function () {
+                if (pendingForm) {
+                    const formToSubmit = pendingForm;
+                    pendingForm = null;
+                    $(this).dialog("close");
+                    formToSubmit.submit();
+                }
+            }
+        }
+    });
+
+    $(".js-confirm-form").on("submit", function (e) {
+        e.preventDefault();
+        pendingForm = this;
+        $("#confirmActionDialog").dialog("option", "title", $(this).data("title") || "Confirm Action");
+        $("#confirmActionMsg").text($(this).data("msg") || "क्या आप वाकई यह कार्रवाई करना चाहते हैं?");
+        $("#confirmActionDialog").dialog("open");
+    });
+
+    // Confirm Delete Dialog
+    $("#delSubjectDialog").dialog({
+        autoOpen: false,
+        modal: true,
+        width: Math.min(380, $(window).width() - 24),
+        dialogClass: "sub-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Yes, Delete": function () { $("#delSubjectForm").trigger("submit"); }
+        }
+    });
+
+    $("#btnAddSubject").on("click", function () {
+        $("#subAction").val("add");
+        $("#subId").val("");
+        $("#subName").val("");
+        $("#subCode").val("");
+        $("#subActive").prop("checked", true);
+        $("#subjectDialog").dialog("option", "title", "Add Subject").dialog("open");
+    });
+
+    $(".js-edit-sub").on("click", function () {
+        const b = $(this);
+        $("#subAction").val("edit");
+        $("#subId").val(b.data("id"));
+        $("#subName").val(b.data("name"));
+        $("#subCode").val(b.data("code") || "");
+        $("#subActive").prop("checked", String(b.data("active")) === "1");
+        $("#subjectDialog").dialog("option", "title", "Edit Subject").dialog("open");
+    });
+
+    $(".js-del-sub").on("click", function () {
+        $("#delSubId").val($(this).data("id"));
+        $("#delSubName").text($(this).data("name"));
+        $("#delSubjectDialog").dialog("open");
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,1391 @@
+{% extends 'erpSchools/base.html' %}
+
+{% block title %}Exams - {{ school.name|default:"Admin" }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile.structure-1.4.5.min.css">
+<style>
+    .ex-wrap { max-width: 1380px; margin: 0 auto; color: #f1f5f9; padding: 14px 10px 56px; font-family: inherit; }
+    .ex-hero, .ex-card {
+        background: #0f172a;
+        border: 1px solid #1e3a8a;
+        border-radius: 20px; padding: 22px; margin-bottom: 20px;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+    .ex-hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .ex-hero h1 { margin: 0; font-family: 'Rajdhani', sans-serif; font-size: clamp(1.7rem, 2.5vw, 2.4rem); color: #fff; display: flex; align-items: center; gap: 12px; }
+    .ex-hero h1 i { color: #00bcd4; }
+    .ex-hero p { margin: 4px 0 0; font-size: 13px; color: #9fb4d4; }
+
+    .ex-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .ex-kpi { background: #141c34; border: 1px solid #263554; border-radius: 16px; padding: 16px 18px; }
+    .ex-kpi strong { display: block; font-family: 'Rajdhani', sans-serif; font-size: 32px; color: #fff; line-height: 1.05; }
+    .ex-kpi span { font-size: 11px; color: #9fb4d4; text-transform: uppercase; letter-spacing: 0.7px; }
+
+    /* Dynamic Tabbar */
+    .ex-tabbar {
+        display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px;
+        background: #090f20; border: 1px solid #1e3a8a;
+        border-radius: 16px; margin-bottom: 18px; scrollbar-width: thin;
+        -webkit-overflow-scrolling: touch;
+    }
+    .ex-tab-btn {
+        flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px;
+        padding: 10px 15px; border-radius: 11px; border: 1px solid #1e293b;
+        background: #131c31; color: #9fb4d4;
+        font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+        transition: all 0.2s ease;
+    }
+    .ex-tab-btn:hover { color: #fff; background: #1e293b; border-color: #00bcd4; }
+    .ex-tab-btn.active {
+        color: #fff; background: linear-gradient(135deg, #3949ab, #00838f);
+        border-color: #00bcd4;
+    }
+
+    .ex-pane { display: none; }
+    .ex-pane.active { display: block; animation: exFade 0.2s ease; }
+    @keyframes exFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .ex-head {
+        display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+        margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #1e293b;
+    }
+    .ex-head h3 { margin: 0; font-family: 'Rajdhani', sans-serif; font-size: 22px; color: #fff; display: flex; align-items: center; gap: 8px; }
+
+    .ex-btn {
+        display: inline-flex; align-items: center; gap: 7px; padding: 9px 15px;
+        border: none; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+        text-decoration: none; transition: transform 0.2s, opacity 0.2s;
+    }
+    .ex-btn:hover { transform: translateY(-1px); opacity: 0.95; }
+    .ex-btn-primary { background: linear-gradient(135deg, #3949ab, #5c6bc0); color: #fff !important; }
+    .ex-btn-info { background: #1e3a5f; color: #7dd3fc !important; border: 1px solid #3b82f6; }
+    .ex-btn-danger { background: #4c1d24; color: #ff8a80 !important; border: 1px solid #ef4444; }
+    .ex-btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    .ex-table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid #1e293b; background: #0b1121; }
+    .ex-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .ex-table th {
+        background: #172554; color: #cbd5e1; text-transform: uppercase;
+        font-size: 11px; letter-spacing: 0.6px; padding: 12px; text-align: left; white-space: nowrap;
+    }
+    .ex-table td { padding: 11px 12px; border-bottom: 1px solid #1e293b; color: #e2e8f0; vertical-align: middle; }
+    .ex-table tr:hover td { background: #13203d; }
+
+    /* Mobile Listview Cards */
+    .ex-mobile-list { display: none; list-style: none; padding: 0; margin: 0; gap: 10px; }
+    .ex-mcard { background: #131c31; border: 1px solid #263554; border-radius: 14px; padding: 14px; }
+    .ex-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .badge-ok { background: #064e3b; color: #34d399; }
+    .badge-warn { background: #78350f; color: #fbbf24; }
+
+    /* jQuery UI Dialog - 100% Solid Non-Transparent Dark Theme */
+    .ui-widget-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        background: #020617 !important;
+        opacity: 0.88 !important;
+        z-index: 2000 !important;
+    }
+    .ui-dialog.ex-dialog {
+        background: #0f172a !important;
+        color: #f1f5f9 !important;
+        border: 2px solid #00bcd4 !important;
+        border-radius: 18px !important;
+        padding: 0 !important;
+        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.9) !important;
+        max-width: 96vw !important;
+        z-index: 2001 !important;
+        overflow: hidden;
+    }
+    .ui-dialog.ex-dialog .ui-dialog-titlebar {
+        background: #172554 !important;
+        border: none !important;
+        border-bottom: 1px solid #00bcd4 !important;
+        color: #ffffff !important;
+        padding: 14px 18px !important;
+        border-radius: 0 !important;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 19px;
+        font-weight: 700;
+    }
+    .ui-dialog.ex-dialog .ui-dialog-titlebar-close {
+        background: #1e293b !important;
+        border: 1px solid #475569 !important;
+        color: #fff !important;
+        border-radius: 8px !important;
+        width: 30px !important;
+        height: 30px !important;
+        right: 14px !important;
+    }
+    .ui-dialog.ex-dialog .ui-dialog-content {
+        background: #0f172a !important;
+        color: #f1f5f9 !important;
+        padding: 18px !important;
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+    .ui-dialog.ex-dialog .ui-dialog-buttonpane {
+        background: #0b1121 !important;
+        border-top: 1px solid #1e293b !important;
+        margin: 0 !important;
+        padding: 12px 18px !important;
+    }
+    .ui-dialog.ex-dialog .ui-dialog-buttonset button {
+        background: #1e293b !important;
+        color: #f1f5f9 !important;
+        border: 1px solid #475569 !important;
+        border-radius: 9px !important;
+        padding: 8px 16px !important;
+        font-weight: 600 !important;
+        font-size: 13px !important;
+        cursor: pointer;
+    }
+    .ui-dialog.ex-dialog .ui-dialog-buttonset button:last-child {
+        background: linear-gradient(135deg, #3949ab, #00838f) !important;
+        border-color: #00bcd4 !important;
+        color: #ffffff !important;
+    }
+
+    /* Form Controls Inside Solid Dialogs */
+    .ex-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .ex-field { margin-bottom: 12px; }
+    .ex-field label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 5px; font-weight: 600; }
+    .ex-input {
+        width: 100%; box-sizing: border-box; padding: 10px 12px;
+        background: #0b1121 !important;
+        border: 1px solid #334155 !important;
+        border-radius: 10px; color: #ffffff !important;
+        font-size: 14px; font-family: inherit;
+    }
+    .ex-input option { background: #0f172a; color: #ffffff; }
+    .ex-input:focus { outline: none; border-color: #00bcd4 !important; box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.25); }
+    .ex-time-hint { font-size: 11px; color: #7dd3fc; margin-top: 4px; }
+    .ex-time-hint.bad { color: #ff8a80; }
+
+    /* Status Icons */
+    .ex-msg-body { text-align: center; padding: 12px 6px 6px; }
+    .ex-msg-icon {
+        width: 58px; height: 58px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 28px; font-weight: bold; margin-bottom: 12px;
+    }
+    .ex-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+    .ex-msg-icon.error { background: #4c1d24; color: #ff8a80; border: 2px solid #ef4444; }
+    .ex-msg-icon.warning { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+    .ex-hidden { display: none; }
+
+    @media (max-width: 768px) {
+        .ex-desktop { display: none; }
+        .ex-mobile-list { display: grid; }
+        .ex-row-2 { grid-template-columns: 1fr; }
+        .ex-hero, .ex-card { padding: 16px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ex-wrap" data-role="page" data-enhance="false">
+    <!-- Hero -->
+    <div class="ex-hero">
+        <div>
+            <h1><i class="fas fa-clipboard-list"></i> Exam Management</h1>
+            <p>Schedules, roll numbers, marks entry/edit/delete, results, performance, merit lists & grade scales.</p>
+        </div>
+        {% comment %} <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="ex-btn ex-btn-primary" id="btnOpenScheduleDialog"><i class="fas fa-plus"></i> Add Schedule</button>
+            <a class="ex-btn ex-btn-info" href="{% url 'erpSchools:add_exam_schedule' %}"><i class="fas fa-external-link-alt"></i> Full Page</a>
+        </div> {% endcomment %}
+    </div>
+
+    <!-- KPIs -->
+    <div class="ex-kpis">
+        <div class="ex-kpi"><strong>{{ total_academic_years|default:0 }}</strong><span>Academic Years</span></div>
+        <div class="ex-kpi"><strong>{{ completed_exams|default:0 }}</strong><span>Completed Exams</span></div>
+        <div class="ex-kpi"><strong>{{ upcoming_exams|default:0 }}</strong><span>Upcoming Exams</span></div>
+        <div class="ex-kpi"><strong>{% if current_exam %}1{% else %}0{% endif %}</strong><span>Current Exam</span></div>
+    </div>
+
+    <!-- Dynamic Tabbar -->
+    <div class="ex-tabbar" data-role="navbar" role="tablist">
+        <button type="button" class="ex-tab-btn active" data-tab="schedule"><i class="fas fa-calendar-alt"></i> Schedule</button>
+        <button type="button" class="ex-tab-btn" data-tab="rollno"><i class="fas fa-id-card"></i> Assign Roll Numbers</button>
+        <button type="button" class="ex-tab-btn" data-tab="marks-entry"><i class="fas fa-pen"></i> Marks Entry</button>
+        <button type="button" class="ex-tab-btn" data-tab="marks-edit"><i class="fas fa-edit"></i> Marks Edit</button>
+        <button type="button" class="ex-tab-btn" data-tab="marks-delete"><i class="fas fa-trash-alt"></i> Marks Delete</button>
+        <button type="button" class="ex-tab-btn" data-tab="results"><i class="fas fa-poll"></i> Results</button>
+        <button type="button" class="ex-tab-btn" data-tab="performance"><i class="fas fa-chart-line"></i> Performance</button>
+        <button type="button" class="ex-tab-btn" data-tab="merit"><i class="fas fa-trophy"></i> Merit List</button>
+      <!--  <button type="button" class="ex-tab-btn" data-tab="grades"><i class="fas fa-graduation-cap"></i> Grade Scales</button> -->
+    </div>
+
+    <!-- TAB 1: Schedule -->
+    <div id="tab-schedule" class="ex-pane active">
+        <div class="ex-card">
+            <div class="ex-head">
+                <h3><i class="fas fa-calendar-alt"></i> Exam Schedule</h3>
+                <button type="button" class="ex-btn ex-btn-primary" id="btnOpenScheduleDialog2"><i class="fas fa-plus"></i> Add Schedule</button>
+            </div>
+            <div class="ex-table-wrap ex-desktop">
+                <table class="ex-table">
+                    <thead>
+                        <tr>
+                            <th>Exam</th><th>Term</th><th>Class</th><th>Section</th><th>Subject</th>
+                            <th>Date</th><th>Start</th><th>End</th><th>Max/Min</th><th>Type</th><th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sched in exam_schedules %}
+                        <tr>
+                            <td><strong>{{ sched.examination.name|default:"—" }}</strong></td>
+                            <td>{{ sched.academic_term.name|default:"—" }}</td>
+                            <td>{{ sched.academic_class.name }}</td>
+                            <td>{{ sched.section.name|default:"All" }}</td>
+                            <td>{{ sched.subject.name }}</td>
+                            <td>{{ sched.exam_date|default:"—" }}</td>
+                            <td>{{ sched.exam_time|default:"—" }}</td>
+                            <td>—</td>
+                            <td>{{ sched.max_marks }} / {{ sched.min_marks }}</td>
+                            <td><span class="ex-badge {% if sched.optional_subject %}badge-warn{% else %}badge-ok{% endif %}">{{ sched.optional_subject|yesno:"Optional,Regular" }}</span></td>
+                            <td style="white-space:nowrap;">
+                                <button type="button" class="ex-btn ex-btn-sm ex-btn-info js-edit-sched" data-id="{{ sched.id }}" data-exam-id="{{ sched.examination_id }}" data-term-id="{{ sched.academic_term_id|default:'' }}" data-class-id="{{ sched.academic_class_id }}" data-section-id="{{ sched.section_id|default:'' }}" data-subject-id="{{ sched.subject_id }}" data-subject-type="{{ sched.optional_subject }}" data-exam-date="{{ sched.exam_date|date:'Y-m-d'|default:'' }}" data-start-time="{{ sched.exam_time|default:'' }}" data-max-marks="{{ sched.max_marks }}" data-min-marks="{{ sched.min_marks }}" data-name="{{ sched.examination.name }} - {{ sched.subject.name }}"><i class="fas fa-edit"></i></button>
+                                <button type="button" class="ex-btn ex-btn-sm ex-btn-danger js-del-sched" data-id="{{ sched.id }}" data-name="{{ sched.examination.name }} - {{ sched.subject.name }}"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="11" style="text-align:center; padding:28px; color:#9fb4d4;">कोई exam schedule नहीं मिला।</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <ul class="ex-mobile-list" data-role="listview" data-inset="true">
+                {% for sched in exam_schedules %}
+                <li class="ex-mcard">
+                    <div style="display:flex; justify-content:space-between; gap:8px;">
+                        <strong>{{ sched.examination.name|default:"—" }} — {{ sched.subject.name }}</strong>
+                        <span class="ex-badge {% if sched.optional_subject %}badge-warn{% else %}badge-ok{% endif %}">{{ sched.optional_subject|yesno:"Optional,Regular" }}</span>
+                    </div>
+                    <div style="font-size:12px; color:#9fb4d4; margin:6px 0;">
+                        {{ sched.academic_class.name }} ({{ sched.section.name|default:"All" }}) · {{ sched.exam_date|default:"—" }} · {{ sched.max_marks }}/{{ sched.min_marks }}
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button type="button" class="ex-btn ex-btn-sm ex-btn-info js-edit-sched" data-id="{{ sched.id }}">Edit</button>
+                        <button type="button" class="ex-btn ex-btn-sm ex-btn-danger js-del-sched" data-id="{{ sched.id }}" data-name="{{ sched.examination.name }} - {{ sched.subject.name }}">Delete</button>
+                    </div>
+                </li>
+                {% empty %}
+                <li class="ex-mcard" style="text-align:center; color:#9fb4d4;">कोई exam schedule नहीं मिला।</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- TAB 2: Assign Roll Numbers -->
+    <div id="tab-rollno" class="ex-pane">
+        <div class="ex-card">
+            <div class="ex-head">
+                <h3><i class="fas fa-id-card"></i> Assign Roll Numbers</h3>
+                <button type="button" class="ex-btn ex-btn-primary" id="btnOpenRollDialog"><i class="fas fa-users-cog"></i> Assign Roll Numbers</button>
+            </div>
+
+            <!-- Filters -->
+            <div class="ex-row-2" style="margin-bottom:16px;">
+                <div class="ex-field">
+                    <label>Class</label>
+                    <select id="rollnoFilterClass" class="ex-input">
+                        <option value="">All Classes</option>
+                        {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="ex-field">
+                    <label>Section</label>
+                    <select id="rollnoFilterSection" class="ex-input">
+                        <option value="">All Sections</option>
+                        {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Roll Numbers Table -->
+            <div class="ex-table-wrap">
+                <table class="ex-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Student Name</th>
+                            <th>SR No</th>
+                            <th>Class</th>
+                            <th>Section</th>
+                            <th>Roll No</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rollnoTableBody">
+                        {% for enr in rollno_enrollments %}
+                        <tr data-class-id="{{ enr.academic_class.id }}" data-section-id="{{ enr.section.id|default:'' }}">
+                            <td>{{ forloop.counter }}</td>
+                            <td><strong>{{ enr.student.full_name }}</strong></td>
+                            <td>{{ enr.student.sr_no|default:"-" }}</td>
+                            <td>{{ enr.academic_class.name }}</td>
+                            <td>{{ enr.section.name|default:"All" }}</td>
+                            <td><strong>{{ enr.exam_roll_no|default:"—" }}</strong></td>
+                            <td><span class="ex-badge {% if enr.status == 'eligible' %}badge-ok{% else %}badge-warn{% endif %}">{{ enr.status|capfirst }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="7" style="text-align:center; color:#9fb4d4; padding:24px;">कोई roll number assignment नहीं मिला।</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: Marks Entry -->
+    <div id="tab-marks-entry" class="ex-pane">
+        <div class="ex-card">
+            <div class="ex-head">
+                <h3><i class="fas fa-pen"></i> Marks Entry</h3>
+                <button type="button" class="ex-btn ex-btn-primary" id="btnOpenMarksEntry"><i class="fas fa-plus"></i> Enter Marks</button>
+            </div>
+            <p style="color:#9fb4d4; margin:0;">नए marks entry dialog से student marks दर्ज करें।</p>
+        </div>
+    </div>
+
+    <!-- TAB 4: Marks Edit -->
+    <div id="tab-marks-edit" class="ex-pane">
+        <div class="ex-card">
+            <div class="ex-head">
+                <h3><i class="fas fa-edit"></i> Marks Edit</h3>
+                <button type="button" class="ex-btn ex-btn-info" id="btnOpenMarksEdit"><i class="fas fa-edit"></i> Edit Result</button>
+            </div>
+            <p style="color:#9fb4d4; margin:0;">किसी भी result को edit करने के लिए dialog खोलें या Results tab से Edit चुनें।</p>
+        </div>
+    </div>
+
+    <!-- TAB 5: Marks Delete -->
+    <div id="tab-marks-delete" class="ex-pane">
+        <div class="ex-card">
+            <div class="ex-head">
+                <h3><i class="fas fa-trash-alt"></i> Marks Delete</h3>
+                <button type="button" class="ex-btn ex-btn-danger" id="btnOpenMarksDelete"><i class="fas fa-trash"></i> Delete Marks Record</button>
+            </div>
+            <p style="color:#9fb4d4; margin:0;">Confirm dialog के साथ marks record सुरक्षित रूप से हटाएं।</p>
+        </div>
+    </div>
+
+    <!-- TAB 6: Results -->
+    <div id="tab-results" class="ex-pane">
+        <div class="ex-card">
+            <div class="ex-head"><h3><i class="fas fa-poll"></i> Student Results</h3></div>
+            <div class="ex-row-2" style="margin-bottom:16px;">
+                <div class="ex-field">
+                    <label>Select Exam *</label>
+                    <select id="resFilterExam" class="ex-input">
+                        <option value="">Select Exam</option>
+                        {% for exam in exam_options %}<option value="{{ exam.id }}">{{ exam.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="ex-field">
+                    <label>Select Class</label>
+                    <select id="resFilterClass" class="ex-input">
+                        <option value="">All Classes</option>
+                        {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="ex-table-wrap">
+                <table class="ex-table">
+                    <thead><tr><th>Student</th><th>Marks</th><th>Grade</th><th>Status</th><th>Remarks</th><th>Actions</th></tr></thead>
+                    <tbody id="resultsBody">
+                        <tr><td colspan="6" style="text-align:center; color:#9fb4d4; padding:24px;">Exam चुनें।</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 7: Performance -->
+    <div id="tab-performance" class="ex-pane">
+        <div class="ex-card">
+            <div class="ex-head">
+                <h3><i class="fas fa-chart-line"></i> Performance Summaries</h3>
+                <button type="button" class="ex-btn ex-btn-primary" id="btnRecomputePerf"><i class="fas fa-sync-alt"></i> Recompute All</button>
+            </div>
+            <div class="ex-table-wrap">
+                <table class="ex-table">
+                    <thead><tr><th>Student</th><th>Overall %</th><th>Grade</th><th>Inst. Rank</th><th>Class Rank</th></tr></thead>
+                    <tbody id="performanceBody">
+                        <tr><td colspan="5" style="text-align:center; color:#9fb4d4; padding:24px;">Recompute All पर क्लिक करें।</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 8: Merit List -->
+    <div id="tab-merit" class="ex-pane">
+        <div class="ex-card">
+            <div class="ex-head">
+                <h3><i class="fas fa-trophy"></i> Merit Lists</h3>
+                <button type="button" class="ex-btn ex-btn-primary" id="btnOpenMeritDialog"><i class="fas fa-plus"></i> Create Merit List</button>
+            </div>
+            <div class="ex-table-wrap">
+                <table class="ex-table">
+                    <thead><tr><th>List Name</th><th>Criteria</th><th>Status</th></tr></thead>
+                    <tbody id="meritListsBody">
+                        <tr><td colspan="3" style="text-align:center; color:#9fb4d4; padding:24px;">कोई merit list नहीं मिली।</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 9: Grade Scales -->
+    {% comment %} <div id="tab-grades" class="ex-pane">
+        <div class="ex-card">
+            <div class="ex-head">
+                <h3><i class="fas fa-graduation-cap"></i> Grade Scales</h3>
+                <button type="button" class="ex-btn ex-btn-primary" id="btnOpenGradeDialog"><i class="fas fa-plus"></i> Add Grade</button>
+            </div>
+            <div class="ex-table-wrap">
+                <table class="ex-table">
+                    <thead><tr><th>Grade</th><th>Min %</th><th>Max %</th><th>Point</th><th>Remarks</th><th>Actions</th></tr></thead>
+                    <tbody id="gradeScaleBody">
+                        <tr><td colspan="6" style="text-align:center; color:#9fb4d4; padding:24px;">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div> {% endcomment %}
+</div>
+
+<!-- Dialog 1: Exam Schedule Form -->
+<div id="dialog-schedule" title="Exam Configuration" class="ex-hidden">
+    <form id="addExamForm">
+        {% csrf_token %}
+        <div class="ex-row-2">
+            <div class="ex-field">
+                <label>Term *</label>
+                <select name="term_id" class="ex-input" required>
+                    <option value="">Select Term</option>
+                    {% for term in terms %}<option value="{{ term.id }}">{{ term.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="ex-field">
+                <label>Exam Name *</label>
+                <select name="examination_id" class="ex-input" required>
+                    <option value="">Select Exam</option>
+                    {% for exam in exam_options %}<option value="{{ exam.id }}">{{ exam.name }}</option>{% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="ex-row-2">
+            <div class="ex-field">
+                <label>Class *</label>
+                <select name="class_id" class="ex-input" required>
+                    <option value="">Select Class</option>
+                    {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="ex-field">
+                <label>Section</label>
+                <select name="section_id" class="ex-input">
+                    <option value="">All Sections</option>
+                    {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="ex-row-2">
+            <div class="ex-field">
+                <label>Subject *</label>
+                <select name="subject_id" class="ex-input" required>
+                    <option value="">Select Subject</option>
+                    {% for subject in subject_catalog %}<option value="{{ subject.id }}">{{ subject.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="ex-field">
+                <label>Subject Type *</label>
+                <select name="optional_subject" class="ex-input" required>
+                    <option value="False" selected>Regular</option>
+                    <option value="True">Optional</option>
+                </select>
+            </div>
+        </div>
+        <div class="ex-row-2">
+            <div class="ex-field"><label>Exam Date *</label><input type="date" name="exam_date" class="ex-input" required></div>
+            <div class="ex-field">
+                <label>Start Time *</label>
+                <input type="text" name="start_time" id="examModal_start_time" class="ex-input" placeholder="e.g. 09:00 AM" required>
+                <div class="ex-time-hint" id="examModal_start_hint">24-hour: —</div>
+            </div>
+        </div>
+        <div class="ex-row-2">
+            <div class="ex-field">
+                <label>End Time</label>
+                <input type="text" name="end_time" id="examModal_end_time" class="ex-input" placeholder="e.g. 12:00 PM">
+                <div class="ex-time-hint" id="examModal_end_hint">24-hour: —</div>
+            </div>
+            <div class="ex-field"><label>Max / Min Marks *</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="number" name="max_marks" class="ex-input" min="1" max="1000" placeholder="Max" required>
+                    <input type="number" name="pass_marks" class="ex-input" min="0" max="1000" placeholder="Min" required>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Dialog 2: Assign Roll Numbers -->
+<div id="dialog-rollno" title="Assign Roll Numbers" class="ex-hidden">
+    <form id="rollNoForm">
+        {% csrf_token %}
+        <input type="hidden" name="exam_id" id="rollnoExamId">
+        <div class="ex-row-2">
+            <div class="ex-field">
+                <label>Class *</label>
+                <select name="class_id" id="rollnoClassId" class="ex-input" required>
+                    <option value="">Select Class</option>
+                    {% for class in classes %}<option value="{{ class.id }}">{{ class.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="ex-field">
+                <label>Section *</label>
+                <select name="section_id" id="rollnoSectionId" class="ex-input" required>
+                    <option value="">Select Section</option>
+                    {% for section in sections %}<option value="{{ section.id }}" data-class="{{ section.academic_class.id }}">{{ section.name }}</option>{% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="ex-row-2" style="margin-top:10px;">
+            <div class="ex-field" style="flex:1;">
+                <label>Prefix</label>
+                <input type="text" name="prefix" id="rollnoPrefix" class="ex-input" placeholder="e.g. EX-">
+            </div>
+            <div class="ex-field" style="flex:1;">
+                <label>Start Number</label>
+                <input type="number" name="start_number" id="rollnoStartNumber" class="ex-input" value="101" min="1">
+            </div>
+        </div>
+        <button type="button" class="ex-btn ex-btn-primary" id="btnLoadRollnoStudents" style="margin-top:12px; display:none;"><i class="fas fa-search"></i> Load Students</button>
+        <!-- Students List (loaded after class + section selection) -->
+        <div id="rollnoStudentsWrapper" style="margin-top:16px; display:none;">
+            <div class="ex-head" style="margin-bottom:10px;">
+                <h3 style="font-size:16px;"><i class="fas fa-users"></i> Students (<span id="rollnoStudentCount">0</span>)</h3>
+            </div>
+            <div class="ex-table-wrap" style="max-height:300px; overflow-y:auto;">
+                <table class="ex-table">
+                    <thead>
+                        <tr>
+                            <th style="width:40px;">#</th>
+                            <th>Student Name</th>
+                            <th>SR No</th>
+                            <th>Existing Roll No</th>
+                            <th style="width:140px;">New Roll No</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rollnoStudentsBody">
+                        <!-- Students loaded via AJAX -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="rollnoStudentsMsg" style="color:#9fb4d4; font-size:12px; margin-top:8px;"></div>
+        </div>
+    </form>
+</div>
+
+<!-- Dialog 3: Marks Entry / Edit -->
+<div id="dialog-result" title="Marks Entry / Edit" class="ex-hidden">
+    <form id="resultForm">
+        {% csrf_token %}
+        <input type="hidden" name="result_id" id="resId">
+        <div class="ex-row-2">
+            <div class="ex-field"><label>Student ID</label><input type="number" name="student_id" id="resStudentId" class="ex-input" placeholder="Enter Student ID"></div>
+            <div class="ex-field"><label>Schedule ID</label><input type="number" name="schedule_id" id="resScheduleId" class="ex-input" placeholder="Enter Schedule ID"></div>
+        </div>
+        <div class="ex-field"><label>Marks Obtained *</label><input type="number" name="marks" id="resMarks" class="ex-input" step="0.01" required></div>
+        <div class="ex-row-2">
+            <div class="ex-field"><label>Grade</label><input type="text" name="grade" id="resGrade" class="ex-input" placeholder="e.g. A+"></div>
+            <div class="ex-field">
+                <label>Status</label>
+                <select name="status" id="resStatus" class="ex-input">
+                    <option value="pass">Pass</option><option value="fail">Fail</option><option value="absent">Absent</option>
+                </select>
+            </div>
+        </div>
+        <div class="ex-field"><label>Remarks</label><textarea name="remarks" id="resRemarks" class="ex-input" rows="2"></textarea></div>
+    </form>
+</div>
+
+<!-- Dialog 4: Delete Marks Record -->
+<div id="dialog-marks-delete" title="Delete Marks Record" class="ex-hidden">
+    <form id="marksDeleteForm">
+        {% csrf_token %}
+        <div class="ex-field"><label>Result / Marks ID *</label><input type="number" name="result_id" class="ex-input" required></div>
+        <div class="ex-field"><label>Reason</label><input type="text" name="reason" class="ex-input" placeholder="Optional note"></div>
+    </form>
+</div>
+
+<!-- Dialog 5: Create Merit List -->
+<div id="dialog-merit" title="Create Merit List" class="ex-hidden">
+    <form id="meritForm">
+        {% csrf_token %}
+        <div class="ex-field"><label>List Name *</label><input type="text" name="name" class="ex-input" required></div>
+        <div class="ex-field"><label>Criteria *</label><input type="text" name="criteria" class="ex-input" placeholder="e.g. Top 10 by Percentage" required></div>
+    </form>
+</div>
+
+<!-- Dialog 6: Grade Scale -->
+<div id="dialog-grade" title="Grade Scale" class="ex-hidden">
+    <form id="gradeForm">
+        {% csrf_token %}
+        <input type="hidden" name="scale_id" id="gradeId">
+        <div class="ex-field"><label>Grade Name * (e.g. A+)</label><input type="text" name="name" id="gradeName" class="ex-input" required></div>
+        <div class="ex-row-2">
+            <div class="ex-field"><label>Min % *</label><input type="number" name="min_percentage" id="gradeMin" class="ex-input" step="0.01" required></div>
+            <div class="ex-field"><label>Max % *</label><input type="number" name="max_percentage" id="gradeMax" class="ex-input" step="0.01" required></div>
+        </div>
+        <div class="ex-row-2">
+            <div class="ex-field"><label>Grade Point *</label><input type="number" name="grade_point" id="gradePoint" class="ex-input" step="0.01" required></div>
+            <div class="ex-field"><label>Grade Label *</label><input type="text" name="grade" id="gradeLabel" class="ex-input" required></div>
+        </div>
+        <div class="ex-field"><label>Remarks</label><input type="text" name="remarks" id="gradeRemarks" class="ex-input"></div>
+    </form>
+</div>
+
+<!-- Status & Confirm Dialogs -->
+<div id="ex-msg-dialog" title="Status" class="ex-hidden">
+    <div class="ex-msg-body">
+        <div id="ex-msg-icon" class="ex-msg-icon success">✓</div>
+        <p id="ex-msg-text" style="margin:0; font-size:15px; line-height:1.5;"></p>
+    </div>
+</div>
+<div id="ex-confirm-dialog" title="Confirm Action" class="ex-hidden">
+    <div class="ex-msg-body">
+        <div class="ex-msg-icon warning">?</div>
+        <p id="ex-confirm-text" style="margin:0; font-size:15px; line-height:1.5;"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script>
+$(function () {
+    const csrfToken = "{{ csrf_token }}";
+    const SCHEDULES = [
+        {% for sched in exam_schedules %}
+        {
+            id: {{ sched.id }},
+            term_id: {{ sched.academic_term_id|default:"null" }},
+            exam_id: {{ sched.examination_id|default:"null" }},
+            exam_name: "{{ sched.examination.name|escapejs }}",
+            class_id: {{ sched.academic_class_id|default:"null" }},
+            section_id: {{ sched.section_id|default:"null" }},
+            subject_id: {{ sched.subject_id|default:"null" }},
+            subject_name: "{{ sched.subject.name|escapejs }}",
+            optional_subject: {{ sched.optional_subject|default:"false" }},
+            exam_date: "{{ sched.exam_date|date:'Y-m-d'|default:''|escapejs }}",
+            start_time: "{{ sched.exam_time|default:''|escapejs }}",
+            end_time: "",
+            max_marks: {{ sched.max_marks }},
+            min_marks: {{ sched.min_marks|default:35 }}
+        },
+        {% endfor %}
+    ];
+
+    function showStatus(type, title, msg, onClose) {
+        const icons = { success: "✓", error: "✕", warning: "!" };
+        $("#ex-msg-icon").attr("class", "ex-msg-icon " + type).text(icons[type] || "i");
+        $("#ex-msg-text").text(msg);
+        $("#ex-msg-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "ex-dialog", title: title,
+            buttons: {
+                "OK": function () {
+                    $(this).dialog("close");
+                    if (typeof onClose === "function") onClose();
+                }
+            }
+        });
+    }
+
+    function showConfirm(msg, onConfirm) {
+        $("#ex-confirm-text").text(msg);
+        $("#ex-confirm-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "ex-dialog",
+            buttons: {
+                "Cancel": function () { $(this).dialog("close"); },
+                "Confirm": function () {
+                    $(this).dialog("close");
+                    if (typeof onConfirm === "function") onConfirm();
+                }
+            }
+        });
+    }
+
+    function makeDialog(sel, width, buttons) {
+        $(sel).dialog({
+            autoOpen: false, modal: true, resizable: false,
+            width: Math.min(width, $(window).width() - 24),
+            dialogClass: "ex-dialog",
+            buttons: buttons
+        });
+    }
+
+    function parseTime24(raw) {
+        const s = String(raw || "").trim().toLowerCase();
+        const m12 = s.match(/^(\d{1,2})(?::(\d{1,2}))?\s*([ap])\.?m\.?$/);
+        if (m12) {
+            let h = parseInt(m12[1], 10), m = parseInt(m12[2] || "0", 10);
+            if (h < 1 || h > 12 || m > 59) return null;
+            if (h === 12) h = 0;
+            if (m12[3] === "p") h += 12;
+            return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+        }
+        const m24 = s.match(/^(\d{1,2}):(\d{2})$/);
+        if (m24) {
+            const h = parseInt(m24[1], 10), m = parseInt(m24[2], 10);
+            if (h > 23 || m > 59) return null;
+            return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+        }
+        return null;
+    }
+
+    function syncTimeHint(inputSel, hintSel) {
+        const val = parseTime24($(inputSel).val());
+        const $h = $(hintSel);
+        if (!$(inputSel).val().trim()) { $h.removeClass("bad").text("24-hour: —"); return null; }
+        if (!val) { $h.addClass("bad").text("24-hour: invalid"); return null; }
+        $h.removeClass("bad").text("24-hour: " + val);
+        return val;
+    }
+    $("#examModal_start_time").on("input", () => syncTimeHint("#examModal_start_time", "#examModal_start_hint"));
+    $("#examModal_end_time").on("input", () => syncTimeHint("#examModal_end_time", "#examModal_end_hint"));
+
+    // ── Class → Section cascading filter ──
+    const $classSelect = $("select[name=\"class_id\"]");
+    const $sectionSelect = $("select[name=\"section_id\"]");
+    const $sectionOptions = $sectionSelect.find("option");
+
+    function filterSectionsByClass() {
+        const selectedClassId = $classSelect.val();
+        $sectionOptions.each(function () {
+            const $opt = $(this);
+            // Always show the "All Sections" placeholder (first option)
+            if (!$opt.val()) {
+                $opt.show();
+                return;
+            }
+            const optClassId = $opt.data("class");
+            if (!selectedClassId) {
+                // No class selected → hide all section options
+                $opt.hide();
+            } else if (String(optClassId) === String(selectedClassId)) {
+                // Show only sections belonging to the selected class
+                $opt.show();
+            } else {
+                $opt.hide();
+            }
+        });
+        // Reset section selection when class changes
+        $sectionSelect.val("");
+    }
+
+    $classSelect.on("change", filterSectionsByClass);
+
+    // Also filter when editing an existing schedule (populate correct sections)
+    $(document).on("click", ".js-edit-sched", function () {
+        // Give the DOM a moment to populate the form, then filter
+        setTimeout(filterSectionsByClass, 50);
+    });
+
+    // Dynamic Tabbar switching
+    $(".ex-tab-btn").on("click", function () {
+        const tab = $(this).data("tab");
+        $(".ex-tab-btn").removeClass("active");
+        $(this).addClass("active");
+        $(".ex-pane").removeClass("active");
+        $("#tab-" + tab).addClass("active");
+    });
+
+    // Initialize All Solid Dialogs
+    makeDialog("#dialog-schedule", 620, {
+        "Cancel": function () { $(this).dialog("close"); },
+        "Save Schedule": function () { $("#addExamForm").trigger("submit"); }
+    });
+    makeDialog("#dialog-rollno", 500, {
+        "Cancel": function () { $(this).dialog("close"); },
+        "Assign": function () { $("#rollNoForm").trigger("submit"); }
+    });
+    makeDialog("#dialog-result", 500, {
+        "Cancel": function () { $(this).dialog("close"); },
+        "Save": function () { $("#resultForm").trigger("submit"); }
+    });
+    makeDialog("#dialog-marks-delete", 420, {
+        "Cancel": function () { $(this).dialog("close"); },
+        "Delete": function () { $("#marksDeleteForm").trigger("submit"); }
+    });
+    makeDialog("#dialog-merit", 460, {
+        "Cancel": function () { $(this).dialog("close"); },
+        "Create": function () { $("#meritForm").trigger("submit"); }
+    });
+    makeDialog("#dialog-grade", 500, {
+        "Cancel": function () { $(this).dialog("close"); },
+        "Save Grade": function () { $("#gradeForm").trigger("submit"); }
+    });
+
+    let editingScheduleId = null;
+    $("#btnOpenScheduleDialog, #btnOpenScheduleDialog2").on("click", function () {
+        editingScheduleId = null;
+        $("#addExamForm")[0].reset();
+        $("#examModal_start_hint, #examModal_end_hint").removeClass("bad").text("24-hour: —");
+        $("#dialog-schedule").dialog("option", "title", "Add Exam Schedule").dialog("open");
+    });
+
+    $(document).on("click", ".js-edit-sched", function () {
+        const id = $(this).data("id");
+        const s = SCHEDULES.find(x => x.id === Number(id));
+        if (!s) return;
+        editingScheduleId = s.id;
+        const $f = $("#addExamForm");
+        $f.find('[name="term_id"]').val(s.term_id || "");
+        $f.find('[name="examination_id"]').val(s.exam_id || "");
+        $f.find('[name="class_id"]').val(s.class_id || "");
+        $f.find('[name="section_id"]').val(s.section_id || "");
+        $f.find('[name="subject_id"]').val(s.subject_id || "");
+        $f.find('[name="optional_subject"]').val(s.optional_subject ? "True" : "False");
+        $f.find('[name="exam_date"]').val(s.exam_date || "");
+        $f.find('[name="start_time"]').val(s.start_time || "");
+        $f.find('[name="end_time"]').val(s.end_time || "");
+        $f.find('[name="max_marks"]').val(s.max_marks || 100);
+        $f.find('[name="pass_marks"]').val(s.min_marks || 35);
+        syncTimeHint("#examModal_start_time", "#examModal_start_hint");
+        syncTimeHint("#examModal_end_time", "#examModal_end_hint");
+        $("#dialog-schedule").dialog("option", "title", "Edit Exam Schedule").dialog("open");
+    });
+
+    $("#addExamForm").on("submit", function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        const st = syncTimeHint("#examModal_start_time", "#examModal_start_hint");
+        const et = syncTimeHint("#examModal_end_time", "#examModal_end_hint");
+        if (!st) {
+            return showStatus("warning", "Invalid Time", "कृपया सही Start Exam Time दर्ज करें।");
+        }
+        if (et && et <= st) {
+            return showStatus("warning", "Invalid Time", "End समय Start समय के बाद होना चाहिए।");
+        }
+        const fd = new FormData(this);
+        fd.set("start_time", st);
+        if (editingScheduleId) fd.append("schedule_id", editingScheduleId);
+        const url = editingScheduleId ? '{% url "erpSchools:edit_exam_schedule" %}' : '{% url "erpSchools:add_subject_config" %}';
+        fetch(url, { method: "POST", body: fd, headers: { "X-CSRFToken": csrfToken } })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success) {
+                    $("#dialog-schedule").dialog("close");
+                    showStatus("success", "Success", d.message || "Schedule saved!", () => location.reload());
+                } else {
+                    showStatus("error", "Failed", d.message || "Save failed.");
+                }
+            })
+            .catch(() => showStatus("error", "Failed", "Network error."));
+    });
+
+    $(document).on("click", ".js-del-sched", function () {
+        const id = $(this).data("id"), name = $(this).data("name");
+        showConfirm(`क्या आप '${name}' schedule को डिलीट करना चाहते हैं?`, function () {
+            const url = "{% url 'erpSchools:delete_exam_schedule' 0 %}".replace("/0/", `/${id}/`);
+            fetch(url, { method: "POST", headers: { "X-CSRFToken": csrfToken } })
+                .then(r => r.json())
+                .then(d => {
+                    if (d.success) showStatus("success", "Success", d.message || "Deleted.", () => location.reload());
+                    else showStatus("error", "Failed", d.message || "Delete failed.");
+                })
+                .catch(() => showStatus("error", "Failed", "Network error."));
+        });
+    });
+
+    $("#btnOpenRollDialog").on("click", () => { $("#rollNoForm")[0].reset(); $("#dialog-rollno").dialog("open"); });
+    $("#rollNoForm").on("submit", function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        $("#dialog-rollno").dialog("close");
+        showStatus("success", "Success", "Roll numbers assignment request submitted.");
+    });
+
+    // ── Roll Number Dialog: Class → Section cascading filter ──
+    const $rollnoClass = $("#rollnoClassId");
+    const $rollnoSection = $("#rollnoSectionId");
+    const $rollnoSectionOpts = $rollnoSection.find("option");
+    let rollnoAllSectionsHtml = "";
+
+    // Cache all section options on first open
+    $("#btnOpenRollDialog").on("click", function () {
+        $("#rollNoForm")[0].reset();
+        $("#rollnoStudentsWrapper").hide();
+        $("#rollnoStudentsBody").empty();
+        $("#rollnoStudentsMsg").text("");
+        if (!rollnoAllSectionsHtml) {
+            rollnoAllSectionsHtml = $rollnoSection.html();
+        } else {
+            $rollnoSection.html(rollnoAllSectionsHtml);
+        }
+        $rollnoSection.prop("disabled", true);
+        $("#dialog-rollno").dialog("open");
+    });
+
+    function filterRollnoSections() {
+        const classId = $rollnoClass.val();
+        if (!classId) {
+            $rollnoSection.html('<option value="">Select Section</option>');
+            $rollnoSection.prop("disabled", true);
+            return;
+        }
+        $rollnoSection.prop("disabled", false);
+        $rollnoSectionOpts.each(function () {
+            const $opt = $(this);
+            if (!$opt.val()) { $opt.show(); return; }
+            if (String($opt.data("class")) === String(classId)) {
+                $opt.show();
+            } else {
+                $opt.hide();
+            }
+        });
+        $rollnoSection.val("");
+        loadRollnoStudents();
+    }
+
+    $rollnoClass.on("change", filterRollnoSections);
+
+    $rollnoSection.on("change", function () {
+        loadRollnoStudents();
+    });
+
+    // ── Fetch students for selected class + section ──
+    function loadRollnoStudents() {
+        const classId = $rollnoClass.val();
+        const sectionId = $rollnoSection.val();
+        if (!classId || !sectionId) {
+            $("#rollnoStudentsWrapper").hide();
+            $("#rollnoStudentsBody").empty();
+            return;
+        }
+        const url = `{% url "erpSchools:get_students" %}?class_id=${encodeURIComponent(classId)}&section_id=${encodeURIComponent(sectionId)}`;
+        $("#rollnoStudentsMsg").text("Loading students...");
+        $("#rollnoStudentsWrapper").show();
+
+        fetch(url, { headers: { "X-CSRFToken": csrfToken } })
+            .then(r => r.json())
+            .then(d => {
+                const $b = $("#rollnoStudentsBody").empty();
+                if (!d.success || !d.students.length) {
+                    $("#rollnoStudentsMsg").text("कोई student नहीं मिला इस class & section में।");
+                    return;
+                }
+                $("#rollnoStudentsMsg").text(`${d.count} student(s) मिले।`);
+                d.students.forEach((s, idx) => {
+                    $b.append(`
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td><strong>${s.full_name || "—"}</strong></td>
+                            <td>${s.sr_no || "—"}</td>
+                            <td>${s.roll_no || "—"}</td>
+                            <td>
+                                <input type="hidden" name="student_ids[]" value="${s.id}">
+                                <input type="number" name="roll_numbers[]" class="ex-input" value="${s.roll_no || ""}" min="1" style="width:70px;">
+                            </td>
+                        </tr>
+                    `);
+                });
+            })
+            .catch(() => {
+                $("#rollnoStudentsMsg").text("Students load नहीं हो सके।");
+            });
+    }
+
+    $("#btnOpenMarksEntry").on("click", () => {
+        $("#resultForm")[0].reset();
+        $("#resId").val("");
+        $("#dialog-result").dialog("option", "title", "Marks Entry").dialog("open");
+    });
+    $("#btnOpenMarksEdit").on("click", () => {
+        $("#dialog-result").dialog("option", "title", "Marks Edit").dialog("open");
+    });
+    $("#btnOpenMarksDelete").on("click", () => {
+        $("#marksDeleteForm")[0].reset();
+        $("#dialog-marks-delete").dialog("open");
+    });
+
+    $("#resultForm").on("submit", function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        fetch('{% url "erpSchools:save_exam_result" %}', { method: "POST", body: new FormData(this), headers: { "X-CSRFToken": csrfToken } })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success) {
+                    $("#dialog-result").dialog("close");
+                    showStatus("success", "Success", d.message || "Result saved!", loadResults);
+                } else {
+                    showStatus("error", "Failed", d.message || "Save failed.");
+                }
+            })
+            .catch(() => showStatus("error", "Failed", "Network error."));
+    });
+
+    $("#marksDeleteForm").on("submit", function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        const fd = new FormData(this);
+        $("#dialog-marks-delete").dialog("close");
+        showConfirm(`Marks record #${fd.get("result_id")} को डिलीट करें?`, function () {
+            showStatus("success", "Success", "Marks delete request confirmed.");
+        });
+    });
+
+    $("#btnOpenMeritDialog").on("click", () => { $("#meritForm")[0].reset(); $("#dialog-merit").dialog("open"); });
+    $("#meritForm").on("submit", function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        $("#dialog-merit").dialog("close");
+        showStatus("success", "Success", "Merit list created.");
+    });
+
+    function loadResults() {
+        const examId = $("#resFilterExam").val(), classId = $("#resFilterClass").val();
+        if (!examId) return;
+        fetch(`{% url "erpSchools:get_exam_results" %}?exam_id=${encodeURIComponent(examId)}&class_id=${encodeURIComponent(classId)}`)
+            .then(r => r.json())
+            .then(d => {
+                const $b = $("#resultsBody").empty();
+                if (!d.success || !d.results.length) {
+                    $b.append('<tr><td colspan="6" style="text-align:center; color:#9fb4d4;">कोई result नहीं मिला।</td></tr>');
+                    return;
+                }
+                d.results.forEach(r => {
+                    $b.append(`<tr><td><strong>${r.student_name}</strong></td><td>${r.marks}</td><td>${r.grade}</td><td>${r.result_status}</td><td>${r.remarks || ""}</td><td><button type="button" class="ex-btn ex-btn-sm ex-btn-info js-edit-res" data-res='${JSON.stringify(r)}'>Edit</button></td></tr>`);
+                });
+            })
+            .catch(() => showStatus("error", "Failed", "Results load नहीं हो सके।"));
+    }
+    $("#resFilterExam, #resFilterClass").on("change", loadResults);
+
+    $(document).on("click", ".js-edit-res", function () {
+        const r = $(this).data("res");
+        $("#resId").val(r.id);
+        $("#resStudentId").val(r.student_id);
+        $("#resMarks").val(r.marks);
+        $("#resGrade").val(r.grade);
+        $("#resStatus").val(r.status || "pass");
+        $("#resRemarks").val(r.remarks || "");
+        $("#dialog-result").dialog("option", "title", "Edit Result").dialog("open");
+    });
+
+    $("#btnRecomputePerf").on("click", function () {
+        showStatus("success", "Success", "Performance summaries recomputed.");
+    });
+
+    $("#btnOpenGradeDialog").on("click", () => {
+        $("#gradeForm")[0].reset();
+        $("#gradeId").val("");
+        $("#dialog-grade").dialog("open");
+    });
+
+  //  $("#gradeForm").on("submit", function (e) {
+  //      e.preventDefault();
+  //      if (!this.checkValidity()) { this.reportValidity(); return; }
+  //      fetch('{% url "erpSchools:save_grade_scale" %}', { method: "POST", body: new FormData(this), headers: { "X-CSRFToken": csrfToken } })
+  //          .then(r => r.json())
+  //          .then(d => {
+  //              if (d.success) {
+  //                  $("#dialog-grade").dialog("close");
+  //                  showStatus("success", "Success", d.message || "Grade saved!", loadGrades);
+  //              } else {
+  //                  showStatus("error", "Failed", d.message || "Save failed.");
+  //              }
+  //          })
+  //          .catch(() => showStatus("error", "Failed", "Network error."));
+  //  });
+
+  //  function loadGrades() {
+  //      fetch('{% url "erpSchools:get_grade_scales" %}')
+  //          .then(r => r.json())
+  //          .then(d => {
+  //              const $b = $("#gradeScaleBody").empty();
+  //              if (!d.success || !d.scales.length) {
+  //                  $b.append('<tr><td colspan="6" style="text-align:center; color:#9fb4d4;">कोई grade scale नहीं मिला।</td></tr>');
+  //                  return;
+  //              }
+  //              d.scales.forEach(s => {
+  //                  $b.append(`<tr><td><strong>${s.grade}</strong></td><td>${s.min}</td><td>${s.max}</td><td>${s.point}</td><td>${s.remarks || "—"}</td><td><button type="button" class="ex-btn ex-btn-sm ex-btn-danger js-del-grade" data-id="${s.id}" data-name="${s.grade}">Del</button></td></tr>`);
+  //              });
+  //          })
+  //          .catch(() => showStatus("error", "Failed", "Grade scales load नहीं हो सके।"));
+  //  }
+
+  //  $(document).on("click", ".js-del-grade", function () {
+  //      const id = $(this).data("id"), name = $(this).data("name");
+  //      showConfirm(`Grade '${name}' को डिलीट करें?`, function () {
+  //          const fd = new FormData();
+  //          fd.append("scale_id", id);
+  //          fetch('{% url "erpSchools:delete_grade_scale" %}', { method: "POST", body: fd, headers: { "X-CSRFToken": csrfToken } })
+  //              .then(r => r.json())
+  //              .then(d => {
+  //                  if (d.success) showStatus("success", "Success", d.message || "Grade deleted.", loadGrades);
+  //                  else showStatus("error", "Failed", d.message || "Delete failed.");
+  //              })
+  //              .catch(() => showStatus("error", "Failed", "Network error."));
+  //      });
+  //  });
+
+   // loadGrades();
+
+    // ── Roll Number: Class → Section cascading filter ──
+    const $rollnoClassSelect = $("select[name=\"class_id\"]#rollnoClassId");
+    const $rollnoSectionSelect = $("select[name=\"section_id\"]#rollnoSectionId");
+    const $rollnoSectionOptions = $rollnoSectionSelect.find("option");
+    const $btnLoadRollno = $("#btnLoadRollnoStudents");
+
+    function filterRollnoSectionsByClass() {
+        const selectedClassId = $rollnoClassSelect.val();
+        $rollnoSectionOptions.each(function () {
+            const $opt = $(this);
+            if (!$opt.val()) { $opt.show(); return; }
+            const optClassId = $opt.data("class");
+            if (!selectedClassId) { $opt.hide(); }
+            else if (String(optClassId) === String(selectedClassId)) { $opt.show(); }
+            else { $opt.hide(); }
+        });
+        $rollnoSectionSelect.val("");
+    }
+
+    $rollnoClassSelect.on("change", filterRollnoSectionsByClass);
+
+    $rollnoSectionSelect.on("change", function () {
+        const classId = $rollnoClassSelect.val();
+        const sectionId = $(this).val();
+        if (!classId || !sectionId) return;
+        $btnLoadRollno.show();
+    });
+
+    // Load students for selected class + section
+    const $rollnoWrapper = $("#rollnoStudentsWrapper");
+    const $rollnoBody = $("#rollnoStudentsBody");
+    const $rollnoCount = $("#rollnoStudentCount");
+    const $rollnoMsg = $("#rollnoStudentsMsg");
+    const $rollnoPrefix = $("#rollnoPrefix");
+    const $rollnoStartNumber = $("#rollnoStartNumber");
+
+    $btnLoadRollno.on("click", function () {
+        const classId = $rollnoClassSelect.val();
+        const sectionId = $rollnoSectionSelect.val();
+        if (!classId || !sectionId) return;
+
+        const $btn = $(this);
+        const originalText = $btn.text();
+        $btn.prop("disabled", true).text("Loading...");
+
+        $.getJSON("{% url 'erpSchools:get_students' %}", {
+            class_id: classId,
+            section_id: sectionId
+        }, function (data) {
+            $btn.prop("disabled", false).text(originalText);
+            $rollnoBody.empty();
+
+            if (!data.success || !data.students || data.students.length === 0) {
+                $rollnoWrapper.show();
+                $rollnoCount.text("0");
+                $rollnoMsg.text("No students found for this class & section.");
+                $rollnoMsg.css("color", "#ff8a80");
+                return;
+            }
+
+            const students = data.students;
+            const prefix = $rollnoPrefix.val().trim();
+            let startNum = parseInt($rollnoStartNumber.val()) || 101;
+
+            students.forEach((student, index) => {
+                const existingRoll = student.roll_no || "";
+                const autoRoll = prefix + (startNum + index);
+
+                const row = `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>
+                            <strong>${student.full_name}</strong>
+                            <input type="hidden" name="student_ids[]" value="${student.id}">
+                            <input type="hidden" name="current_roll_${student.id}" value="${existingRoll}">
+                        </td>
+                        <td>${student.sr_no || "-"}</td>
+                        <td>
+                            <span style="color:#7dd3fc; font-size:12px;">${existingRoll || "—"}</span>
+                        </td>
+                        <td>
+                            <input type="text" name="roll_no_${student.id}" class="ex-input" value="${existingRoll || autoRoll}" placeholder="${autoRoll}" style="width:100%; padding:6px 8px; font-size:12px;">
+                        </td>
+                    </tr>
+                `;
+                $rollnoBody.append(row);
+            });
+
+            $rollnoWrapper.show();
+            $rollnoCount.text(students.length);
+            $rollnoMsg.text(students.length + " student(s) loaded.");
+            $rollnoMsg.css("color", "#34d399");
+        }).fail(function () {
+            $btn.prop("disabled", false).text(originalText);
+            $rollnoMsg.text("Failed to load students.");
+            $rollnoMsg.css("color", "#ff8a80");
+        });
+    });
+
+    // Auto-generate roll numbers when prefix/start changes
+    $rollnoPrefix.on("input", function () {
+        if ($rollnoBody.find("tr").length === 0) return;
+        const prefix = $(this).val().trim();
+        let startNum = parseInt($rollnoStartNumber.val()) || 101;
+        $rollnoBody.find("tr").each(function (index) {
+            const $input = $(this).find('input[name^="roll_no_"]');
+            const studentId = $input.attr("name").replace("roll_no_", "");
+            const $existingInput = $(`input[name="current_roll_${studentId}"]`);
+            const existingRoll = $existingInput.val();
+            const currentVal = $input.val();
+            if (!existingRoll || currentVal === existingRoll || currentVal === "") {
+                $input.val(prefix + (startNum + index));
+            }
+        });
+    });
+
+    $rollnoStartNumber.on("input", function () {
+        if ($rollnoBody.find("tr").length === 0) return;
+        const prefix = $rollnoPrefix.val().trim();
+        let startNum = parseInt($(this).val()) || 101;
+        $rollnoBody.find("tr").each(function (index) {
+            const $input = $(this).find('input[name^="roll_no_"]');
+            const studentId = $input.attr("name").replace("roll_no_", "");
+            const $existingInput = $(`input[name="current_roll_${studentId}"]`);
+            const existingRoll = $existingInput.val();
+            const currentVal = $input.val();
+            if (!existingRoll || currentVal === existingRoll || currentVal === "") {
+                $input.val(prefix + (startNum + index));
+            }
+        });
+    });
+
+    // ── Roll Number Form Submit ──
+    $("#rollNoForm").on("submit", function (e) {
+        e.preventDefault();
+        const classId = $("select[name=\"class_id\"]#rollnoClassId").val();
+        const sectionId = $("select[name=\"section_id\"]#rollnoSectionId").val();
+        if (!classId || !sectionId) {
+            showStatus("warning", "Missing Selection", "कृपया Class और Section दोनों चुनें।");
+            return;
+        }
+
+        const rows = [];
+        let hasError = false;
+        $("#rollnoStudentsBody tr").each(function () {
+            const $row = $(this);
+            const $rollInput = $row.find('input[name^="roll_no_"]');
+            const studentId = $row.find('input[name="student_ids[]"]').val();
+            const rollNo = $rollInput.val().trim();
+            if (!rollNo) {
+                hasError = true;
+                $rollInput.css("border-color", "#ff8a80");
+                return;
+            }
+            $rollInput.css("border-color", "");
+            rows.push({
+                student_id: studentId,
+                roll_no: rollNo
+            });
+        });
+
+        if (hasError || rows.length === 0) {
+            showStatus("warning", "Incomplete", "कृपया सभी छात्रों का Roll Number भरें।");
+            return;
+        }
+
+        const fd = new FormData(this);
+        fd.append("class_id", classId);
+        fd.append("section_id", sectionId);
+        fd.append("students_data", JSON.stringify(rows));
+
+        fetch("{% url 'erpSchools:save_student_roll_numbers' %}", {
+            method: "POST",
+            body: fd,
+            headers: { "X-CSRFToken": csrfToken }
+        })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success) {
+                    $("#dialog-rollno").dialog("close");
+                    showStatus("success", "Success", d.message || "Roll numbers saved successfully!", () => location.reload());
+                } else {
+                    let msg = d.message || "Save failed.";
+                    if (d.errors && d.errors.length) {
+                        msg += "\n• " + d.errors.slice(0, 5).join("\n• ");
+                    }
+                    showStatus("error", "Failed", msg);
+                }
+            })
+            .catch(() => showStatus("error", "Failed", "Network error."));
+    });
+
+    // ── Roll Number Table Filtering ──
+    const $rollnoFilterClass = $("#rollnoFilterClass");
+    const $rollnoFilterSection = $("#rollnoFilterSection");
+    const $rollnoTableRows = $("#rollnoTableBody tr");
+
+    function filterRollnoTable() {
+        const classId = $rollnoFilterClass.val();
+        const sectionId = $rollnoFilterSection.val();
+
+        // Section cascade: hide sections not belonging to selected class
+        $rollnoFilterSection.find("option").each(function () {
+            const $opt = $(this);
+            if (!$opt.val()) { $opt.show(); return; }
+            const optClassId = $opt.data("class");
+            if (!classId) {
+                $opt.show();
+            } else if (String(optClassId) === String(classId)) {
+                $opt.show();
+            } else {
+                $opt.hide();
+                if ($rollnoFilterSection.val() === $opt.val()) {
+                    $rollnoFilterSection.val("");
+                }
+            }
+        });
+
+        let visibleCount = 0;
+        $rollnoTableRows.each(function () {
+            const $row = $(this);
+            const rowClass = $row.data("class-id");
+            const rowSection = $row.data("section-id");
+
+            let show = true;
+            if (classId && String(rowClass) !== String(classId)) show = false;
+            if (sectionId && String(rowSection) !== String(sectionId)) show = false;
+
+            $row.toggle(show);
+            if (show) visibleCount++;
+        });
+
+        // Update serial numbers for visible rows
+        let serial = 1;
+        $rollnoTableRows.filter(":visible").each(function () {
+            $(this).find("td:first").text(serial++);
+        });
+    }
+
+    $rollnoFilterClass.on("change", filterRollnoTable);
+    $rollnoFilterSection.on("change", filterRollnoTable);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,616 @@
+{% extends 'erpSchools/base.html' %}
+
+{% block title %}Dashboard - {{ school.name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile.structure-1.4.5.min.css">
+<style>
+    .sd-wrap { max-width: 1400px; margin: 0 auto; color: #f1f5f9; padding: 14px 10px 56px; font-family: inherit; }
+
+    /* Hero Banner */
+    .sd-hero {
+        background: #0f172a;
+        border: 1px solid #1e3a8a;
+        border-radius: 22px;
+        padding: 26px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+    .sd-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: #172554;
+        border: 1px solid #3b82f6;
+        color: #7dd3fc;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 10px;
+    }
+    .sd-hero h1 {
+        margin: 0;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+        color: #fff;
+    }
+    .sd-hero p { margin: 6px 0 0; color: #9fb4d4; font-size: 14px; }
+
+    /* Dynamic Tabbar */
+    .sd-tabbar {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 10px 12px;
+        background: #090f20;
+        border: 1px solid #1e3a8a;
+        border-radius: 16px;
+        margin-bottom: 18px;
+        scrollbar-width: thin;
+        -webkit-overflow-scrolling: touch;
+    }
+    .sd-tab-btn {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 10px 16px;
+        border-radius: 11px;
+        border: 1px solid #1e293b;
+        background: #131c31;
+        color: #9fb4d4;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+    }
+    .sd-tab-btn:hover { color: #fff; background: #1e293b; border-color: #00bcd4; }
+    .sd-tab-btn.active {
+        color: #fff;
+        background: linear-gradient(135deg, #3949ab, #00838f);
+        border-color: #00bcd4;
+    }
+
+    .sd-pane { display: none; }
+    .sd-pane.active { display: block; animation: sdFade 0.2s ease; }
+    @keyframes sdFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards & Grids */
+    .sd-card {
+        background: #0f172a;
+        border: 1px solid #1e3a8a;
+        border-radius: 20px;
+        padding: 22px;
+        margin-bottom: 20px;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+    .sd-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #1e293b;
+    }
+    .sd-head h3 {
+        margin: 0;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 21px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .sd-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+    .sd-stat-card {
+        background: #141c34;
+        border: 1px solid #263554;
+        border-radius: 18px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+    .sd-stat-icon {
+        width: 54px;
+        height: 54px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        color: #fff;
+        flex-shrink: 0;
+    }
+    .sd-stat-icon.blue { background: linear-gradient(135deg, #0077b6, #59d0ff); }
+    .sd-stat-icon.orange { background: linear-gradient(135deg, #e65100, #ff9f43); }
+    .sd-stat-icon.green { background: linear-gradient(135deg, #1b5e20, #26de81); }
+    .sd-stat-icon.purple { background: linear-gradient(135deg, #6a1b9a, #a55eea); }
+    .sd-stat-val { font-family: 'Rajdhani', sans-serif; font-size: 30px; font-weight: 700; color: #fff; line-height: 1.1; }
+    .sd-stat-lbl { font-size: 12px; color: #9fb4d4; text-transform: uppercase; letter-spacing: 0.6px; }
+
+    /* Responsive Carousel */
+    .sd-carousel {
+        position: relative;
+        background: #0b1121;
+        border: 1px solid #1e3a8a;
+        border-radius: 18px;
+        min-height: 240px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 36px 56px;
+        text-align: center;
+    }
+    .sd-slide { display: none; max-width: 680px; animation: sdFade 0.3s ease; }
+    .sd-slide.active { display: block; }
+    .sd-slide h3 { font-family: 'Rajdhani', sans-serif; font-size: 26px; color: #fff; margin: 0 0 10px; }
+    .sd-slide p { font-size: 15px; color: #9fb4d4; margin: 0 0 20px; line-height: 1.6; }
+    .sd-c-arrow {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 1px solid #334155;
+        background: #172554;
+        color: #fff;
+        font-size: 16px;
+        cursor: pointer;
+        z-index: 10;
+    }
+    .sd-c-arrow:hover { background: #00838f; border-color: #00bcd4; }
+    .sd-c-arrow.left { left: 12px; }
+    .sd-c-arrow.right { right: 12px; }
+    .sd-c-dots {
+        position: absolute;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 8px;
+    }
+    .sd-c-dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #334155;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .sd-c-dot.active { background: #00bcd4; transform: scale(1.2); }
+
+    /* Buttons */
+    .sd-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border: none;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        transition: opacity 0.2s, transform 0.2s;
+    }
+    .sd-btn:hover { opacity: 0.94; transform: translateY(-1px); }
+    .sd-btn-primary { background: linear-gradient(135deg, #3949ab, #00838f); color: #fff !important; }
+    .sd-btn-success { background: linear-gradient(135deg, #1b5e20, #26de81); color: #fff !important; }
+    .sd-btn-secondary { background: #1e293b; color: #f1f5f9 !important; border: 1px solid #475569; }
+
+    /* Lists */
+    .sd-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .sd-list-item {
+        background: #0b1121;
+        border: 1px solid #1e293b;
+        border-radius: 12px;
+        padding: 14px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    /* jQuery UI Dialog - 100% Solid Non-Transparent Theme */
+    .ui-widget-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        background: #020617 !important;
+        opacity: 0.88 !important;
+        z-index: 2000 !important;
+    }
+    .ui-dialog.sd-dialog {
+        background: #0f172a !important;
+        color: #f1f5f9 !important;
+        border: 2px solid #00bcd4 !important;
+        border-radius: 18px !important;
+        padding: 0 !important;
+        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.92) !important;
+        max-width: 96vw !important;
+        z-index: 2001 !important;
+        overflow: hidden;
+    }
+    .ui-dialog.sd-dialog .ui-dialog-titlebar {
+        background: #172554 !important;
+        border: none !important;
+        border-bottom: 1px solid #00bcd4 !important;
+        color: #ffffff !important;
+        padding: 14px 18px !important;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 19px;
+        font-weight: 700;
+    }
+    .ui-dialog.sd-dialog .ui-dialog-titlebar-close {
+        background: #1e293b !important;
+        border: 1px solid #475569 !important;
+        color: #fff !important;
+        border-radius: 8px !important;
+        width: 30px !important;
+        height: 30px !important;
+        right: 14px !important;
+    }
+    .ui-dialog.sd-dialog .ui-dialog-content {
+        background: #0f172a !important;
+        color: #f1f5f9 !important;
+        padding: 20px !important;
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+    .ui-dialog.sd-dialog .ui-dialog-buttonpane {
+        background: #0b1121 !important;
+        border-top: 1px solid #1e293b !important;
+        margin: 0 !important;
+        padding: 12px 18px !important;
+    }
+    .ui-dialog.sd-dialog .ui-dialog-buttonset button {
+        background: #1e293b !important;
+        color: #f1f5f9 !important;
+        border: 1px solid #475569 !important;
+        border-radius: 9px !important;
+        padding: 8px 16px !important;
+        font-weight: 600 !important;
+        font-size: 13px !important;
+        cursor: pointer;
+    }
+    .ui-dialog.sd-dialog .ui-dialog-buttonset button:last-child {
+        background: linear-gradient(135deg, #3949ab, #00838f) !important;
+        border-color: #00bcd4 !important;
+        color: #ffffff !important;
+    }
+
+    .sd-field { margin-bottom: 12px; }
+    .sd-field label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 5px; font-weight: 600; }
+    .sd-input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        background: #0b1121 !important;
+        border: 1px solid #334155 !important;
+        border-radius: 10px;
+        color: #ffffff !important;
+        font-size: 14px;
+        font-family: inherit;
+    }
+    .sd-input:focus { outline: none; border-color: #00bcd4 !important; box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.25); }
+
+    .sd-msg-body { text-align: center; padding: 12px 6px 6px; }
+    .sd-msg-icon {
+        width: 58px; height: 58px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        font-weight: bold;
+        margin-bottom: 12px;
+    }
+    .sd-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+    .sd-msg-icon.error { background: #4c1d24; color: #ff8a80; border: 2px solid #ef4444; }
+    .sd-msg-icon.warning { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+    .sd-hidden { display: none; }
+
+    @media (max-width: 768px) {
+        .sd-carousel { padding: 30px 44px 42px; min-height: 220px; }
+        .sd-slide h3 { font-size: 21px; }
+        .sd-hero, .sd-card { padding: 16px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sd-wrap" data-role="page" data-enhance="false">
+    <!-- Hero Banner -->
+    <div class="sd-hero">
+        <div>
+            <div class="sd-badge"><i class="fas fa-rocket"></i> School Dashboard</div>
+            <h1>Welcome, {{ school.name }}</h1>
+            <p>Quick overview, tools, and smart insights for your institution.</p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="sd-btn sd-btn-primary" id="btnQuickNotice">
+                <i class="fas fa-bullhorn"></i> Post Notice
+            </button>
+            <button type="button" class="sd-btn sd-btn-success" id="btnQuickFeedback">
+                <i class="fas fa-headset"></i> Support Request
+            </button>
+        </div>
+    </div>
+
+    <!-- Dynamic Tabbar -->
+    <div class="sd-tabbar" data-role="navbar" role="tablist">
+        <button type="button" class="sd-tab-btn active" data-tab="overview"><i class="fas fa-th-large"></i> Highlights </button>
+        <button type="button" class="sd-tab-btn" data-tab="stats"><i class="fas fa-chart-pie"></i> Quick Stats</button>
+    </div>
+
+    <!-- TAB 1: Highlights  -->
+    <div id="tab-overview" class="sd-pane active">
+        <div class="sd-card">
+            <div class="sd-head">
+                <h3><i class="fas fa-star"></i> Featured Tools & Modules</h3>
+            </div>
+            <div class="sd-carousel" id="adsCarousel">
+                <div class="sd-slide active">
+                    <h3><i class="fas fa-graduation-cap" style="color:#59d0ff;"></i> Premium Learning Tools</h3>
+                    <p>Enhance your teaching with our advanced digital tools and interactive content.</p>
+                    <button type="button" class="sd-btn sd-btn-primary sd-feature-btn" data-feature="Premium Learning Tools">Learn More</button>
+                </div>
+                <div class="sd-slide">
+                    <h3><i class="fas fa-chart-line" style="color:#26de81;"></i> Smart Analytics</h3>
+                    <p>Get detailed insights into student performance and attendance patterns.</p>
+                    <button type="button" class="sd-btn sd-btn-primary sd-feature-btn" data-feature="Smart Analytics">View Reports</button>
+                </div>
+                <div class="sd-slide">
+                    <h3><i class="fas fa-wallet" style="color:#ff9f43;"></i> Fee Management</h3>
+                    <p>Streamline fee collection and generate automated receipts with ease.</p>
+                    <button type="button" class="sd-btn sd-btn-primary sd-feature-btn" data-feature="Fee Management">Manage Fees</button>
+                </div>
+                <div class="sd-slide">
+                    <h3><i class="fas fa-mobile-alt" style="color:#a55eea;"></i> Mobile App</h3>
+                    <p>Access your dashboard anywhere with our mobile app for teachers and parents.</p>
+                    <button type="button" class="sd-btn sd-btn-primary sd-feature-btn" data-feature="Mobile App">Download Now</button>
+                </div>
+
+                <button type="button" class="sd-c-arrow left" id="btnPrevAd" aria-label="Previous">&#10094;</button>
+                <button type="button" class="sd-c-arrow right" id="btnNextAd" aria-label="Next">&#10095;</button>
+                <div class="sd-c-dots" id="carouselDots">
+                    <div class="sd-c-dot active" data-index="0"></div>
+                    <div class="sd-c-dot" data-index="1"></div>
+                    <div class="sd-c-dot" data-index="2"></div>
+                    <div class="sd-c-dot" data-index="3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: Quick Stats -->
+    <div id="tab-stats" class="sd-pane">
+        <div class="sd-stats-grid">
+            <div class="sd-stat-card">
+                <div class="sd-stat-icon blue"><i class="fas fa-user-graduate"></i></div>
+                <div>
+                    <div class="sd-stat-val">{{ total_students|default:"0" }}</div>
+                    <div class="sd-stat-lbl">Total Students</div>
+                </div>
+            </div>
+            <div class="sd-stat-card">
+                <div class="sd-stat-icon orange"><i class="fas fa-chalkboard-teacher"></i></div>
+                <div>
+                    <div class="sd-stat-val">{{ total_teachers|default:"0" }}</div>
+                    <div class="sd-stat-lbl">Total Teachers</div>
+                </div>
+            </div>
+            <div class="sd-stat-card">
+                <div class="sd-stat-icon green"><i class="fas fa-rupee-sign"></i></div>
+                <div>
+                    <div class="sd-stat-val">₹{{ wallet_balance|default:"0" }}</div>
+                    <div class="sd-stat-lbl">Wallet Balance</div>
+                </div>
+            </div>
+            <div class="sd-stat-card">
+                <div class="sd-stat-icon purple"><i class="fas fa-layer-group"></i></div>
+                <div>
+                    <div class="sd-stat-val">{{ total_classes|default:"0" }}</div>
+                    <div class="sd-stat-lbl">Active Classes</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Solid Dialog 1: Post Quick Notice -->
+<div id="dialog-notice" title="Post Quick Notice" class="sd-hidden">
+    <form id="noticeForm">
+        {% csrf_token %}
+        <div class="sd-field">
+            <label>Notice Title *</label>
+            <input type="text" name="title" class="sd-input" placeholder="e.g. Tomorrow Holiday Update" required>
+        </div>
+        <div class="sd-field">
+            <label>Message *</label>
+            <textarea name="message" class="sd-input" rows="3" placeholder="Enter notice details..." required></textarea>
+        </div>
+    </form>
+</div>
+
+<!-- Solid Dialog 2: Support Request -->
+<div id="dialog-support" title="Support Request" class="sd-hidden">
+    <form id="supportForm">
+        {% csrf_token %}
+        <div class="sd-field">
+            <label>Subject *</label>
+            <input type="text" name="subject" class="sd-input" placeholder="e.g. Fee Module Help" required>
+        </div>
+        <div class="sd-field">
+            <label>Description *</label>
+            <textarea name="description" class="sd-input" rows="3" placeholder="Describe your issue..." required></textarea>
+        </div>
+    </form>
+</div>
+
+<!-- Status Dialog (Success / Failed / Warning) -->
+<div id="sd-msg-dialog" title="Status" class="sd-hidden">
+    <div class="sd-msg-body">
+        <div id="sd-msg-icon" class="sd-msg-icon success">✓</div>
+        <p id="sd-msg-text" style="margin:0; font-size:15px; line-height:1.5;"></p>
+    </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div id="sd-confirm-dialog" title="Confirm Action" class="sd-hidden">
+    <div class="sd-msg-body">
+        <div class="sd-msg-icon warning">?</div>
+        <p id="sd-confirm-text" style="margin:0; font-size:15px; line-height:1.5;"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script>
+$(function () {
+    function showStatus(type, title, msg, onClose) {
+        const icons = { success: "✓", error: "✕", warning: "!" };
+        $("#sd-msg-icon").attr("class", "sd-msg-icon " + type).text(icons[type] || "i");
+        $("#sd-msg-text").text(msg);
+        $("#sd-msg-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "sd-dialog", title: title,
+            buttons: {
+                "OK": function () {
+                    $(this).dialog("close");
+                    if (typeof onClose === "function") onClose();
+                }
+            }
+        });
+    }
+
+    function showConfirm(msg, onConfirm) {
+        $("#sd-confirm-text").text(msg);
+        $("#sd-confirm-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "sd-dialog",
+            buttons: {
+                "Cancel": function () { $(this).dialog("close"); },
+                "Confirm": function () {
+                    $(this).dialog("close");
+                    if (typeof onConfirm === "function") onConfirm();
+                }
+            }
+        });
+    }
+
+    // Dynamic Tabbar Switching
+    $(".sd-tab-btn").on("click", function () {
+        const tab = $(this).data("tab");
+        $(".sd-tab-btn").removeClass("active");
+        $(this).addClass("active");
+        $(".sd-pane").removeClass("active");
+        $("#tab-" + tab).addClass("active");
+    });
+
+    // Responsive Carousel Logic
+    let currentAd = 0;
+    const $slides = $(".sd-slide");
+    const $dots = $(".sd-c-dot");
+    const totalAds = $slides.length;
+
+    function updateCarousel() {
+        $slides.removeClass("active").eq(currentAd).addClass("active");
+        $dots.removeClass("active").eq(currentAd).addClass("active");
+    }
+
+    $("#btnNextAd").on("click", function () {
+        currentAd = (currentAd + 1) % totalAds;
+        updateCarousel();
+    });
+    $("#btnPrevAd").on("click", function () {
+        currentAd = (currentAd - 1 + totalAds) % totalAds;
+        updateCarousel();
+    });
+    $dots.on("click", function () {
+        currentAd = Number($(this).data("index"));
+        updateCarousel();
+    });
+    setInterval(function () {
+        currentAd = (currentAd + 1) % totalAds;
+        updateCarousel();
+    }, 5000);
+
+    // Feature Buttons
+    $(".sd-feature-btn").on("click", function () {
+        const feat = $(this).data("feature");
+        showStatus("success", feat, "You selected " + feat + ". Configure it from your dashboard sidebar.");
+    });
+
+    // Solid Dialogs
+    $("#dialog-notice").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: Math.min(480, $(window).width() - 24),
+        dialogClass: "sd-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Publish": function () { $("#noticeForm").trigger("submit"); }
+        }
+    });
+
+    $("#dialog-support").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: Math.min(480, $(window).width() - 24),
+        dialogClass: "sd-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Submit": function () { $("#supportForm").trigger("submit"); }
+        }
+    });
+
+    $("#btnQuickNotice").on("click", function () {
+        $("#noticeForm")[0].reset();
+        $("#dialog-notice").dialog("open");
+    });
+
+    $("#btnQuickFeedback").on("click", function () {
+        $("#supportForm")[0].reset();
+        $("#dialog-support").dialog("open");
+    });
+
+    $("#noticeForm").on("submit", function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        showConfirm("Are you sure you want to publish this notice?", function () {
+            $("#dialog-notice").dialog("close");
+            showStatus("success", "Success", "Notice published successfully!");
+        });
+    });
+
+    $("#supportForm").on("submit", function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) { this.reportValidity(); return; }
+        $("#dialog-support").dialog("close");
+        showStatus("success", "Success", "Support request submitted successfully!");
+    });
+});
+</script>
+{% endblock %}

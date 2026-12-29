@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Progress Report - {{ student.name }}</title>
+
+    <!-- jQuery Mobile & jQuery UI CSS -->
+    <link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.css">
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/smoothness/jquery-ui.css">
+
+    <!-- jQuery, jQuery UI & jQuery Mobile JS -->
+    <script src="https://code.jquery.com/jquery-1.11.3.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+    <script src="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.js"></script>
+
+    <style>
+        /* 3D Aesthetic Theme */
+        body {
+            background-color: #e0e5ec;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        /* 3D Embossed Container (Neumorphism Style) */
+        .marksheet-3d-card {
+            max-width: 950px;
+            margin: 30px auto;
+            background: #e0e5ec;
+            border-radius: 20px;
+            box-shadow: 9px 9px 16px rgb(163,177,198,0.6), -9px -9px 16px rgba(255,255,255, 0.5);
+            padding: 30px;
+        }
+
+        /* Multi-Color Header */
+        .school-header {
+            text-align: center;
+            background: linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+            margin-bottom: 25px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .school-header h1 { font-size: 28px; font-weight: 900; margin: 0; }
+        .school-header h3 { font-size: 18px; color: #FFE66D; margin-top: 10px; }
+
+        /* Student Info Grid */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: inset 5px 5px 10px #d1d5db, inset -5px -5px 10px #ffffff;
+            margin-bottom: 25px;
+        }
+        .info-item { font-size: 15px; color: #333; }
+        .info-item strong { color: #2c3e50; }
+
+        /* 3D Table Styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #e1e8ee;
+        }
+        
+        /* Multi-color gradients for different table header sections */
+        thead tr:first-child th.col-subject { background: linear-gradient(45deg, #6a11cb, #2575fc); color: white; }
+        thead tr:first-child th.col-test { background: linear-gradient(45deg, #ff0844, #ffb199); color: white; }
+        thead tr:first-child th.col-half { background: linear-gradient(45deg, #0ba360, #3cba92); color: white; }
+        thead tr:first-child th.col-yearly { background: linear-gradient(45deg, #f83600, #f9d423); color: white; }
+        thead tr:first-child th.col-total { background: linear-gradient(45deg, #30cfd0, #330867); color: white; }
+        
+        thead tr:nth-child(2) th {
+            background: #2c3e50;
+            color: #ecf0f1;
+            font-size: 13px;
+        }
+
+        /* Hover & Interactivity */
+        tbody tr:hover {
+            background-color: #f1f2f6;
+            transform: scale(1.01);
+            transition: all 0.2s ease-in-out;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        /* Summary Section */
+        .summary-container {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+        }
+        .summary-card {
+            flex: 1;
+            background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+            padding: 20px;
+            border-radius: 12px;
+            color: #fff;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.15);
+        }
+        .summary-card p { margin: 8px 0; font-size: 16px; }
+
+        /* Highlight Class for jQuery UI */
+        .ui-highlight { background-color: #ffeaa7 !important; color: #2d3436; }
+    </style>
+</head>
+<body>
+
+<div data-role="page" id="marksheetPage">
+    <div data-role="main" class="ui-content">
+        <div class="marksheet-3d-card">
+            
+            <!-- Dynamic School Header -->
+            <div class="school-header">
+                <h1>{{ school.name }}</h1>
+                <h3>Progress Report - Academic Year: {{ school.academic_year }}</h3>
+            </div>
+
+            <!-- Dynamic Student Info -->
+            <div class="info-grid">
+                <div class="info-item"><strong>Student Name:</strong> {{ student.name }}</div>
+                <div class="info-item"><strong>Roll No:</strong> {{ student.roll_no }}</div>
+                <div class="info-item"><strong>Father's Name:</strong> {{ student.father_name }}</div>
+                <div class="info-item"><strong>Class & Section:</strong> {{ student.class_section }}</div>
+                <div class="info-item"><strong>Mother's Name:</strong> {{ student.mother_name }}</div>
+                <div class="info-item"><strong>Date of Birth:</strong> {{ student.dob }}</div>
+            </div>
+
+            <!-- Dynamic Subject Marks Table -->
+            <table id="marksTable">
+                <thead>
+                    <tr>
+                        <th rowspan="2" class="col-subject">Subject</th>
+                        <th colspan="3" class="col-test">Test</th>
+                        <th colspan="2" class="col-half">Half Yearly</th>
+                        <th colspan="2" class="col-yearly">Yearly</th>
+                        <th rowspan="2" class="col-total">Total</th>
+                        <th rowspan="2" class="col-total">Grade</th>
+                    </tr>
+                    <tr>
+                        <th>First</th><th>Second</th><th>Third</th>
+                        <th>Oral</th><th>Written</th>
+                        <th>Oral</th><th>Written</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Django For Loop to render subjects dynamically -->
+                    {% for subject in subjects %}
+                    <tr>
+                        <td><strong>{{ subject.name }}</strong></td>
+                        <td>{{ subject.test1 }}</td>
+                        <td>{{ subject.test2 }}</td>
+                        <td>{{ subject.test3 }}</td>
+                        <td>{{ subject.half_oral }}</td>
+                        <td>{{ subject.half_written }}</td>
+                        <td>{{ subject.yearly_oral }}</td>
+                        <td>{{ subject.yearly_written }}</td>
+                        <td style="font-weight:bold; color:#d35400;">{{ subject.total }}</td>
+                        <td style="font-weight:bold; color:#27ae60;">{{ subject.grade }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <!-- Overall Summary -->
+            <div class="summary-container">
+                <div class="summary-card">
+                    <h4>Overall Performance</h4>
+                    <p><strong>Total Marks:</strong> {{ summary.obtained_marks }} / {{ summary.max_marks }}</p>
+                    <p><strong>Percentage:</strong> {{ summary.percentage }}%</p>
+                    <p><strong>Result:</strong> <span style="background:#27ae60; padding:2px 8px; border-radius:4px;">{{ summary.result }}</span></p>
+                </div>
+                
+                <div class="summary-card" style="background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%); color:#2c3e50; text-shadow:none;">
+                    <h4>Co-Scholastic & Attendance</h4>
+                    <p><strong>Class Rank:</strong> {{ summary.rank }}</p>
+                    <p><strong>Attendance:</strong> {{ summary.attendance_present }} / {{ summary.attendance_total }}</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    // jQuery UI and Custom Effects
+    $(document).ready(function() {
+        // Page load 3D fade-in effect
+        $(".marksheet-3d-card").css("opacity", 0).animate({ opacity: 1, marginTop: '20px' }, 1000);
+
+        // Interactive row highlighting using jQuery UI
+        $("#marksTable tbody tr").on("click", function() {
+            $(this).toggleClass("ui-highlight", 300, "easeOutSine");
+        });
+    });
+</script>
+
+</body>
+</html>

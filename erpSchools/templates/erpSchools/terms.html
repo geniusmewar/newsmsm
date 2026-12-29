@@ -1,0 +1,375 @@
+{% extends 'erpSchools/base.html' %}
+
+{% block title %}Academic Terms - {{ school.name|default:"ERP Schools" }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<style>
+    .term-wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+    .term-hero, .term-card {
+        background: rgba(15, 23, 46, 0.96);
+        border: 1px solid rgba(125, 162, 255, 0.22);
+        border-radius: 22px;
+        padding: 22px;
+        color: #fff;
+        margin-bottom: 20px;
+    }
+    .term-hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .term-kpis { display: flex; gap: 10px; flex-wrap: wrap; }
+    .term-kpi {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 14px;
+        padding: 8px 16px;
+        text-align: center;
+        min-width: 105px;
+    }
+    .term-kpi strong { display: block; font-size: 18px; color: #38bdf8; }
+    .term-kpi span { font-size: 11px; color: #9fb4d4; text-transform: uppercase; }
+    .term-form-grid { display: grid; grid-template-columns: 2fr 1fr 0.8fr; gap: 12px; align-items: end; }
+    .term-input {
+        width: 100%; background: #090f20; color: #fff;
+        border: 1px solid rgba(148, 163, 184, 0.34); border-radius: 12px; padding: 10px 12px;
+    }
+    .term-table { width: 100%; border-collapse: collapse; }
+    .term-table th, .term-table td { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left; }
+    .pill-active { background: rgba(34,197,94,0.16); color: #4ade80; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+    .pill-inactive { background: rgba(244,63,94,0.16); color: #fb7185; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+    .pill-current { background: rgba(56,189,248,0.18); color: #38bdf8; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+
+    /* Solid (non-transparent) jQuery UI Dialog Theme */
+    .ui-widget-overlay {
+        background: #020617 !important;
+        opacity: 0.86 !important;
+        z-index: 2000 !important;
+    }
+    .ui-dialog.term-dialog {
+        background: #0f172a !important;
+        color: #f8fafc !important;
+        border: 2px solid #38bdf8 !important;
+        border-radius: 18px !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        z-index: 2001 !important;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75) !important;
+    }
+    .ui-dialog.term-dialog .ui-dialog-titlebar {
+        background: #172554 !important;
+        color: #ffffff !important;
+        border: none !important;
+        border-bottom: 1px solid #334155 !important;
+        padding: 12px 16px !important;
+        border-radius: 0 !important;
+    }
+    .ui-dialog.term-dialog .ui-dialog-content {
+        background: #0f172a !important;
+        color: #f1f5f9 !important;
+        padding: 18px !important;
+    }
+    .ui-dialog.term-dialog .ui-dialog-buttonpane {
+        background: #0b1121 !important;
+        border-top: 1px solid #1e293b !important;
+        margin: 0 !important;
+        padding: 12px 16px !important;
+    }
+    .ui-dialog.term-dialog .ui-dialog-buttonset button {
+        background: #1e293b !important;
+        color: #ffffff !important;
+        border: 1px solid #475569 !important;
+        border-radius: 9px !important;
+        padding: 7px 14px !important;
+        font-weight: 600 !important;
+        cursor: pointer;
+    }
+    .ui-dialog.term-dialog .ui-dialog-buttonset button:last-child {
+        background: #0284c7 !important;
+        border-color: #38bdf8 !important;
+    }
+
+    .term-msg-box { text-align: center; padding: 6px 4px; }
+    .term-msg-icon {
+        width: 54px; height: 54px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 26px; font-weight: 700; margin-bottom: 12px;
+    }
+    .term-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+    .term-msg-icon.error, .term-msg-icon.danger { background: #4c1d24; color: #fda4af; border: 2px solid #f43f5e; }
+    .term-msg-icon.warning, .term-msg-icon.info { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+
+    @media (max-width: 960px) { .term-form-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .term-form-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="term-wrap">
+    <div class="term-hero">
+        <div><h2 style="margin:0;">Academic Terms</h2></div>
+        <div class="term-kpis">
+            <div class="term-kpi"><strong>{{ total_count }}</strong><span>Total</span></div>
+            <div class="term-kpi"><strong>{{ active_count }}</strong><span>Active</span></div>
+            <div class="term-kpi"><strong>{{ current_term.name|default:"-" }}</strong><span>Current</span></div>
+        </div>
+    </div>
+
+    {% if messages %}
+    <ul id="djangoFlashMessages" style="display:none;">
+        {% for message in messages %}
+        <li data-tags="{{ message.tags|default:'info' }}">{{ message }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+
+    <div class="term-card">
+        <h4 style="margin:0 0 12px;">Add New Term</h4>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+            <div class="term-form-grid">
+                <div>
+                    <label class="form-label">Term Name *</label>
+                    <input type="text" name="name" class="term-input" maxlength="50" placeholder="e.g., Term 1" required>
+                </div>
+                <div>
+                    <label class="form-label">Code</label>
+                    <input type="text" name="code" class="term-input" maxlength="20" placeholder="T1">
+                </div>
+                <div>
+                    <label class="form-label">Order</label>
+                    <input type="number" name="order" class="term-input" min="1" value="1">
+                </div>
+            </div>
+            <div style="margin-top:14px; display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+                <label><input type="checkbox" name="is_current"> Current Term</label>
+                <label><input type="checkbox" name="is_active" checked> Active</label>
+                <button type="submit" class="btn btn-primary">Add Term</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="term-card" style="padding:14px 18px;">
+        <form method="get" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <input type="text" name="q" value="{{ search_query }}" class="term-input" style="max-width:280px;" placeholder="Search term name...">
+            <button type="submit" class="btn btn-outline-info">Search</button>
+            <a href="{% url 'erpSchools:terms' %}" class="btn btn-outline-light">Reset</a>
+        </form>
+    </div>
+
+    <div class="term-card">
+        <div class="table-responsive">
+            <table class="term-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Term</th>
+                        <th>Code</th>
+                        <th>Order</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in terms %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ t.name }}</strong>
+                            {% if t.is_current %}<span class="pill-current ms-1">Current</span>{% endif %}
+                        </td>
+                        <td>{{ t.code|default:"-" }}</td>
+                        <td>{{ t.order }}</td>
+                        <td>
+                            {% if t.is_active %}<span class="pill-active">Active</span>{% else %}<span class="pill-inactive">Inactive</span>{% endif %}
+                        </td>
+                        <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-sm btn-info js-edit-term"
+                                data-id="{{ t.pk }}"
+                                data-name="{{ t.name }}"
+                                data-code="{{ t.code }}"
+                                data-order="{{ t.order }}"
+                                data-current="{% if t.is_current %}1{% else %}0{% endif %}"
+                                data-active="{% if t.is_active %}1{% else %}0{% endif %}">Edit</button>
+
+                            {% if not t.is_current %}
+                            <form method="post" class="js-confirm-form" data-confirm="'{{ t.name }}' को Current Term सेट करें?" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="set_current">
+                                <input type="hidden" name="term_id" value="{{ t.pk }}">
+                                <button type="submit" class="btn btn-sm btn-outline-info">Set Current</button>
+                            </form>
+                            {% endif %}
+
+                            <form method="post" class="js-confirm-form"
+                                data-confirm="क्या आप '{{ t.name }}' को {% if t.is_active %}Disable{% else %}Enable{% endif %} करना चाहते हैं?"
+                                style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle">
+                                <input type="hidden" name="term_id" value="{{ t.pk }}">
+                                <button type="submit" class="btn btn-sm btn-outline-light">{% if t.is_active %}Disable{% else %}Enable{% endif %}</button>
+                            </form>
+
+                            <button type="button" class="btn btn-sm btn-danger js-del-term" data-id="{{ t.pk }}" data-name="{{ t.name }}">Delete</button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" style="text-align:center; color:#9fb4d4;">कोई term नहीं मिला।</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Dialog -->
+<div id="editTermDialog" title="Edit Term" style="display:none;">
+    <form method="post" id="editTermForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="term_id" id="editTermId">
+        <div class="mb-2"><label class="form-label">Term Name *</label><input type="text" name="name" id="editTermName" class="term-input" required></div>
+        <div class="mb-2"><label class="form-label">Code</label><input type="text" name="code" id="editTermCode" class="term-input"></div>
+        <div class="mb-2"><label class="form-label">Order</label><input type="number" name="order" id="editTermOrder" class="term-input" min="1"></div>
+        <label class="me-3"><input type="checkbox" name="is_current" id="editTermCurrent"> Current</label>
+        <label><input type="checkbox" name="is_active" id="editTermActive"> Active</label>
+    </form>
+</div>
+
+<!-- Delete Dialog -->
+<div id="delTermDialog" title="Confirm Delete" style="display:none;">
+    <div class="term-msg-box">
+        <div class="term-msg-icon danger">!</div>
+        <p style="margin:0;">क्या आप वाकई <strong id="delTermName"></strong> को डिलीट करना चाहते हैं?</p>
+    </div>
+    <form method="post" id="delTermForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="term_id" id="delTermId">
+    </form>
+</div>
+
+<!-- Generic Confirm Dialog -->
+<div id="termConfirmDialog" title="Confirm Action" style="display:none;">
+    <div class="term-msg-box">
+        <div class="term-msg-icon warning">?</div>
+        <p id="termConfirmText" style="margin:0;"></p>
+    </div>
+</div>
+
+<!-- Success / Failed / Info Status Dialog -->
+<div id="termStatusDialog" title="Notification" style="display:none;">
+    <div class="term-msg-box">
+        <div id="termStatusIcon" class="term-msg-icon success">✓</div>
+        <p id="termStatusText" style="margin:0; font-size:15px;"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script>
+$(function () {
+    function openStatusDialog(type, title, message) {
+        const normalized = (type || "info").toLowerCase();
+        const kind = normalized.includes("error") || normalized.includes("danger") || normalized.includes("fail")
+            ? "error"
+            : normalized.includes("success")
+                ? "success"
+                : "warning";
+        const symbol = kind === "success" ? "✓" : (kind === "error" ? "✕" : "!");
+
+        $("#termStatusIcon").attr("class", "term-msg-icon " + kind).text(symbol);
+        $("#termStatusText").text(message);
+        $("#termStatusDialog").dialog({
+            autoOpen: true,
+            modal: true,
+            resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "term-dialog",
+            title: title || "Notification",
+            buttons: {
+                "OK": function () { $(this).dialog("close"); }
+            }
+        });
+    }
+
+    function openConfirmDialog(message, onConfirm) {
+        $("#termConfirmText").text(message);
+        $("#termConfirmDialog").dialog({
+            autoOpen: true,
+            modal: true,
+            resizable: false,
+            width: Math.min(420, $(window).width() - 24),
+            dialogClass: "term-dialog",
+            buttons: {
+                "Cancel": function () { $(this).dialog("close"); },
+                "Confirm": function () {
+                    $(this).dialog("close");
+                    if (typeof onConfirm === "function") onConfirm();
+                }
+            }
+        });
+    }
+
+    // Show Django messages in solid dialog box
+    const $flashItems = $("#djangoFlashMessages li");
+    if ($flashItems.length) {
+        const items = [];
+        let primaryTag = "info";
+        $flashItems.each(function (idx) {
+            const tags = String($(this).data("tags") || "info");
+            if (idx === 0) primaryTag = tags;
+            items.push($(this).text().trim());
+        });
+        const title = primaryTag.includes("error") || primaryTag.includes("danger")
+            ? "Failed"
+            : primaryTag.includes("success") ? "Success" : "Notice";
+        openStatusDialog(primaryTag, title, items.join("\n"));
+    }
+
+    $("#editTermDialog").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: Math.min(460, $(window).width() - 24), dialogClass: "term-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save": function () { $("#editTermForm").trigger("submit"); }
+        }
+    });
+    $(".js-edit-term").on("click", function () {
+        const b = $(this);
+        $("#editTermId").val(b.data("id"));
+        $("#editTermName").val(b.data("name"));
+        $("#editTermCode").val(b.data("code") || "");
+        $("#editTermOrder").val(b.data("order") || 1);
+        $("#editTermCurrent").prop("checked", String(b.data("current")) === "1");
+        $("#editTermActive").prop("checked", String(b.data("active")) === "1");
+        $("#editTermDialog").dialog("open");
+    });
+
+    $("#delTermDialog").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: Math.min(400, $(window).width() - 24), dialogClass: "term-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Yes, Delete": function () { $("#delTermForm").trigger("submit"); }
+        }
+    });
+    $(".js-del-term").on("click", function () {
+        $("#delTermId").val($(this).data("id"));
+        $("#delTermName").text($(this).data("name"));
+        $("#delTermDialog").dialog("open");
+    });
+
+    // Confirm before Set Current / Enable / Disable
+    $(".js-confirm-form").on("submit", function (e) {
+        const form = this;
+        if (form.dataset.confirmed === "1") return true;
+        e.preventDefault();
+        openConfirmDialog($(form).data("confirm") || "क्या आप आगे बढ़ना चाहते हैं?", function () {
+            form.dataset.confirmed = "1";
+            form.submit();
+        });
+    });
+});
+</script>
+{% endblock %}

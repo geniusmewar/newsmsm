@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <title>School Portal - Login</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1a237e;
+            --primary-light: #534bae;
+            --secondary: #ff6f00;
+            --secondary-light: #ffa000;
+            --accent: #00bcd4;
+            --bg-dark: #0a0e1a;
+            --bg-card: rgba(20, 25, 45, 0.85);
+            --text-light: #e8eaf6;
+            --text-muted: #7986cb;
+            --glow-primary: rgba(26, 35, 126, 0.5);
+            --glow-accent: rgba(0, 188, 212, 0.4);
+            --glow-secondary: rgba(255, 111, 0, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg-dark);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            overflow-y: auto;
+            position: relative;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Animated 3D Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-animation::before,
+        .bg-animation::after {
+            content: '';
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            filter: blur(120px);
+            animation: floatGlow 8s ease-in-out infinite;
+        }
+
+        .bg-animation::before {
+            background: var(--glow-primary);
+            top: -200px;
+            left: -200px;
+        }
+
+        .bg-animation::after {
+            background: var(--glow-accent);
+            bottom: -200px;
+            right: -200px;
+            animation-delay: -4s;
+        }
+
+        @keyframes floatGlow {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(50px, 50px) scale(1.1); }
+            50% { transform: translate(0, 80px) scale(0.9); }
+            75% { transform: translate(-50px, 30px) scale(1.05); }
+        }
+
+        /* Floating Shapes */
+        .shape {
+            position: absolute;
+            opacity: 0.1;
+            animation: floatShape 15s ease-in-out infinite;
+        }
+
+        .shape:nth-child(1) {
+            top: 10%;
+            left: 10%;
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 20px;
+            animation-delay: 0s;
+        }
+
+        .shape:nth-child(2) {
+            top: 20%;
+            right: 15%;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--secondary), var(--secondary-light));
+            border-radius: 50%;
+            animation-delay: -3s;
+        }
+
+        .shape:nth-child(3) {
+            bottom: 30%;
+            left: 8%;
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, var(--accent), var(--primary-light));
+            clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+            animation-delay: -6s;
+        }
+
+        .shape:nth-child(4) {
+            bottom: 15%;
+            right: 10%;
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--secondary-light), var(--secondary));
+            border-radius: 15px;
+            animation-delay: -9s;
+        }
+
+        .shape:nth-child(5) {
+            top: 50%;
+            left: 5%;
+            width: 40px;
+            height: 40px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation-delay: -12s;
+        }
+
+        @keyframes floatShape {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-30px) rotate(90deg); }
+            50% { transform: translateY(-15px) rotate(180deg); }
+            75% { transform: translateY(-40px) rotate(270deg); }
+        }
+
+        /* Main Container */
+        .login-wrapper {
+            position: relative;
+            z-index: 10;
+            perspective: 1000px;
+            width: 100%;
+            max-width: 480px;
+            padding: 20px;
+        }
+
+        /* 3D Card */
+        .login-card-3d {
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .login-card-3d:hover {
+            transform: rotateY(5deg) rotateX(5deg);
+        }
+
+        .login-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            padding: 50px 40px;
+            backdrop-filter: blur(30px);
+            box-shadow:
+                0 25px 60px rgba(0, 0, 0, 0.5),
+                0 0 80px var(--glow-primary),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            transform: translateZ(30px);
+        }
+
+        /* Header */
+        .login-header {
+            text-align: center;
+            margin-bottom: 40px;
+            perspective: 500px;
+        }
+
+        .logo-container {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 25px;
+            transform-style: preserve-3d;
+            animation: logoFloat 4s ease-in-out infinite;
+        }
+
+        @keyframes logoFloat {
+            0%, 100% { transform: translateY(0) rotateY(0deg); }
+            50% { transform: translateY(-15px) rotateY(180deg); }
+        }
+
+        .logo-3d {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--secondary), var(--secondary-light), var(--secondary));
+            border-radius: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 42px;
+            box-shadow:
+                0 15px 40px var(--glow-secondary),
+                0 5px 15px rgba(0, 0, 0, 0.3),
+                inset 0 2px 0 rgba(255, 255, 255, 0.3);
+            transform: translateZ(20px);
+        }
+
+        .logo-glow {
+            position: absolute;
+            width: 120%;
+            height: 120%;
+            top: -10%;
+            left: -10%;
+            background: radial-gradient(circle, var(--glow-secondary), transparent 70%);
+            border-radius: 30px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.1); }
+        }
+
+        .login-title {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 32px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 8px;
+            text-shadow: 0 0 30px var(--glow-primary);
+        }
+
+        .login-subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+            letter-spacing: 2px;
+        }
+
+        /* Messages */
+        .messages {
+            padding: 15px 20px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            font-size: 14px;
+            background: rgba(244, 67, 54, 0.1);
+            border: 1px solid rgba(244, 67, 54, 0.3);
+            color: #ef9a9a;
+        }
+
+        /* School Selection */
+        .school-select-container {
+            margin-bottom: 30px;
+        }
+
+        .select-wrapper {
+            position: relative;
+            perspective: 500px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 18px 22px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(57, 73, 171, 0.3);
+            border-radius: 18px;
+            color: #fff;
+            font-family: 'Poppins', sans-serif;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            appearance: none;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow:
+                0 0 0 4px var(--glow-accent),
+                0 10px 30px rgba(0, 0, 0, 0.3);
+            transform: translateZ(5px);
+        }
+
+        .form-control option {
+            background: var(--bg-dark);
+            color: #fff;
+            padding: 10px;
+        }
+
+        .select-arrow {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--accent);
+            font-size: 18px;
+            pointer-events: none;
+        }
+
+        /* Login Form */
+        .login-form {
+            display: none;
+            transform: translateZ(20px);
+            transition: all 0.5s ease;
+        }
+
+        .login-form.active {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px) translateZ(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) translateZ(0);
+            }
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-muted);
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 25px;
+            transition: all 0.3s ease;
+            padding: 10px 15px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .back-btn:hover {
+            color: var(--accent);
+            background: rgba(0, 188, 212, 0.1);
+            transform: translateX(-5px);
+        }
+
+        /* Selected School Info */
+        .selected-school-info {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            background: linear-gradient(135deg, rgba(26, 35, 126, 0.3), rgba(0, 188, 212, 0.1));
+            padding: 20px 25px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(0, 188, 212, 0.2);
+            transform: translateZ(10px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .school-icon {
+            width: 55px;
+            height: 55px;
+            background: linear-gradient(135deg, var(--primary-light), var(--accent));
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            box-shadow: 0 8px 20px var(--glow-primary);
+        }
+
+        .selected-school-info h3 {
+            color: #fff;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .selected-school-info p {
+            color: var(--accent);
+            font-size: 13px;
+        }
+
+        /* User Type Tabs */
+        .user-type-tabs {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 25px;
+            perspective: 500px;
+        }
+
+        .user-type-tab {
+            padding: 16px 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid rgba(57, 73, 171, 0.3);
+            border-radius: 16px;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+            transform-style: preserve-3d;
+        }
+
+        .user-type-tab i {
+            display: block;
+            font-size: 24px;
+            margin-bottom: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .user-type-tab:hover {
+            background: rgba(57, 73, 171, 0.2);
+            border-color: var(--accent);
+            transform: translateY(-5px) translateZ(10px);
+        }
+
+        .user-type-tab:hover i {
+            transform: scale(1.2);
+            color: var(--accent);
+        }
+
+        .user-type-tab.active {
+            background: linear-gradient(135deg, var(--primary-light), var(--accent));
+            border-color: var(--accent);
+            color: #fff;
+            box-shadow:
+                0 10px 30px var(--glow-accent),
+                0 0 20px var(--glow-primary);
+            transform: translateY(-8px) translateZ(15px);
+        }
+
+        .user-type-tab.active i {
+            transform: scale(1.3);
+            animation: iconBounce 0.5s ease;
+        }
+
+        @keyframes iconBounce {
+            0%, 100% { transform: scale(1.3); }
+            50% { transform: scale(1.5); }
+        }
+
+        /* Form */
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            perspective: 500px;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .form-control-input {
+            width: 100%;
+            padding: 16px 18px 16px 50px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(57, 73, 171, 0.3);
+            border-radius: 16px;
+            color: #fff;
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px;
+            transition: all 0.4s ease;
+            transform-style: preserve-3d;
+        }
+
+        .form-control-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow:
+                0 0 0 4px var(--glow-accent),
+                0 10px 30px rgba(0, 0, 0, 0.3);
+            transform: translateZ(5px);
+        }
+
+        .form-control-input:focus + .input-icon,
+        .form-control-input:focus ~ .input-icon {
+            color: var(--accent);
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .form-control-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .student-dob-field {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .student-dob-field.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Submit Button */
+        .btn-login {
+            width: 100%;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--secondary), var(--secondary-light));
+            border: none;
+            border-radius: 18px;
+            color: #fff;
+            font-family: 'Poppins', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow:
+                0 10px 30px var(--glow-secondary),
+                0 5px 15px rgba(0, 0, 0, 0.3);
+            transform-style: preserve-3d;
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 1px;
+        }
+
+        .btn-login::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn-login:hover::before {
+            left: 100%;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-5px) translateZ(15px);
+            box-shadow:
+                0 20px 50px var(--glow-secondary),
+                0 10px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn-login:active {
+            transform: translateY(-2px) translateZ(10px);
+        }
+
+        .btn-login i {
+            margin-right: 10px;
+        }
+
+        /* Footer */
+        .login-footer {
+            text-align: center;
+            margin-top: 30px;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .login-footer a {
+            color: var(--accent);
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .login-footer a:hover {
+            color: var(--secondary);
+            text-shadow: 0 0 20px var(--glow-secondary);
+        }
+
+        /* Particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--accent);
+            border-radius: 50%;
+            opacity: 0.5;
+            animation: particleFloat 10s linear infinite;
+        }
+
+        @keyframes particleFloat {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.5;
+            }
+            90% {
+                opacity: 0.5;
+            }
+            100% {
+                transform: translateY(-100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .login-card {
+                padding: 35px 25px;
+                border-radius: 25px;
+            }
+
+            .login-title {
+                font-size: 26px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .user-type-tabs {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .logo-container {
+                width: 80px;
+                height: 80px;
+            }
+
+            .logo-3d {
+                font-size: 34px;
+                border-radius: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .login-wrapper {
+                padding: 15px;
+                max-width: 100%;
+            }
+
+            .login-card {
+                padding: 30px 20px;
+                border-radius: 20px;
+                margin: 0;
+            }
+
+            .login-header {
+                margin-bottom: 25px;
+            }
+
+            .login-title {
+                font-size: 24px;
+            }
+
+            .login-subtitle {
+                font-size: 12px;
+                letter-spacing: 1px;
+            }
+
+            .form-control {
+                padding: 16px 20px;
+                font-size: 16px;
+            }
+
+            .form-control-input {
+                padding: 15px 18px 15px 48px;
+                font-size: 16px;
+            }
+
+            .btn-login {
+                padding: 18px;
+                font-size: 16px;
+            }
+
+            .user-type-tabs {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+                margin-bottom: 20px;
+            }
+
+            .user-type-tab {
+                padding: 14px 8px;
+                font-size: 11px;
+            }
+
+            .user-type-tab i {
+                font-size: 20px;
+                margin-bottom: 6px;
+            }
+
+            .back-btn {
+                padding: 8px 12px;
+                font-size: 13px;
+                margin-bottom: 20px;
+            }
+
+            .selected-school-info {
+                padding: 16px 20px;
+                margin-bottom: 20px;
+            }
+
+            .selected-school-info h3 {
+                font-size: 16px;
+            }
+
+            .selected-school-info p {
+                font-size: 12px;
+            }
+
+            .school-icon {
+                width: 45px;
+                height: 45px;
+                font-size: 22px;
+            }
+
+            .form-label {
+                font-size: 11px;
+                margin-bottom: 8px;
+            }
+
+            .form-group {
+                margin-bottom: 16px;
+            }
+
+            .messages {
+                padding: 12px 16px;
+                font-size: 13px;
+                margin-bottom: 20px;
+            }
+
+            .login-footer {
+                font-size: 11px;
+                margin-top: 20px;
+            }
+
+            .bg-animation::before,
+            .bg-animation::after {
+                width: 300px;
+                height: 300px;
+                filter: blur(80px);
+            }
+
+            .bg-animation::before {
+                top: -100px;
+                left: -100px;
+            }
+
+            .bg-animation::after {
+                bottom: -100px;
+                right: -100px;
+            }
+
+            .shape {
+                display: none;
+            }
+
+            .particle {
+                display: none;
+            }
+        }
+
+        /* Reduce motion for accessibility and mobile performance */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+
+            .bg-animation::before,
+            .bg-animation::after {
+                animation: none;
+            }
+
+            .shape {
+                animation: none;
+            }
+
+            .login-card-3d:hover {
+                transform: none;
+            }
+
+            .particle {
+                display: none;
+            }
+        }
+
+        /* Prevent iOS zoom on form inputs */
+        input, select, textarea {
+            font-size: 16px;
+        }
+
+        /* Touch-friendly targets */
+        button, .user-type-tab, .form-control, .back-btn {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Animation -->
+    <div class="bg-animation">
+        <div class="shape"></div>
+        <div class="shape"></div>
+        <div class="shape"></div>
+        <div class="shape"></div>
+        <div class="shape"></div>
+    </div>
+
+    <!-- Particles -->
+    <div class="particles" id="particles"></div>
+
+    <div class="login-wrapper">
+        <div class="login-card-3d">
+            <div class="login-card">
+                <div class="login-header">
+                    <div class="logo-container">
+                        <div class="logo-glow"></div>
+                        <div class="logo-3d"><img src="{% static 'images/logo.jpg' %}" alt="Logo" style="width:100%;height:100%;object-fit:contain;border-radius:inherit;"></div>
+                    </div>
+                    <h1 class="login-title">School Portal</h1>
+                    <p class="login-subtitle">ENTER YOUR CREDENTIALS</p>
+                </div>
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="messages">
+                            <i class="fas fa-exclamation-circle"></i> {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <!-- School Selection -->
+                <div class="school-select-container" id="schoolSelectContainer">
+                    <div class="select-wrapper">
+                        <select name="school_id" class="form-control" id="schoolSelect" onchange="selectSchoolFromDropdown()" required>
+                            <option value="">🏫 Select Your School</option>
+                            {% for school in schools %}
+                            <option value="{{ school.id }}" data-name="{{ school.name }}" data-affiliation="{{ school.affiliation }}">
+                                {{ school.name }} {% if school.affiliation %}({{ school.affiliation }}){% endif %}
+                            </option>
+                            {% empty %}
+                            <option value="">No schools available</option>
+                            {% endfor %}
+                        </select>
+                        <i class="fas fa-chevron-down select-arrow"></i>
+                    </div>
+                </div>
+
+                <!-- Login Form -->
+                <form method="POST" action="" class="login-form" id="loginForm">
+                    {% csrf_token %}
+                    {% if next %}
+                        <input type="hidden" name="next" value="{{ next }}">
+                    {% endif %}
+
+                    <div class="back-btn" onclick="showSchools()">
+                        <i class="fas fa-arrow-left"></i> Change School
+                    </div>
+
+                    <div class="selected-school-info">
+                        <div class="school-icon">🏫</div>
+                        <div>
+                            <h3 id="selectedSchoolName">School Name</h3>
+                            <p id="selectedSchoolAffiliation">Affiliation</p>
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="school_id" id="schoolId">
+
+                    <div class="user-type-tabs">
+                        <div class="user-type-tab active" onclick="selectUserType('staff')" id="tab-staff" data-type="staff">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                            Staff
+                        </div>
+                        <div class="user-type-tab" onclick="selectUserType('parent')" id="tab-parent" data-type="parent">
+                            <i class="fas fa-user"></i>
+                            Parent
+                        </div>
+                        <div class="user-type-tab" onclick="selectUserType('student')" id="tab-student" data-type="student">
+                            <i class="fas fa-user-graduate"></i>
+                            Student
+                        </div>
+                        <div class="user-type-tab" onclick="selectUserType('admin')" id="tab-admin" data-type="admin">
+                            <i class="fas fa-user-shield"></i>
+                            Admin
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="user_type" id="userType" value="staff">
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Email / Username</label>
+                            <div class="input-wrapper">
+                                <input type="text" name="email" class="form-control-input" placeholder="Enter your email" required>
+                                <i class="fas fa-envelope input-icon"></i>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Password</label>
+                            <div class="input-wrapper">
+                                <input type="password" name="password" class="form-control-input" placeholder="Enter password" required>
+                                <i class="fas fa-lock input-icon"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group student-dob-field" id="studentDobField">
+                        <label class="form-label">Date of Birth (Student Login)</label>
+                        <div class="input-wrapper">
+                            <input type="date" name="student_dob" class="form-control-input">
+                            <i class="fas fa-calendar-alt input-icon"></i>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-login">
+                        <i class="fas fa-sign-in-alt"></i> LOGIN
+                    </button>
+                </form>
+
+                <div class="login-footer">
+                    <p>Powered by <a href="#">Genius Mewar Software Solutions</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Create Particles (reduced count on mobile for performance)
+        function createParticles() {
+            const container = document.getElementById('particles');
+            const isMobile = window.innerWidth <= 768;
+            const particleCount = isMobile ? 10 : 30;
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 10 + 's';
+                particle.style.animationDuration = (Math.random() * 10 + 10) + 's';
+                container.appendChild(particle);
+            }
+        }
+        createParticles();
+
+        // 3D Card Effect (disabled on touch devices)
+        const card3d = document.querySelector('.login-card-3d');
+        const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+
+        if (!isTouchDevice && card3d) {
+            card3d.addEventListener('mousemove', (e) => {
+                const card = document.querySelector('.login-card-3d');
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const rotateX = (y - centerY) / 20;
+                const rotateY = (centerX - x) / 20;
+
+                card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+            });
+
+            card3d.addEventListener('mouseleave', () => {
+                const card = document.querySelector('.login-card-3d');
+                card.style.transform = 'rotateX(0) rotateY(0)';
+            });
+        }
+
+        // School Selection
+        function selectSchool(schoolId, schoolName, affiliation) {
+            document.getElementById('schoolId').value = schoolId;
+            document.getElementById('selectedSchoolName').textContent = schoolName;
+            document.getElementById('selectedSchoolAffiliation').textContent = affiliation || 'School';
+            document.getElementById('loginForm').classList.add('active');
+        }
+
+        function selectSchoolFromDropdown() {
+            const select = document.getElementById('schoolSelect');
+            const selectedOption = select.options[select.selectedIndex];
+
+            if (select.value) {
+                document.getElementById('schoolId').value = select.value;
+                document.getElementById('selectedSchoolName').textContent = selectedOption.getAttribute('data-name');
+                document.getElementById('selectedSchoolAffiliation').textContent = selectedOption.getAttribute('data-affiliation') || 'School';
+                document.getElementById('loginForm').classList.add('active');
+            } else {
+                document.getElementById('loginForm').classList.remove('active');
+            }
+        }
+
+        function showSchools() {
+            document.getElementById('schoolSelect').selectedIndex = 0;
+            document.getElementById('loginForm').classList.remove('active');
+        }
+
+        // User Type Selection
+        function selectUserType(type) {
+            document.getElementById('userType').value = type;
+
+            document.querySelectorAll('.user-type-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById('tab-' + type).classList.add('active');
+
+            const dobField = document.getElementById('studentDobField');
+            if (type === 'student') {
+                dobField.classList.add('active');
+            } else {
+                dobField.classList.remove('active');
+            }
+        }
+    </script>
+</body>
+</html>

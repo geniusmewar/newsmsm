@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organization Registration - School Portal</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Rajdhani:wght@400;500;600;700&family=Cinzel:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #c8a84b;
+            --gold-light: #f0d080;
+            --gold-dark: #9a7a2f;
+            --dark: #050a14;
+            --dark-2: #0a1628;
+            --dark-3: #0f1e38;
+            --accent: #00c9ff;
+            --accent2: #e040fb;
+            --text: #e8e0d0;
+            --text-muted: rgba(232, 224, 208, 0.6);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--dark);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* 3D Background Canvas */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 20% 50%, rgba(5,10,20,0.4) 0%, rgba(5,10,20,0.85) 70%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Main Container */
+        .reg-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 800px;
+            padding: 20px;
+            perspective: 1000px;
+        }
+
+        /* 3D Card */
+        .reg-card-3d {
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .reg-card {
+            background: linear-gradient(145deg, rgba(15, 30, 56, 0.9), rgba(10, 22, 40, 0.95));
+            border: 1px solid rgba(200, 168, 75, 0.2);
+            border-radius: 30px;
+            padding: 50px 45px;
+            backdrop-filter: blur(30px);
+            transform: translateZ(30px);
+            box-shadow:
+                0 25px 80px rgba(0, 0, 0, 0.6),
+                0 0 60px rgba(200, 168, 75, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1),
+                inset 0 -1px 0 rgba(200, 168, 75, 0.05);
+        }
+
+        /* Gold Border Animation */
+        .reg-card::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, var(--gold), var(--accent), var(--gold), var(--accent2), var(--gold));
+            background-size: 400% 400%;
+            border-radius: 32px;
+            z-index: -1;
+            animation: borderGlow 15s ease infinite;
+            opacity: 0.5;
+        }
+
+        @keyframes borderGlow {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        /* Header */
+        .reg-header {
+            text-align: center;
+            margin-bottom: 45px;
+            position: relative;
+        }
+
+        .logo-container {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 25px;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: logoFloat 8s ease-in-out infinite;
+        }
+
+        @keyframes logoFloat {
+            0%, 100% { transform: translateY(0) rotateY(0deg); }
+            50% { transform: translateY(-15px) rotateY(180deg); }
+        }
+
+        .logo-3d {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--gold), var(--gold-light), var(--gold));
+            border-radius: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow:
+                0 20px 50px rgba(200, 168, 75, 0.4),
+                0 10px 20px rgba(0, 0, 0, 0.3),
+                inset 0 2px 0 rgba(255, 255, 255, 0.3);
+            transform: translateZ(30px);
+        }
+
+        .logo-3d img {
+            width: 85%;
+            height: 85%;
+            object-fit: contain;
+            border-radius: inherit;
+        }
+
+        .logo-glow {
+            position: absolute;
+            width: 150%;
+            height: 150%;
+            top: -25%;
+            left: -25%;
+            background: radial-gradient(circle, rgba(200, 168, 75, 0.3), transparent 70%);
+            border-radius: 30px;
+            animation: pulse 6s ease-in-out infinite;
+            z-index: -1;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.1); }
+        }
+
+        .reg-title {
+            font-family: 'Cinzel', serif;
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 10px;
+            text-shadow: 0 0 40px rgba(200, 168, 75, 0.4);
+            letter-spacing: 3px;
+        }
+
+        .reg-subtitle {
+            font-size: 13px;
+            color: var(--accent);
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+
+        /* Messages */
+        .messages {
+            padding: 18px 25px;
+            border-radius: 18px;
+            margin-bottom: 30px;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+        }
+
+        .messages.error {
+            background: rgba(244, 67, 54, 0.15);
+            border: 1px solid rgba(244, 67, 54, 0.4);
+            color: #ef9a9a;
+        }
+
+        .messages.success {
+            background: rgba(76, 175, 80, 0.15);
+            border: 1px solid rgba(76, 175, 80, 0.4);
+            color: #81c784;
+        }
+
+        /* Form Sections */
+        .form-section {
+            margin-bottom: 35px;
+            padding: 30px;
+            background: rgba(10, 22, 40, 0.5);
+            border-radius: 24px;
+            border: 1px solid rgba(200, 168, 75, 0.1);
+            transition: all 0.4s ease;
+            transform-style: preserve-3d;
+        }
+
+        .form-section:hover {
+            border-color: rgba(200, 168, 75, 0.3);
+            box-shadow: 0 10px 40px rgba(200, 168, 75, 0.1);
+        }
+
+        .form-section-title {
+            font-family: 'Cinzel', serif;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--gold);
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(200, 168, 75, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            letter-spacing: 2px;
+        }
+
+        .form-section-title i {
+            font-size: 22px;
+            background: linear-gradient(135deg, var(--gold), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+            transform-style: preserve-3d;
+            perspective: 500px;
+        }
+
+        .form-group.full-width {
+            grid-column: span 2;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .form-label.required::after {
+            content: ' *';
+            color: #f44336;
+        }
+
+        .input-wrapper {
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.3s ease;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%) translateZ(20px);
+            color: rgba(200, 168, 75, 0.5);
+            font-size: 18px;
+            transition: all 0.4s ease;
+            z-index: 2;
+        }
+
+        .form-control-input {
+            width: 100%;
+            padding: 18px 20px 18px 55px;
+            background: rgba(5, 10, 20, 0.6);
+            border: 2px solid rgba(200, 168, 75, 0.15);
+            border-radius: 16px;
+            color: var(--text);
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform: translateZ(10px);
+        }
+
+        .form-control-input:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow:
+                0 0 0 4px rgba(200, 168, 75, 0.2),
+                0 15px 40px rgba(200, 168, 75, 0.15),
+                0 5px 20px rgba(0, 0, 0, 0.3);
+            transform: translateZ(20px) translateY(-3px);
+        }
+
+        .form-control-input:focus + .input-icon,
+        .form-control-input:focus ~ .input-icon {
+            color: var(--gold);
+            transform: translateY(-50%) translateZ(30px) scale(1.1);
+        }
+
+        .form-control-input::placeholder {
+            color: rgba(232, 224, 208, 0.3);
+        }
+
+        select.form-control-input {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23c8a84b' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 18px center;
+            padding-right: 45px;
+            cursor: pointer;
+        }
+
+        select.form-control-input option {
+            background: var(--dark-2);
+            color: var(--text);
+        }
+
+        /* Submit Button */
+        .btn-register {
+            width: 100%;
+            padding: 22px;
+            background: linear-gradient(135deg, var(--gold), var(--gold-light));
+            border: none;
+            border-radius: 20px;
+            color: var(--dark);
+            font-family: 'Cinzel', serif;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow:
+                0 15px 40px rgba(200, 168, 75, 0.4),
+                0 5px 15px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 3px;
+            transform: translateZ(20px);
+            margin-top: 10px;
+        }
+
+        .btn-register::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .btn-register:hover::before {
+            left: 100%;
+        }
+
+        .btn-register:hover {
+            transform: translateZ(30px) translateY(-5px);
+            box-shadow:
+                0 25px 60px rgba(200, 168, 75, 0.5),
+                0 10px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn-register:active {
+            transform: translateZ(15px) translateY(-2px);
+        }
+
+        .btn-register i {
+            margin-right: 12px;
+        }
+
+        /* Login Link */
+        .login-link {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 25px;
+            border-top: 1px solid rgba(200, 168, 75, 0.1);
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .login-link a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .login-link a::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--gold);
+            transition: width 0.3s ease;
+        }
+
+        .login-link a:hover {
+            color: var(--gold);
+        }
+
+        .login-link a:hover::after {
+            width: 100%;
+        }
+
+        /* 3D Card Effect */
+        .reg-card-3d {
+            transform: rotateX(5deg) rotateY(-5deg);
+        }
+
+        .reg-card-3d:hover {
+            transform: rotateX(0deg) rotateY(0deg);
+        }
+
+        /* Floating Particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: var(--gold);
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: particleFloat 15s linear infinite;
+        }
+
+        @keyframes particleFloat {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% { opacity: 0.3; }
+            90% { opacity: 0.3; }
+            100% {
+                transform: translateY(-100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .reg-card {
+                padding: 35px 25px;
+                border-radius: 25px;
+            }
+
+            .reg-card-3d {
+                transform: none;
+            }
+
+            .reg-card-3d:hover {
+                transform: none;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .form-group.full-width {
+                grid-column: span 1;
+            }
+
+            .reg-title {
+                font-size: 28px;
+            }
+
+            .logo-container {
+                width: 80px;
+                height: 80px;
+            }
+
+            .form-section {
+                padding: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 3D Background Canvas -->
+    <canvas id="bg-canvas"></canvas>
+    <div class="overlay"></div>
+
+    <!-- Particles -->
+    <div class="particles" id="particles"></div>
+
+    <div class="reg-wrapper">
+        <div class="reg-card-3d" id="regCard3d">
+            <div class="reg-card">
+                <div class="reg-header">
+                    <div class="logo-container">
+                        <div class="logo-glow"></div>
+                        <div class="logo-3d">
+                            <img src="{% static 'images/logo.jpg' %}" alt="Logo">
+                        </div>
+                    </div>
+                    <h1 class="reg-title">Organization Registration</h1>
+                    <p class="reg-subtitle">Register Your Organization</p>
+                </div>
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="messages {% if message.tags %}{{ message.tags }}{% else %}error{% endif %}">
+                            <i class="fas fa-info-circle"></i> {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="POST" action="{% url 'coreApp:organization_registration' %}">
+                    {% csrf_token %}
+
+                    <!-- Basic Info Section -->
+                    <div class="form-section">
+                        <h3 class="form-section-title">
+                            <i class="fas fa-building"></i> Basic Information
+                        </h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label required">Organization Name</label>
+                                <div class="input-wrapper">
+                                    <input type="text" name="name" class="form-control-input" placeholder="Organization Name" required>
+                                    <i class="fas fa-school input-icon"></i>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Head Name</label>
+                                <div class="input-wrapper">
+                                    <input type="text" name="principal_name" class="form-control-input" placeholder="Head Name">
+                                    <i class="fas fa-user-tie input-icon"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label required">Email</label>
+                                <div class="input-wrapper">
+                                    <input type="email" name="email" class="form-control-input" placeholder="organization@email.com" required>
+                                    <i class="fas fa-envelope input-icon"></i>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label required">Phone</label>
+                                <div class="input-wrapper">
+                                    <input type="tel" name="phone" class="form-control-input" placeholder="+91XXXXXXXXXX" required>
+                                    <i class="fas fa-phone input-icon"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label required">Address</label>
+                            <div class="input-wrapper">
+                                <textarea name="address" class="form-control-input" placeholder="Full Address" required></textarea>
+                                <i class="fas fa-map-marker-alt input-icon"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Academic Info Section -->
+                    <div class="form-section">
+                        <h3 class="form-section-title">
+                            <i class="fas fa-graduation-cap"></i> Academic Details
+                        </h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Organization Category</label>
+                                <div class="input-wrapper">
+                                    <select name="org_category" class="form-control-input">
+                                        <option value="">Select Category</option>
+                                        <option value="School">School</option>
+                                        <option value="College">College</option>
+                                        <option value="Hostal">Hostal</option>
+                                        <option value="Hospital">Hospital</option>
+                                        <option value="Library">Library</option>
+                                        <option value="Tiffin Center">Tiffin Center</option>
+                                        <option value="Transport">Transport</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                    <i class="fas fa-tags input-icon"></i>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Registration Number</label>
+                                <div class="input-wrapper">
+                                    <input type="text" name="registration_number" class="form-control-input" placeholder="Organization Registration No.">
+                                    <i class="fas fa-id-card input-icon"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-register">
+                        <i class="fas fa-rocket"></i> REGISTER NOW
+                    </button>
+
+                    <div class="login-link">
+                        {% comment %} Already registered? <a href="{% url 'school_login' %}">Login here</a> {% endcomment %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Create Particles
+        function createParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 25; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (Math.random() * 15 + 10) + 's';
+                container.appendChild(particle);
+            }
+        }
+        createParticles();
+
+        // 3D Canvas Stars Background
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const particles = [];
+        const count = window.innerWidth > 768 ? 150 : 80;
+
+        for (let i = 0; i < count; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                z: Math.random() * 1000,
+                r: Math.random() * 1.5 + 0.3,
+                vx: (Math.random() - 0.5) * 0.3,
+                vy: (Math.random() - 0.5) * 0.3,
+                vz: Math.random() * 0.3 + 0.05,
+                color: Math.random() > 0.8 ? '#c8a84b' : Math.random() > 0.6 ? '#00c9ff' : '#ffffff'
+            });
+        }
+
+        function drawLines() {
+            const maxDistance = window.innerWidth > 768 ? 120 : 80;
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist < maxDistance) {
+                        const alpha = (1 - dist / maxDistance) * 0.15;
+                        ctx.beginPath();
+                        ctx.strokeStyle = `rgba(200, 168, 75, ${alpha})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (const p of particles) {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.z -= p.vz;
+
+                if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+                if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+                if (p.z < 1) p.z = 1000;
+
+                const scale = 1000 / p.z;
+                const screenX = (p.x - canvas.width/2) * scale + canvas.width/2;
+                const screenY = (p.y - canvas.height/2) * scale + canvas.height/2;
+                const size = p.r * scale;
+
+                if (screenX > 0 && screenX < canvas.width && screenY > 0 && screenY < canvas.height) {
+                    ctx.beginPath();
+                    ctx.arc(screenX, screenY, Math.min(size, 3), 0, Math.PI * 2);
+                    const alpha = Math.min(0.9, scale * 0.3);
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = alpha;
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                }
+            }
+
+            drawLines();
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // 3D Card Effect
+        const regCard = document.getElementById('regCard3d');
+
+        document.addEventListener('mousemove', (e) => {
+            const rect = regCard.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            const rotateX = (y - centerY) / 50;
+            const rotateY = (centerX - x) / 50;
+
+            regCard.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+        });
+
+        regCard.addEventListener('mouseleave', () => {
+            regCard.style.transform = 'rotateX(5deg) rotateY(-5deg)';
+        });
+
+        // Window Resize
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>

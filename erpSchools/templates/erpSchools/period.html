@@ -1,0 +1,603 @@
+{% extends 'erpSchools/base.html' %}
+
+{% block title %}Period, Prayer, Break & Lunch Timetable - {{ school.name|default:"ERP Schools" }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
+<link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile.structure-1.4.5.min.css">
+<style>
+    .tt-wrap { max-width: 1400px; margin: 0 auto; padding: 20px 14px 56px; color: #f1f5f9; }
+    .tt-hero, .tt-card {
+        background: linear-gradient(145deg, rgba(15, 23, 46, 0.96), rgba(20, 31, 62, 0.92));
+        border: 1px solid rgba(125, 162, 255, 0.24);
+        border-radius: 22px;
+        padding: 22px;
+        margin-bottom: 20px;
+        box-shadow: 0 18px 42px rgba(2, 6, 23, 0.45);
+    }
+    .tt-hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .tt-hero h2 { margin: 0; font-family: 'Rajdhani', sans-serif; font-size: clamp(1.6rem, 2.4vw, 2.2rem); color: #fff; }
+    .tt-hero small { color: #9fb4d4; }
+
+    .tt-toolbar {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+        gap: 12px;
+        align-items: end;
+    }
+    .tt-field label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 5px; font-weight: 600; }
+    .tt-input {
+        width: 100%; box-sizing: border-box;
+        background: rgba(9, 15, 32, 0.94); color: #fff;
+        border: 1px solid rgba(148, 163, 184, 0.34);
+        border-radius: 10px; padding: 9px 12px; font-size: 14px;
+    }
+    .tt-input:focus { outline: none; border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
+
+    .tt-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        padding: 9px 14px; border: none; border-radius: 10px;
+        font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none;
+    }
+    .tt-btn-primary { background: linear-gradient(135deg, #3949ab, #00838f); color: #fff; }
+    .tt-btn-info { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.38); }
+    .tt-btn-warn { background: rgba(250, 204, 21, 0.16); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.38); }
+    .tt-btn-danger { background: rgba(244, 63, 94, 0.18); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.38); }
+    .tt-btn-sm { padding: 4px 8px; font-size: 11px; border-radius: 7px; }
+
+    .tt-grid-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.1); }
+    .tt-grid { width: 100%; border-collapse: collapse; min-width: 960px; }
+    .tt-grid th, .tt-grid td { border: 1px solid rgba(255, 255, 255, 0.09); padding: 9px; vertical-align: top; }
+    .tt-grid th { background: #172554; color: #e2e8f0; font-size: 12px; text-transform: uppercase; text-align: center; }
+    .tt-slot-col { width: 165px; background: rgba(15, 23, 42, 0.92); color: #7dd3fc; font-weight: 600; font-size: 12px; }
+
+    .tt-event-row td { background: rgba(250, 204, 21, 0.11); color: #fde047; font-weight: 700; }
+    .tt-event-row.lunch td { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+    .tt-event-row.prayer td { background: rgba(99, 102, 241, 0.18); color: #c7d2fe; }
+    .tt-event-row.dispersal td { background: rgba(244, 63, 94, 0.14); color: #fda4af; }
+    .tt-event-inner { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .tt-slot-card {
+        background: rgba(9, 15, 32, 0.85); border: 1px solid rgba(56, 189, 248, 0.28);
+        border-radius: 10px; padding: 8px; min-height: 68px;
+        display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+    }
+    .tt-slot-card.empty { border-style: dashed; border-color: rgba(148, 163, 184, 0.3); align-items: center; justify-content: center; }
+    .tt-slot-card.conflict { border-color: #f43f5e; background: rgba(244, 63, 94, 0.18); }
+    .tt-subj { font-weight: 700; color: #fff; font-size: 13px; }
+    .tt-meta { font-size: 11px; color: #9fb4d4; }
+    .tt-conflict-tag { font-size: 10px; color: #fda4af; font-weight: 700; }
+
+    .tt-mobile-list { display: none; list-style: none; padding: 0; margin: 0; gap: 12px; }
+    .tt-mcard { background: rgba(9, 15, 32, 0.85); border: 1px solid rgba(125, 162, 255, 0.24); border-radius: 14px; padding: 13px; }
+    .tt-mcard.event { border-color: rgba(250, 204, 21, 0.45); background: rgba(250, 204, 21, 0.08); }
+
+    /* Solid jQuery UI Dialog Theme */
+    .ui-widget-overlay { background: #020617 !important; opacity: 0.86 !important; z-index: 2000 !important; }
+    .ui-dialog.tt-dialog {
+        background: #0f172a !important; color: #f1f5f9 !important;
+        border: 2px solid #38bdf8 !important; border-radius: 18px !important;
+        padding: 0 !important; max-width: 96vw !important; z-index: 2001 !important; overflow: hidden;
+    }
+    .ui-dialog.tt-dialog .ui-dialog-titlebar { background: #172554 !important; border: none !important; border-bottom: 1px solid #38bdf8 !important; color: #fff !important; padding: 12px 16px !important; }
+    .ui-dialog.tt-dialog .ui-dialog-content { background: #0f172a !important; color: #f1f5f9 !important; padding: 18px !important; }
+    .ui-dialog.tt-dialog .ui-dialog-buttonpane { background: #0b1121 !important; border-top: 1px solid #1e293b !important; margin: 0 !important; padding: 12px 16px !important; }
+    .ui-dialog.tt-dialog .ui-dialog-buttonset button { background: #1e293b !important; color: #fff !important; border: 1px solid #475569 !important; border-radius: 9px !important; padding: 8px 15px !important; font-weight: 600 !important; cursor: pointer; }
+    .ui-dialog.tt-dialog .ui-dialog-buttonset button:last-child { background: linear-gradient(135deg, #3949ab, #00838f) !important; border-color: #38bdf8 !important; }
+
+    .tt-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .tt-msg-body { text-align: center; padding: 10px 6px 4px; }
+    .tt-msg-icon { width: 54px; height: 54px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; font-weight: bold; margin-bottom: 10px; }
+    .tt-msg-icon.success { background: #064e3b; color: #34d399; border: 2px solid #10b981; }
+    .tt-msg-icon.error { background: #4c1d24; color: #ff8a80; border: 2px solid #ef4444; }
+    .tt-msg-icon.warning { background: #78350f; color: #fbbf24; border: 2px solid #f59e0b; }
+    .tt-hidden { display: none; }
+
+    @media (max-width: 768px) {
+        .tt-desktop { display: none; }
+        .tt-mobile-list { display: grid; }
+        .tt-row-2 { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tt-wrap" data-role="page" data-enhance="false">
+    <!-- Hero -->
+    <div class="tt-hero">
+        <div>
+            <h2>Period, Prayer, Break & Lunch Timetable</h2>
+            <small>Class & Section Wise 30–45 Min Period Scheduler with Prayer, Break, Lunch & Dispersal</small>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="tt-btn tt-btn-warn" id="btnOpenEventDlg"><i class="fas fa-mug-hot"></i> + Prayer / Break / Lunch</button>
+            <button type="button" class="tt-btn tt-btn-primary" id="btnSaveTimetable"><i class="fas fa-save"></i> Save Timetable</button>
+            <button type="button" class="tt-btn tt-btn-info" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+        </div>
+    </div>
+
+    <!-- Config & Filter Toolbar -->
+    <div class="tt-card">
+        <div class="tt-toolbar">
+            <div class="tt-field">
+                <label>Class *</label>
+                <select id="ttClass" class="tt-input">
+                    {% for cls in classes %}
+                    <option value="{{ cls.pk }}">{{ cls.display_name|default:cls.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="tt-field">
+                <label>Section *</label>
+                <select id="ttSection" class="tt-input">
+                    {% for sec in sections %}
+                    <option value="{{ sec.pk }}" data-class="{{ sec.academic_class.pk }}">{{ sec.academic_class.name }} - {{ sec.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="tt-field">
+                <label>School Start Time</label>
+                <input type="time" id="ttStartTime" class="tt-input" value="08:00">
+            </div>
+            <div class="tt-field">
+                <label>Period Interval (Min)</label>
+                <select id="ttInterval" class="tt-input">
+                    <option value="30">30 Minutes</option>
+                    <option value="35">35 Minutes</option>
+                    <option value="40" selected>40 Minutes</option>
+                    <option value="45">45 Minutes</option>
+                </select>
+            </div>
+            <div class="tt-field">
+                <label>Total Periods</label>
+                <input type="number" id="ttPeriodsCount" class="tt-input" min="4" max="12" value="8">
+            </div>
+            <div class="tt-field">
+                <label>Prayer / Assembly (Min)</label>
+                <input type="number" id="ttPrayerMin" class="tt-input" min="0" max="60" value="15">
+            </div>
+            <div class="tt-field">
+                <button type="button" class="tt-btn tt-btn-primary" style="width:100%;" id="btnBuildSlots">Rebuild Schedule</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Desktop Timetable Matrix -->
+    <div class="tt-card tt-desktop">
+        <div class="tt-grid-wrap">
+            <table class="tt-grid" id="timetableMatrix">
+                <thead>
+                    <tr>
+                        <th>Period / Time</th>
+                        <th>Monday</th>
+                        <th>Tuesday</th>
+                        <th>Wednesday</th>
+                        <th>Thursday</th>
+                        <th>Friday</th>
+                        <th>Saturday</th>
+                    </tr>
+                </thead>
+                <tbody id="timetableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Mobile List View -->
+    <div class="tt-card tt-mobile-list" data-role="listview" data-inset="true" id="timetableMobile"></div>
+</div>
+
+<!-- Dialog 1: Assign / Edit Period -->
+<div id="dialog-period" title="Assign Period" class="tt-hidden">
+    <form id="periodForm">
+        {% csrf_token %}
+        <input type="hidden" id="pfDay">
+        <input type="hidden" id="pfPeriodNo">
+        <div class="tt-field">
+            <label>Subject *</label>
+            <select id="pfSubject" class="tt-input" required>
+                <option value="">— Select Subject —</option>
+                {% for sub in subjects %}
+                <option value="{{ sub.pk }}">{{ sub.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="tt-field">
+            <label>Teacher *</label>
+            <select id="pfTeacher" class="tt-input" required>
+                <option value="">— Select Teacher —</option>
+                {% for t in teachers %}
+                <option value="{{ t.pk }}">{{ t.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+      
+    </form>
+</div>
+
+<!-- Dialog 2: Add / Edit Prayer, Break, Lunch or Dispersal -->
+<div id="dialog-event" title="Add Break / Lunch / Event" class="tt-hidden">
+    <form id="eventForm">
+        <div class="tt-field">
+            <label>Event Type *</label>
+            <select id="efType" class="tt-input">
+                <option value="prayer">Prayer / Assembly</option>
+                <option value="break" selected>Short Break / Recess</option>
+                <option value="lunch">Lunch Break</option>
+                <option value="dispersal">Dispersal / Closing</option>
+            </select>
+        </div>
+        <div class="tt-field">
+            <label>Label *</label>
+            <input type="text" id="efLabel" class="tt-input" value="SHORT BREAK" required>
+        </div>
+        <div class="tt-row-2">
+            <div class="tt-field">
+                <label>After Period (0 = Start)</label>
+                <input type="number" id="efAfterPeriod" class="tt-input" min="0" max="12" value="3">
+            </div>
+            <div class="tt-field">
+                <label>Duration (Min)</label>
+                <input type="number" id="efDuration" class="tt-input" min="5" max="90" value="20">
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Status & Confirm Dialogs -->
+<div id="tt-msg-dialog" title="Status" class="tt-hidden">
+    <div class="tt-msg-body">
+        <div id="tt-msg-icon" class="tt-msg-icon success">✓</div>
+        <p id="tt-msg-text" style="margin:0; font-size:15px;"></p>
+    </div>
+</div>
+<div id="tt-confirm-dialog" title="Confirm Action" class="tt-hidden">
+    <div class="tt-msg-body">
+        <div class="tt-msg-icon warning">?</div>
+        <p id="tt-confirm-text" style="margin:0; font-size:15px;"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+<script>
+$(function () {
+    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const csrfToken = "{{ csrf_token }}";
+    let scheduleMap = {}; // key: `${sectionId}_${day}_${periodNo}`
+    let eventSlots = [
+        { id: "evt-break", type: "break", label: "SHORT BREAK / RECESS", afterPeriod: 3, duration: 15 },
+        { id: "evt-lunch", type: "lunch", label: "LUNCH BREAK", afterPeriod: 5, duration: 35 }
+    ];
+
+    {% if existing_periods_json %}
+    try { scheduleMap = JSON.parse('{{ existing_periods_json|escapejs }}'); } catch (e) {}
+    {% endif %}
+
+    function escapeHtml(v) {
+        if (v === null || v === undefined) return "";
+        return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showStatus(type, title, msg) {
+        const icons = { success: "✓", error: "✕", warning: "!" };
+        $("#tt-msg-icon").attr("class", "tt-msg-icon " + type).text(icons[type] || "i");
+        $("#tt-msg-text").text(msg);
+        $("#tt-msg-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(400, $(window).width() - 24), dialogClass: "tt-dialog", title: title,
+            buttons: { "OK": function () { $(this).dialog("close"); } }
+        });
+    }
+
+    function showConfirm(msg, onConfirm) {
+        $("#tt-confirm-text").text(msg);
+        $("#tt-confirm-dialog").dialog({
+            autoOpen: true, modal: true, resizable: false,
+            width: Math.min(400, $(window).width() - 24), dialogClass: "tt-dialog",
+            buttons: {
+                "Cancel": function () { $(this).dialog("close"); },
+                "Confirm": function () { $(this).dialog("close"); if (typeof onConfirm === "function") onConfirm(); }
+            }
+        });
+    }
+
+    function addMinutes(timeStr, mins) {
+        const [h, m] = timeStr.split(":").map(Number);
+        const total = h * 60 + m + mins;
+        const nh = String(Math.floor(total / 60) % 24).padStart(2, "0");
+        const nm = String(total % 60).padStart(2, "0");
+        return `${nh}:${nm}`;
+    }
+
+    function filterSectionsByClass() {
+        const clsId = $("#ttClass").val();
+        let firstVisible = "";
+        $("#ttSection option").each(function () {
+            const match = String($(this).data("class")) === String(clsId);
+            $(this).toggle(match);
+            if (match && !firstVisible) firstVisible = $(this).val();
+        });
+        $("#ttSection").val(firstVisible);
+    }
+
+    function getTeacherConflicts(secId) {
+        const seen = {};
+        const conflicts = new Set();
+        DAYS.forEach(day => {
+            Object.keys(scheduleMap).forEach(key => {
+                const entry = scheduleMap[key];
+                if (!entry || !entry.teacher_id) return;
+                const parts = key.split("_");
+                if (parts.length < 3) return;
+                const kDay = parts[parts.length - 2];
+                const kP = parts[parts.length - 1];
+                if (kDay === day) {
+                    const cKey = `${day}_${kP}_${entry.teacher_id}`;
+                    if (seen[cKey] && seen[cKey] !== key) {
+                        conflicts.add(seen[cKey]);
+                        conflicts.add(key);
+                    } else {
+                        seen[cKey] = key;
+                    }
+                }
+            });
+        });
+        return conflicts;
+    }
+
+    function loadSavedTimetable(secId) {
+        if (!secId) {
+            scheduleMap = {};
+            renderTimetable();
+            return;
+        }
+        fetch("{% url 'erpSchools:load_timetable' %}?section_id=" + encodeURIComponent(secId), {
+            method: "GET",
+            headers: { "X-CSRFToken": csrfToken }
+        })
+        .then(r => r.json())
+        .then(d => {
+            scheduleMap = d.success ? (d.slots || {}) : {};
+            renderTimetable();
+        })
+        .catch(() => {
+            scheduleMap = {};
+            renderTimetable();
+        });
+    }
+
+    function renderEventRow(evt, startTime, endTime) {
+        const cls = escapeHtml(evt.type || "break");
+        return `
+            <tr class="tt-event-row ${cls}">
+                <td colspan="7">
+                    <div class="tt-event-inner">
+                        <span>${escapeHtml(evt.label)} (${startTime} - ${endTime}, ${evt.duration}m)</span>
+                        <button type="button" class="tt-btn tt-btn-sm tt-btn-danger js-del-event" data-id="${escapeHtml(evt.id)}">Remove</button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
+
+    function renderTimetable() {
+        const secId = $("#ttSection").val() || "0";
+        const startTime = $("#ttStartTime").val() || "08:00";
+        const interval = parseInt($("#ttInterval").val(), 10) || 40;
+        const count = Math.min(12, Math.max(1, parseInt($("#ttPeriodsCount").val(), 10) || 8));
+        const prayerMin = Math.max(0, parseInt($("#ttPrayerMin").val(), 10) || 0);
+        const conflicts = getTeacherConflicts(secId);
+
+        const $tbody = $("#timetableBody").empty();
+        const $mobile = $("#timetableMobile").empty();
+        let cursor = startTime;
+
+        // Prayer / Assembly before Period 1
+        if (prayerMin > 0) {
+            const pEnd = addMinutes(cursor, prayerMin);
+            $tbody.append(renderEventRow({ id: "evt-prayer-auto", type: "prayer", label: "MORNING PRAYER / ASSEMBLY", duration: prayerMin }, cursor, pEnd));
+            $mobile.append(`<li class="tt-mcard event"><strong>MORNING PRAYER / ASSEMBLY</strong><div class="tt-meta">${cursor} - ${pEnd} (${prayerMin}m)</div></li>`);
+            cursor = pEnd;
+        }
+
+        // Events placed before Period 1 (afterPeriod === 0)
+        eventSlots.filter(e => e.afterPeriod === 0).forEach(evt => {
+            const eEnd = addMinutes(cursor, evt.duration);
+            $tbody.append(renderEventRow(evt, cursor, eEnd));
+            $mobile.append(`<li class="tt-mcard event"><strong>${escapeHtml(evt.label)}</strong><div class="tt-meta">${cursor} - ${eEnd} (${evt.duration}m)</div></li>`);
+            cursor = eEnd;
+        });
+
+        for (let p = 1; p <= count; p++) {
+            const slotStart = cursor;
+            const slotEnd = addMinutes(slotStart, interval);
+            cursor = slotEnd;
+
+            let rowHtml = `<tr><td class="tt-slot-col">P${p}<br>${slotStart} - ${slotEnd} (${interval}m)</td>`;
+            let mItems = "";
+
+            DAYS.forEach(day => {
+                const key = `${secId}_${day}_${p}`;
+                const entry = scheduleMap[key];
+                if (entry) {
+                    const isConflict = conflicts.has(key);
+                    rowHtml += `<td>
+                        <div class="tt-slot-card ${isConflict ? 'conflict' : ''}">
+                            <div>
+                                <div class="tt-subj">${escapeHtml(entry.subject_name)}</div>
+                                <div class="tt-meta">${escapeHtml(entry.teacher_name)}${entry.room ? " · Rm " + escapeHtml(entry.room) : ""}</div>
+                                ${isConflict ? '<div class="tt-conflict-tag">Teacher Conflict</div>' : ''}
+                            </div>
+                            <div style="display:flex; gap:4px;">
+                                <button type="button" class="tt-btn tt-btn-sm tt-btn-info js-edit-slot" data-day="${day}" data-p="${p}">Edit</button>
+                                <button type="button" class="tt-btn tt-btn-sm tt-btn-danger js-clear-slot" data-day="${day}" data-p="${p}">×</button>
+                            </div>
+                        </div>
+                    </td>`;
+                    mItems += `<div style="margin-top:6px; font-size:12px;"><strong>${day}:</strong> ${escapeHtml(entry.subject_name)} (${escapeHtml(entry.teacher_name)})</div>`;
+                } else {
+                    rowHtml += `<td>
+                        <div class="tt-slot-card empty">
+                            <button type="button" class="tt-btn tt-btn-sm tt-btn-info js-edit-slot" data-day="${day}" data-p="${p}">+ Assign</button>
+                        </div>
+                    </td>`;
+                }
+            });
+
+            rowHtml += "</tr>";
+            $tbody.append(rowHtml);
+            $mobile.append(`<li class="tt-mcard"><strong>Period ${p} (${slotStart} - ${slotEnd})</strong>${mItems || '<div class="tt-meta">No assignments</div>'}</li>`);
+
+            // Events after Period p
+            eventSlots.filter(e => e.afterPeriod === p).forEach(evt => {
+                const eEnd = addMinutes(cursor, evt.duration);
+                $tbody.append(renderEventRow(evt, cursor, eEnd));
+                $mobile.append(`<li class="tt-mcard event"><strong>${escapeHtml(evt.label)}</strong><div class="tt-meta">${cursor} - ${eEnd} (${evt.duration}m)</div></li>`);
+                cursor = eEnd;
+            });
+        }
+    }
+
+    // Period Dialog
+    $("#dialog-period").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: Math.min(440, $(window).width() - 24), dialogClass: "tt-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Save Slot": function () {
+                const subjId = $("#pfSubject").val(), teacherId = $("#pfTeacher").val();
+                if (!subjId || !teacherId) {
+                    return showStatus("warning", "Required", "Please select the subject and the teacher.");
+                }
+                const secId = $("#ttSection").val() || "0";
+                const day = $("#pfDay").val(), p = $("#pfPeriodNo").val();
+                const key = `${secId}_${day}_${p}`;
+                scheduleMap[key] = {
+                    subject_id: subjId,
+                    subject_name: $("#pfSubject option:selected").text(),
+                    teacher_id: teacherId,
+                    teacher_name: $("#pfTeacher option:selected").text(),
+                    day: day,
+                    period_no: p,
+                    room: "",
+                    duration: parseInt($("#ttInterval").val(), 10) || 40,
+                };
+                console.log(scheduleMap)
+                $(this).dialog("close");
+                renderTimetable();
+            }
+        }
+    });
+
+    // Event Dialog (Prayer / Break / Lunch / Dispersal)
+    $("#dialog-event").dialog({
+        autoOpen: false, modal: true, resizable: false,
+        width: Math.min(440, $(window).width() - 24), dialogClass: "tt-dialog",
+        buttons: {
+            "Cancel": function () { $(this).dialog("close"); },
+            "Add Event": function () {
+                const type = $("#efType").val();
+                const label = $("#efLabel").val().trim();
+                const afterPeriod = Math.max(0, parseInt($("#efAfterPeriod").val(), 10) || 0);
+                const duration = Math.max(5, parseInt($("#efDuration").val(), 10) || 15);
+                if (!label) return showStatus("warning", "Required", "कृपया Event Label लिखें।");
+
+                eventSlots.push({
+                    id: "evt-" + Date.now(),
+                    type: type,
+                    label: label,
+                    afterPeriod: afterPeriod,
+                    duration: duration
+                });
+                $(this).dialog("close");
+                renderTimetable();
+            }
+        }
+    });
+
+    $("#btnOpenEventDlg").on("click", function () {
+        $("#efType").val("break");
+        $("#efLabel").val("SHORT BREAK");
+        $("#efAfterPeriod").val(3);
+        $("#efDuration").val(15);
+        $("#dialog-event").dialog("open");
+    });
+
+    $("#efType").on("change", function () {
+        const map = {
+            prayer: "PRAYER / ASSEMBLY",
+            break: "SHORT BREAK",
+            lunch: "LUNCH BREAK",
+            dispersal: "DISPERSAL"
+        };
+        $("#efLabel").val(map[$(this).val()] || "EVENT");
+    });
+
+    $(document).on("click", ".js-del-event", function () {
+        const id = $(this).data("id");
+        if (id === "evt-prayer-auto") {
+            return showConfirm("Morning Prayer / Assembly को 0 मिनट करें?", function () {
+                $("#ttPrayerMin").val(0);
+                renderTimetable();
+            });
+        }
+        showConfirm("क्या आप इस Break / Lunch / Event को हटाना चाहते हैं?", function () {
+            eventSlots = eventSlots.filter(e => e.id !== id);
+            renderTimetable();
+        });
+    });
+
+    $(document).on("click", ".js-edit-slot", function () {
+        const day = $(this).data("day"), p = $(this).data("p");
+        const secId = $("#ttSection").val() || "0";
+        const existing = scheduleMap[`${secId}_${day}_${p}`];
+        $("#pfDay").val(day);
+        $("#pfPeriodNo").val(p);
+        $("#pfSubject").val(existing ? existing.subject_id : "");
+        $("#pfTeacher").val(existing ? existing.teacher_id : "");
+        $("#dialog-period").dialog("option", "title", `${day} - Period ${p}`).dialog("open");
+    });
+
+    $(document).on("click", ".js-clear-slot", function () {
+        const day = $(this).data("day"), p = $(this).data("p");
+        const secId = $("#ttSection").val() || "0";
+        showConfirm(`${day} Period ${p} को खाली करें?`, function () {
+            delete scheduleMap[`${secId}_${day}_${p}`];
+            renderTimetable();
+        });
+    });
+
+    $("#btnSaveTimetable").on("click", function () {
+        const payload = {
+            class_id: $("#ttClass").val(),
+            section_id: $("#ttSection").val(),
+            interval_minutes: $("#ttInterval").val(),
+            start_time: $("#ttStartTime").val(),
+            prayer_minutes: $("#ttPrayerMin").val(),
+            events: eventSlots,
+            slots: scheduleMap
+        };
+        fetch("{% url 'erpSchools:save_timetable' %}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+            body: JSON.stringify(payload)
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) showStatus("success", "Saved", d.message || "Timetable saved successfully!");
+            else showStatus("error", "Failed", d.message || "Save failed.");
+        })
+        .catch(() => showStatus("error", "Failed", "Network error while saving timetable."));
+    });
+
+    $("#ttClass").on("change", function () { filterSectionsByClass(); loadSavedTimetable($("#ttSection").val() || "0"); });
+    $("#ttSection").on("change", function () { filterSectionsByClass(); loadSavedTimetable($(this).val() || "0"); });
+    $("#ttStartTime, #ttInterval, #ttPeriodsCount, #ttPrayerMin, #btnBuildSlots").on("change click", renderTimetable);
+
+    filterSectionsByClass();
+    loadSavedTimetable($("#ttSection").val() || "0");
+});
+</script>
+{% endblock %}
