@@ -930,7 +930,7 @@ $(function () {
         const fd = new FormData(this);
         fd.set("start_time", st);
         if (editingScheduleId) fd.append("schedule_id", editingScheduleId);
-        const url = editingScheduleId ? '{% url "erpSchools:edit_exam_schedule" %}' : '{% url "erpSchools:add_subject_config" %}';
+        const url = editingScheduleId ? '{% url "erpSchoolMobile:edit_exam_schedule" %}' : '{% url "erpSchoolMobile:add_subject_config" %}';
         fetch(url, { method: "POST", body: fd, headers: { "X-CSRFToken": csrfToken } })
             .then(r => r.json())
             .then(d => {
@@ -947,7 +947,7 @@ $(function () {
     $(document).on("click", ".js-del-sched", function () {
         const id = $(this).data("id"), name = $(this).data("name");
         showConfirm(`क्या आप '${name}' schedule को डिलीट करना चाहते हैं?`, function () {
-            const url = "{% url 'erpSchools:delete_exam_schedule'  %}".replace("/0/", `/${id}/`);
+            const url = "{% url 'erpSchoolMobile:delete_exam_schedule'  %}".replace("/0/", `/${id}/`);
             fetch(url, { method: "POST", headers: { "X-CSRFToken": csrfToken } })
                 .then(r => r.json())
                 .then(d => {
@@ -995,7 +995,7 @@ $(function () {
         const classId = $rollClass.val(), sectionId = $rollSection.val();
         if (!classId || !sectionId) return;
         const $btn = $(this).prop("disabled", true).text("Loading...");
-        $.getJSON("{% url 'erpSchools:get_students' %}", { class_id: classId, section_id: sectionId }, function (data) {
+        $.getJSON("{% url 'erpSchoolMobile:get_students' %}", { class_id: classId, section_id: sectionId }, function (data) {
             $btn.prop("disabled", false).html('<i class="fas fa-search"></i> Load Students');
             const $body = $("#rollnoStudentsBody").empty();
             if (!data.success || !data.students || !data.students.length) {
@@ -1045,7 +1045,7 @@ $(function () {
 
         const fd = new FormData(this);
         fd.append("students_data", JSON.stringify(rows));
-        fetch("{% url 'erpSchools:save_student_roll_numbers' %}", {
+        fetch("{% url 'erpSchoolMobile:save_student_roll_numbers' %}", {
             method: "POST", body: fd, headers: { "X-CSRFToken": csrfToken }
         })
         .then(r => r.json())
@@ -1091,7 +1091,7 @@ $(function () {
     $("#resultForm").on("submit", function (e) {
         e.preventDefault();
         if (!this.checkValidity()) { this.reportValidity(); return; }
-        fetch('{% url "erpSchools:save_exam_result" %}', { method: "POST", body: new FormData(this), headers: { "X-CSRFToken": csrfToken } })
+        fetch('{% url "erpSchoolMobile:save_exam_result" %}', { method: "POST", body: new FormData(this), headers: { "X-CSRFToken": csrfToken } })
             .then(r => r.json())
             .then(d => {
                 if (d.success) { $("#dialog-result").dialog("close"); showStatus("success", "Success", d.message || "Result saved!", loadResults); }
@@ -1119,7 +1119,7 @@ $(function () {
     function loadResults() {
         const examId = $("#resFilterExam").val(), classId = $("#resFilterClass").val();
         if (!examId) return;
-        fetch(`{% url "erpSchools:get_exam_results" %}?exam_id=${encodeURIComponent(examId)}&class_id=${encodeURIComponent(classId)}`)
+        fetch(`{% url "erpSchoolMobile:get_exam_results" %}?exam_id=${encodeURIComponent(examId)}&class_id=${encodeURIComponent(classId)}`)
             .then(r => r.json())
             .then(d => {
                 const $b = $("#resultsBody").empty();

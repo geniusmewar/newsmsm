@@ -105,3 +105,7 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "mdia"
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+LOGIN_URL = "/erpSchoolMobile/login/"
+# ya agar URL name configured hai:
+# LOGIN_URL = "erpSchoolMobile:login"
+

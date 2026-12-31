@@ -1,0 +1,431 @@
+﻿ERP SCHOOL MOBILE - CODE READING DOCUMENTATION
+================================================
+
+Scope
+-----
+Yeh document newsmsm/erpSchoolMobile ke sabhi source files (urls.py, views.py,
+split view modules, models.py, admin.py, apps.py, tests.py, templates aur
+custom JavaScript) ko source se padhkar banaya gaya hai. Ismein UI aur code
+mein likhe behavior ka summary hai; yeh running application ka end-to-end
+test report nahi hai.
+
+Application structure
+---------------------
+- Root URL config: newsmsm/urls.py (mobile app ko /erpSchoolMobile/ prefix aur
+  "erpSchoolMobile" namespace ke saath include karta hai).
+- URL configuration: erpSchoolMobile/urls.py (app_name = 'erpSchoolMobile').
+- Main view aggregator: erpSchoolMobile/views.py (sab split modules se import
+  karke re-export karta hai).
+- Split view modules (har ek alag functional area ke liye):
+    * school_views_authentication.py  - login, logout, org_login_required decorator
+    * school_views_login.py           - school_login view (role-based school login)
+    * school_views_index.py           - index, school_logout
+    * school_views_role_dashboards.py - staff_dashboard, parent_dashboard, student_dashboard
+    * school_views_dashboard.py       - school_dashboard (stats + notices + exams)
+    * school_views_profile.py         - school_profile, school_wallet, get/save school profile
+    * school_views_students.py        - student list, import CSV, edit, delete, verify, toggle, promote
+    * school_views_employees.py       - employee list, add, edit, get, verify, delete
+    * school_views_attendance.py      - student/employee attendance, bulk save, monthly/yearly, PDF
+    * school_views_examinations.py    - exam schedule, subject config, roll numbers, results
+    * school_views_fees.py            - fees dashboard, ledger balance/history, add payment, generate invoices, adjustment
+    * school_views_homework.py        - homework list, save, delete
+    * school_views_library.py         - books, plans, issue, return, issues list
+    * school_views_transportations.py - transport areas, vehicles, GPS tracking, add transport area
+    * school_views_school_academic_settings.py - academic hub + all settings pages (classes, sections, sessions, terms, exams, shifts, mediums, categories, subjects, religions, periods, streams, grades)
+- HTML templates: erpSchoolMobile/templates/erpSchoolMobile/
+- App ke apne models: models.py khali hai (sirf Django boilerplate + comments).
+  Sabhi business data models doosre app "erpSchools" se aate hain (django.apps.apps.get_model
+  ke through dynamically load kiye jate hain).
+- models.py mein school_login view function bhi likha hai (view logic misnamed file mein).
+- admin.py: sirf boilerplate, koi model register nahi hai.
+- apps.py: ErpschoolmobileConfig, name = 'erpSchoolMobile'.
+- tests.py: sirf Django TestCase boilerplate, koi test nahi.
+- Migrations folder: migrations/__init__.py hi hai, koi migration file nahi.
+- App ke apne .js/.css files nahi mile. JavaScript adhiktar templates ke andar inline hai.
+- Login ka alag helper: st/js/erpSchoolMobile-login-dialog.js (STATICFILES_DIRS me "st" folder
+  include hai, isliye login template is path ko refer karta hai).
+- Cross-app dependencies: organizationApp (Organization, OrganizationMembership) aur
+  erpSchools (Student, Employee, Staff, Attendance, ExamSchedule, FeePayment, LibraryBook,
+  Transport, Homework, etc.) models dynamically load kiye jate hain.
+
+URL namespace aur routing
+-------------------------
+Project URL config mobile app ko /erpSchoolMobile/ prefix aur "erpSchoolMobile"
+namespace ke saath include karta hai. erpSchoolMobile/urls.py mein
+app_name = 'erpSchoolMobile' hai (puranay documentation mein galti se 'erpSchools' likha tha).
+Templates mein dono namespaces ka istemal ho sakta hai:
+
+- "erpSchoolMobile:..." mobile app ke apne routes ko target karta hai.
+- "erpSchools:..." alag erpSchools app ko target karta hai, jo /erpSchoolApp/ prefix par
+  include hai. Mobile templates ke kuch AJAX/form endpoints erpSchools namespace ke
+  routes par jate hain; unka handler mobile app ka view nahi, erpSchools app ka view hota hai.
+- Isliye template URL reverse aur intended destination ko har callsite par verify karna
+  chahiye. Dono apps ke same-name routes bhi ho sakte hain.
+
+Mobile URL routes (sab /erpSchoolMobile/ ke relative hain)
+-----------------------------------------------------------
+"View" column batata hai ki kaun sa Python function handle karta hai.
+"Template/Response" batata hai ki view kis HTML ko render karta hai ya JSON/PDF response deta hai.
+
+Role-based dashboard / common:
+  ""                                        name=index                       views.index                 -> school-dashboard.html (org_login_required)
+  "login/"                                  name=login                       school_login                -> school_login.html (school select + role tabs + authenticate)
+  "school_logout/"                          name=logout                      school_logout               -> session clear + redirect login
+  "staff-dashboard/"                        name=staff_dashboard             staff_dashboard             -> school-dashboard.html
+  "parent-dashboard/"                       name=parent_dashboard            parent_dashboard            -> school-dashboard.html
+  "student-dashboard/"                      name=student_dashboard           student_dashboard           -> school-dashboard.html
+  "school-dashboard/"                       name=school-dashboard            school_dashboard            -> school-dashboard.html
+
+School profile / wallet:
+  "school_profile/"                         name=school_profile              school_profile              -> school_profile.html
+  "wallet/"                                 name=wallet                      school_wallet               -> wallet.html
+  "get_school_profile/"                     name=get_school_profile          school_get_school_profile   -> JSON response (school data)
+  "save_school_profile/"                    name=save_school_profile         school_save_school_profile  -> JSON response (POST, saves profile + logo)
+
+Students:
+  "students/"                               name=school-students             school_stuednts             -> students.html
+  "import_students_csv/"                    name=import_students_csv         school_import_students_csv  -> JSON response (POST, xlsx import via openpyxl)
+  "edit_student/"                           name=edit_student                school_edit_student         -> JSON response (POST)
+  "delete_student/"                         name=delete_student              school_delete_student       -> JSON response (POST, soft-delete is_active=False)
+  "verify_student/"                         name=verify_student              school_verify_student       -> JSON response (GET detail / POST verify)
+  "toggle_student_verify/"                  name=toggle_student_verify       school_toggle_student_verify -> JSON response (POST toggle is_verified)
+  "promote_students/"                       name=promote_students            school_promote_students     -> JSON response (POST bulk promote)
+  "students/<uuid:student_id>/address/edit/" name=edit_student_address      school_stuednts              -> students.html
+  "students/<uuid:student_id>/admission/edit/" name=edit_student_admission school_stuednts              -> students.html
+  "students/<uuid:student_id>/fitness/edit/" name=edit_student_fitness      school_stuednts              -> students.html
+  "students/<uuid:student_id>/old-exam/edit/" name=edit_student_old_exam    school_stuednts              -> students.html
+  "students/<uuid:student_id>/parent-link/edit/" name=edit_student_parent_link school_stuednts          -> students.html
+  "students/<uuid:student_id>/welfare/edit/" name=edit_student_welfare_benefit school_stuednts           -> students.html
+
+Employees:
+  "employee/"                               name=employee                    school_employee             -> employees.html
+  "add_employee/"                           name=add_employee                school_add_employee         -> JSON response (POST, creates Employee/Staff)
+  "edit_employee/"                          name=edit_employee               school_edit_employee        -> JSON response (POST)
+  "erpSchools_get_employee/"                name=erpSchools_get_employee     school_erpSchools_get_employee -> JSON response (GET by employee_id)
+  "get-employee/<uuid:employee_id>/"        name=erpSchools_get_employee     school_get_employee         -> JSON response (GET detail)
+  "verify-employee/<uuid:employee_id>/"     name=verify_employee             school_verify_employee      -> JSON response (POST set is_verified=True)
+  "delete-employee/<uuid:employee_id>/"     name=delete_employee             school_delete_employee      -> JSON response (POST soft-delete is_active=False)
+
+Attendance (student):
+  "attendance/"                             name=attendance                  school_attendance           -> attendance.html
+  "get_students/"                           name=get_students                school_get_students         -> JSON response (GET, student list + attendance status)
+  "save_bulk_attendance/"                   name=save_bulk_attendance        school_save_bulk_attendance -> JSON response (POST, JSON attendance_data)
+  "monthly_attendance/"                     name=monthly_attendance          school_monthly_attendanc    -> JSON response (GET, monthly report)
+  "yearly_attendance/"                      name=yearly_attendance           school_yearly_attendance    -> JSON response (GET, yearly report)
+  "attendance_pdf_daily/"                   name=attendance_pdf_daily        school_attendance_pdf_daily -> PDF download (GET)
+  "attendance_pdf_monthly/"                 name=attendance_pdf_monthly      school_attendance_pdf_monthly -> PDF download (GET)
+  "attendance_pdf_yearly/"                  name=attendance_pdf_yearly       school_attendance_pdf_yearly -> PDF download (GET)
+
+Attendance (employee):
+  "get_employee_for_attendance/"            name=get_employee_for_attendance school_get_employee_for_attendance -> JSON response (GET)
+  "add_employee_attendance/"                name=add_employee_attendance     school_add_employee_attendance -> JSON response (POST)
+  "employee_monthly_attendance/"            name=employee_monthly_attendance school_employee_monthly_attendance -> JSON response (GET)
+  "employee_yearly_attendance/"             name=employee_yearly_attendance  school_employee_yearly_attendance -> JSON response (GET)
+  "employee_attendance_pdf_daily/"          name=employee_attendance_pdf_daily school_employee_attendance_pdf_daily -> PDF download (GET)
+  "employee_attendance_pdf_monthly/"        name=employee_attendance_pdf_monthly school_employee_attendance_pdf_monthly -> PDF download (GET)
+  "employee_attendance_pdf_yearly/"         name=employee_attendance_pdf_yearly school_employee_attendance_pdf_yearly -> PDF download (GET)
+
+Examinations:
+  "exams/"                                  name=exams                       school_examinations         -> exams.html
+  "edit_exam_schedule/"                     name=edit_exam_schedule          school_edit_exam_schedule   -> JSON response (POST, upsert schedule)
+  "add_subject_config/"                     name=add_subject_config          school_add_subject_config   -> JSON response (POST, upsert schedule)
+  "delete_exam_schedule/"                   name=delete_exam_schedule        school_delete_exam_schedule -> JSON response (POST, by schedule_id)
+  "save_student_roll_numbers/"              name=save_student_roll_numbers   school_save_student_roll_numbers -> JSON response (POST)
+  "save_exam_result/"                       name=save_exam_result            school_save_exam_result     -> JSON response (POST)
+  "get_exam_results/"                       name=get_exam_results            school_get_exam_results     -> JSON response (GET)
+
+Library:
+  "library/"                                name=library                     school_library              -> library.html
+
+Transport:
+  "transportation/"                         name=transportation              school_transportation       -> transportations.html
+  "gps_tracking/"                           name=gps_tracking                school_gps_tracking         -> transportations.html (gps_mode=True)
+  "add_transport_area/"                     name=add_transport_area          school_add_transport_area   -> JSON response (POST, form_type: area/add_vehicle/edit_vehicle/delete_vehicle/route_stop/assign_student)
+
+Fees:
+  "fees/"                                   name=fees                        school_fees                 -> fees.html
+
+Homework:
+  "homework/"                               name=homework                    school_homework             -> homework.html
+
+Academic settings:
+  "academic_settings/"                      name=academic_settings           academic_settings           -> academic_settings.html (counts for all setting types)
+  "classes_settings/"                       name=classes_settings            school_classes_settings     -> classes_settings.html
+  "sections/"                               name=sections                    school_sections             -> sections.html
+  "sessions/"                               name=sessions                    school_sessions             -> sessions.html
+  "terms/"                                  name=terms                       school_terms                -> terms.html
+  "exams_settings/"                         name=exams_settings              school_exams_settings       -> exams_settings.html
+  "shifts/"                                 name=shifts                      school_shifts               -> shifts.html
+  "mediums/"                                name=mediums                     school_mediums              -> mediums.html
+  "categories/"                             name=categories                  school_categories           -> categories.html
+  "subjects/"                               name=subjects                    school_subjects             -> subjects.html (erpSchools.Subject, school-filtered)
+  "religions/"                              name=religions                   school_religions            -> religions.html
+  "periods/"                                name=periods                     school_periods              -> periods.html
+  "periods/save/"                           name=save_timetable              school_periods_save         -> periods.html (re-render)
+  "periods/load/"                           name=load_timetable              school_periods_load         -> periods.html (re-render)
+  "streams/"                                name=streams                     school_streams              -> streams.html
+  "grades/"                                 name=grades                      school_grades               -> grades.html
+
+View behavior and server-side status
+------------------------------------
+Authentication & authorization:
+- har protected view par @org_login_required decorator hai jo check karta hai:
+  request.user.is_authenticated aur session mein active_org_id. Agar nahi hai toh
+  /erpSchoolMobile/login/?next=... par redirect karta hai warning message ke saath.
+- school_login (school_views_login.py) full authentication flow implement karta hai:
+  school select (Organization, org_type=SCHOOL_INSTITUTE, is_active, not suspended),
+  role tabs (staff/parent/student/admin), email/username + password authenticate,
+  student ke liye DOB verify (erpSchools.Student.dob/date_of_birth),
+  OrganizationMembership role check, session set karta hai (active_org_id, active_school_id,
+  active_login_role, etc.), aur role ke hisaab se dashboard par redirect karta hai.
+- school_logout (school_views_index.py / school_views_authentication.py) session keys clear
+  karta hai, Django auth_logout call karta hai, aur login par redirect karta hai.
+
+Real backend functionality (JSON / PDF / DB writes) wale views:
+- school_login: POST authenticate, session set, redirect.
+- school_import_students_csv: openpyxl se .xlsx parse karke Student create/update karta hai.
+- school_edit_student / school_delete_student / school_verify_student / school_toggle_student_verify / school_promote_students: JSON responses, DB writes.
+- school_add_employee / school_edit_employee / school_get_employee / school_verify_employee / school_delete_employee: JSON responses, Employee/Staff CRUD.
+- school_get_students / school_save_bulk_attendance: student fetch + attendance save (update_or_create).
+- school_monthly_attendanc / school_yearly_attendance: JSON attendance reports.
+- school_add_employee_attendance / school_employee_monthly_attendance / school_employee_yearly_attendance: employee attendance JSON.
+- school_attendance_pdf_* / school_employee_attendance_pdf_*: PDF download (reportlab if installed, else .txt fallback).
+- school_add_subject_config / school_edit_exam_schedule / school_delete_exam_schedule: exam schedule upsert/delete.
+- school_save_student_roll_numbers / school_save_exam_result / school_get_exam_results: exam results JSON.
+- school_get_school_profile / school_save_school_profile: school profile JSON get/save (logo upload support).
+- school_wallet: wallet model lookup (erpSchools.SchoolWallet / organizationApp.OrganizationWallet / organizationApp.Wallet).
+- api_fee_ledger_balance / api_fee_ledger_history / api_add_fee_payment / api_generate_fee_invoices / api_fee_adjustment: fees JSON API.
+- api_save_homework / api_delete_homework: homework CRUD JSON.
+- school_library + api_* (get/save/delete book, list/save/get/delete plan, issue/return book, get book issues): full library JSON API.
+- school_add_transport_area: transport area/vehicle/stop/assignment JSON API.
+
+Template-render only views (sirf render karta hai, koi POST/DB write nahi):
+- index, staff_dashboard, parent_dashboard, student_dashboard, school_dashboard (par school_dashboard
+  context mein total_students, total_staff, attendance_pct, fees_today, notices, upcoming_exams bhejta hai).
+- school_profile, school_profile.html render.
+- academic_settings + sab settings pages (classes, sections, sessions, terms, exams_settings, shifts,
+  mediums, categories, subjects, religions, periods, streams, grades): sab _render_setting_page
+  through erpSchools models se data lekar render karte hain; koi save endpoint in URLs mein nahi hai
+  (periods/save aur periods/load bhi sirf periods.html re-render karte hain).
+- school_examinations: exam schedule context render karta hai.
+- school_fees: students, payments, total_collected, pending context render karta hai.
+- school_homework: homeworks + classes + sections + subjects context render karta hai.
+- school_transportation / school_gps_tracking: transport context render karta hai.
+
+Cross-app model usage:
+- erpSchools app ke models dynamically load kiye jate hain (_get_model helper through
+  django.apps.apps.get_model("erpSchools", "ModelName")). Fallback model names bhi diye jate hain
+  (e.g., "Employee" or "Staff", "StudentAttendance" or "Attendance", "LibraryBook" or "Book").
+- _org_filter_kwargs helper model ke hisab se organization=school ya school=school filter lagata hai.
+- ERP School Mobile app ka apna models.py mein koi model nahi hai.
+
+Organization context:
+- Sabhi views school-scoped hain: session se active_org_id lekar Organization object fetch karte hain,
+  phir usse filter karte hain. Agar school session nahi hai toh login par redirect.
+
+Templates: design, visible functionality aur scripts
+----------------------------------------------------
+1. base.html
+   Mobile shell: dark navy/blue theme, fixed top header, slide-out drawer,
+   bottom navigation, page content blocks, bottom sheets aur dialogs.
+   jQuery/jQuery UI/jQuery Mobile; drawer, bottom-sheet aur mobile-alert
+   ke inline JavaScript helpers. Navigates dashboard, students, employee,
+   attendance, exams, library, transport, fees, homework, profile/settings.
+
+2. base_back.html
+   Settings pages ke liye alternate/back-navigation shell, common dark
+   mobile styling, dialog/bottom-sheet helpers. Inline JS mein webview
+   back handling aur alert/dialog helpers.
+
+3. school_login.html
+   Responsive dark login card; pehle school selection, phir role tabs
+   (staff/parent/student/admin), username/password aur student DOB field.
+   Inline JS school select, role interaction aur mobile alert sambhalta hai.
+   Django messages ko window.__ERP_LOGIN_MESSAGES__ mein pass karta hai.
+   Custom helper st/js/erpSchoolMobile-login-dialog.js messages ko
+   success/error/warning/info dialog mein dikhata hai aur OS/platform
+   detect karke dialog mein batata hai.
+
+4. school-dashboard.html
+   Mobile dashboard: student, attendance, staff aur fee statistic cards;
+   notices aur upcoming-exams tabs. View total_students, total_staff,
+   attendance_pct, fees_today, notices, upcoming_exams context bhejta hai.
+   Template default values bhi hain agar context na mile.
+
+5. school_profile.html
+   School identity/profile card, Edit Profile, Wallet, Basic Info, Address,
+   Tax & Verify tabs/sections; multipart profile form aur confirm dialog.
+   Fields: naam, email, phone, address, GSTIN/PAN, logo. View-side get/save
+   JSON handlers implement hain (school_get_school_profile / school_save_school_profile).
+
+6. wallet.html
+   Wallet balance/details page. school_wallet view wallet model (erpSchools
+   ya organizationApp) se wallet fetch karke context mein bhejta hai.
+
+7. students.html
+   Student records/list, search/filter, CSV/XLSX import controls, promote
+   verified students; profile/address/admission/fitness/old-exam/parent/
+   welfare dialogs, verification aur delete actions. Inline JS filters
+   class/section, posts forms, displays status/confirm dialogs and import
+   error preview. Backend JSON endpoints erpSchoolMobile namespace ke hain.
+
+8. list_form.html
+   Chhota reusable/mobile student-entry form: student search/name, class,
+   Save Student. Inline script present hai; is partial ka full workflow
+   parent page/consumer par depend karta hai.
+
+9. employees.html
+   Employee directory/list, add/edit, verify/delete, profile/photo preview.
+   Fields mein name, email/phone, gender, employee type, role, department,
+   DOB/joining date, qualification, experience aur salary shamil hain.
+   Inline JS dialog sizing, status/confirmation, image preview aur add form
+   submission handle karta hai. Backend JSON endpoints erpSchoolMobile namespace ke hain.
+
+10. attendance.html
+    Student aur employee attendance ke daily/monthly/yearly views; date,
+    class/section filters, bulk attendance sheets, status controls, monthly/
+    yearly reports aur PDF buttons. Inline JS fetch, render, status summary,
+    CSRF form POST, section filtering aur confirmation karta hai.
+    Endpoints erpSchoolMobile namespace ke hain (JSON + PDF).
+
+11. exams.html
+    Exam schedule, roll numbers, marks entry/edit/delete, student results,
+    performance aur merit tabs/dialogs. Inline JS schedule time, section/
+    roll-number filtering, result loading aur exam forms handle karta hai.
+    AJAX URL tags erpSchoolMobile namespace use karte hain (JSON endpoints).
+
+12. library.html
+    Book inventory, book issue/return aur membership plans. Inline JS API
+    GET/POST wrappers, CSRF, book/plan/student loading, issue history,
+    return aur CRUD forms chalata hai. API endpoints erpSchoolMobile namespace ke hain.
+
+13. transportations.html
+    Areas, vehicles, stops/routes, student transport assignment aur Live
+    GPS Tracking sections. Inline JS dialog/status handling aur fetch POST
+    karta hai. add_transport_area endpoint multiple form_type handle karta hai
+    (area, vehicle, stop, assign).
+
+14. fees.html
+    Fees dashboard: payment, invoice generation, adjustment, ledger,
+    payment list aur student finance details. Inline JS fetch, CSRF,
+    dialogs, escaping aur ledger balance/history load karta hai.
+    API endpoints erpSchoolMobile namespace ke hain (api_fee_ledger_*, api_add_fee_payment,
+    api_generate_fee_invoices, api_fee_adjustment).
+
+15. homework.html
+    Homework list, All/Published/Drafts/Closed filters, add/edit/delete
+    form; title, type, due date, class/section, priority, status aur
+    instructions. Inline JS filter, dialogs, status aur confirmation
+    controls handle karta hai. API endpoints api_save_homework / api_delete_homework.
+
+16. academic_settings.html
+    Academic module landing page: grid/list switch, search/filter aur
+    class, section, session, term, exam, shift, medium, category, subject,
+    religion, period, stream, grade tiles with counts. Inline JS view mode
+    aur item search sambhalta hai. View sabhi setting types ke models se
+    counts/data lekar bhejta hai.
+
+17. classes_settings.html
+    Class add/list, code/order/active fields; edit, delete aur status
+    confirmation dialogs. Inline JS responsive jQuery UI dialog sizing.
+
+18. sections.html
+    Section create/list/filter; class, section name, session, stream,
+    medium, shift, class teacher, active flag; edit, enable/disable/delete.
+    Inline JS form validation aur dialogs.
+
+19. sessions.html
+    Academic session create/list, dates, current-session and active flags;
+    search, set-current, toggle, edit/delete. Inline dialog sizing.
+
+20. terms.html
+    Academic terms create/list; code/order/current/active flags, search,
+    set-current, status, edit/delete. Inline confirm/status dialogs.
+
+21. exams_settings.html
+    Examination setup: name, publish results, active status, list, search,
+    publish/hide, enable/disable, delete. Template URL tags ka namespace
+    erpSchoolMobile hai.
+
+22. shifts.html
+    Shift create/list; code, start/end time, grace minutes, default/active,
+    search, edit/delete/default/status actions. Inline dialogs.
+
+23. mediums.html
+    Medium create/list; name, code, order, default and active flags;
+    search, set default, toggle, edit/delete. Inline dialog sizing.
+
+24. categories.html
+    Student category create/list; code, description, display order, default
+    and active flags; search, default/status, edit/delete confirmations.
+
+25. subjects.html
+    Subject search/list and add/edit/delete/active controls. View provides
+    subjects from erpSchools.Subject (school-filtered); inline JS dialog
+    sizing and form controls.
+
+26. religions.html
+    Religion create/list; optional code and active toggle/delete controls.
+    Inline dialog sizing and confirmation.
+
+27. periods.html
+    Timetable/period configuration: class/section, start time, interval,
+    period count, prayer duration, weekly day tabs, subject/teacher slots,
+    event types (prayer/break/lunch), print/save/rebuild. Inline JS schedule
+    generation/rendering, teacher-conflict lookup, load/save and dialogs.
+    periods/save aur periods/load routes sirf periods.html re-render karte hain.
+
+28. streams.html
+    Stream create/list; code, order and active state, edit/delete/toggle.
+    Inline confirmation and dialog helpers.
+
+29. grades.html
+    Grade scale create/list; min/max score, grade point, display order,
+    remark, default/active flags, search/edit/delete. Inline dialog sizing.
+
+Inline/external JavaScript inventory
+-------------------------------------
+- Inline JavaScript present in most interactive templates; app folder mein
+  standalone .js files nahi hain.
+- Login external helper: st/js/erpSchoolMobile-login-dialog.js
+  * Detects Android, iOS, macOS, Windows and Linux using browser metadata.
+  * Maps Django message tags to dialog styles and safely renders message
+    text; shows platform details and an OK button.
+- Common base scripts use jQuery UI / jQuery Mobile and mobile navigation
+  helpers. jQuery Mobile automatic AJAX/hash/page initialization is disabled.
+- Data-driven pages use fetch() and Django CSRF cookies/headers; their
+  request URLs point to erpSchoolMobile namespace endpoints (JSON/PDF).
+
+Implementation observations to verify before relying on actions
+---------------------------------------------------------------
+1. models.py mein school_login view function hai (misnamed file). views.py
+   school_views_login.py se school_login import karta hai; models.py wala
+   function URL config mein use nahi hota (urls.py views module se import karta hai).
+2. URL table mein kuch route names templates ke JS calls se match nahi kar sakte;
+   har AJAX URL tag ko verify karein ki woh erpSchoolMobile: ya erpSchools:
+   namespace ka sahi naam use kar raha hai.
+3. school_subjects view erpSchools.Subject ko school ke hisaab se filter karta hai
+   (_org_filter_kwargs), lekin agar model mein organization/school field nahi hai toh
+   unfiltered queryset return kar sakta hai.
+4. exams_settings.html refer kar sakta hai erpSchoolMobile:exam_toggle_publish,
+   erpSchoolMobile:exam_toggle_active, erpSchoolMobile:exam_delete - inke
+   liye alag URL routes nahi hain; sirf school_edit_exam_schedule aur
+   school_delete_exam_schedule maujood hain.
+5. base.html refer kar sakta hai erpSchoolMobile:communication - iska koi route
+   nahi hai URL table mein.
+6. school_login.html role-based form hai; mobile view full authentication
+   implement karta hai (school_views_login.py mein).
+7. Dashboard statistics (total_students, total_staff, attendance_pct, fees_today,
+   notices, upcoming_exams) school_dashboard view se aate hain; erpSchools models
+   par depend karte hain.
+8. attendance.html ke student fetch endpoint mein section_id parameter check karein.
+9. PDF generation reportlab library use karta hai; agar install nahi hai toh .txt
+   fallback response deta hai.
+10. Student CSV import ke liye openpyxl install hona chahiye (.xlsx support).
+11. Tests.py aur models.py mein koi app-specific tests ya models nahi hain.
+12. Sabhi write operations (add/edit/delete/verify/attendance/fees/library/transport)
+    JSON response dete hain, HTML redirect nahi. Templates ko fetch() + JSON
+    parse karke UI update karna hoga.
+
+This document describes the inspected source files and does not modify
+application code.

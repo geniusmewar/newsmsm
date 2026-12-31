@@ -1,12 +1,16 @@
 from django.urls import path
 from . import views
 
-app_name = 'erpSchools'
+app_name = "erpSchoolMobile"
 
 urlpatterns = [
     path('', views.index, name='index'),
     path("login/", views.school_login, name="login"),  
-    path("school_logout/", views.school_logout, name="logout"), 
+    path("school_logout/", views.school_logout, name="logout"),
+    #role based dashboard
+    path("staff-dashboard/", views.staff_dashboard, name="staff_dashboard"),
+    path("parent-dashboard/", views.parent_dashboard, name="parent_dashboard"),
+    path("student-dashboard/", views.student_dashboard, name="student_dashboard"),
     #school profile
     path("school_profile/", views.school_profile, name="school_profile"),  
     path("wallet/", views.school_wallet, name="wallet"),  

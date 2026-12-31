@@ -198,5 +198,17 @@
             window.erpShowLoginMessages(window.__ERP_LOGIN_MESSAGES__);
         }
     });
+
 })(jQuery);
 
+(function () {
+    if (window.__ERP_LOGIN_DISABLE_AUTO_DIALOG__) {
+        return;
+    }
+
+    function formatDialogText(msg) {
+        return String(msg || "").trim();
+    }
+
+    window.erpFormatLoginMessage = formatDialogText;
+})();

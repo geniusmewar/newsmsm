@@ -178,7 +178,7 @@
     <!-- TAB 1: Grid View -->
     <div id="tab-grid" class="m-tab-pane active">
         <div class="mas-grid" id="masGrid">
-            <a href="{% url 'erpSchools:classes_settings' %}" class="mas-tile mas-item" data-search="classes door">
+            <a href="{% url 'erpSchoolMobile:classes_settings' %}" class="mas-tile mas-item" data-search="classes door">
                 <div class="mas-tile-top">
                     <span class="mas-icon ic-classes"><i class="fas fa-door-open"></i></span>
                     <span class="mas-count">{{ classes.count }}</span>
@@ -186,7 +186,7 @@
                 <div class="mas-name">Classes</div>
             </a>
 
-            <a href="{% url 'erpSchools:sections' %}" class="mas-tile mas-item" data-search="sections users">
+            <a href="{% url 'erpSchoolMobile:sections' %}" class="mas-tile mas-item" data-search="sections users">
                 <div class="mas-tile-top">
                     <span class="mas-icon ic-sections"><i class="fas fa-users"></i></span>
                     <span class="mas-count">{{ sections.count }}</span>
@@ -194,7 +194,7 @@
                 <div class="mas-name">Sections</div>
             </a>
 
-            <a href="{% url 'erpSchools:sessions' %}" class="mas-tile mas-item" data-search="sessions academic years calendar">
+            <a href="{% url 'erpSchoolMobile:sessions' %}" class="mas-tile mas-item" data-search="sessions academic years calendar">
                 <div class="mas-tile-top">
                     <span class="mas-icon ic-sessions"><i class="fas fa-calendar-alt"></i></span>
                     <span class="mas-count">{{ academic_years.count }}</span>
@@ -202,7 +202,7 @@
                 <div class="mas-name">Sessions</div>
             </a>
 
-            <a href="{% url 'erpSchools:terms' %}" class="mas-tile mas-item" data-search="terms book">
+            <a href="{% url 'erpSchoolMobile:terms' %}" class="mas-tile mas-item" data-search="terms book">
                 <div class="mas-tile-top">
                     <span class="mas-icon ic-terms"><i class="fas fa-book"></i></span>
                     <span class="mas-count">{{ terms.count }}</span>
@@ -210,7 +210,7 @@
                 <div class="mas-name">Terms</div>
             </a>
 
-            <a href="{% url 'erpSchools:exams_settings' %}" class="mas-tile mas-item" data-search="exams file">
+            <a href="{% url 'erpSchoolMobile:exams_settings' %}" class="mas-tile mas-item" data-search="exams file">
                 <div class="mas-tile-top">
                     <span class="mas-icon ic-exams"><i class="fas fa-file-alt"></i></span>
                     <span class="mas-count">{{ exams.count }}</span>
@@ -218,7 +218,7 @@
                 <div class="mas-name">Exams</div>
             </a>
 
-            <a href="{% url 'erpSchools:shifts' %}" class="mas-tile mas-item" data-search="shifts clock">
+            <a href="{% url 'erpSchoolMobile:shifts' %}" class="mas-tile mas-item" data-search="shifts clock">
                 <div class="mas-tile-top">
                     <span class="mas-icon ic-shifts"><i class="fas fa-clock"></i></span>
                     <span class="mas-count">{{ shifts.count }}</span>
@@ -226,7 +226,7 @@
                 <div class="mas-name">Shifts</div>
             </a>
 
-            <a href="{% url 'erpSchools:mediums' %}" class="mas-tile mas-item" data-search="mediums language">
+            <a href="{% url 'erpSchoolMobile:mediums' %}" class="mas-tile mas-item" data-search="mediums language">
                 <div class="mas-tile-top">
                     <span class="mas-icon ic-mediums"><i class="fas fa-language"></i></span>
                     <span class="mas-count">{{ mediums.count }}</span>
@@ -234,7 +234,7 @@
                 <div class="mas-name">Mediums</div>
             </a>
 
-            <a href="{% url 'erpSchools:categories' %}" class="mas-tile mas-item" data-search="categories tags">
+            <a href="{% url 'erpSchoolMobile:categories' %}" class="mas-tile mas-item" data-search="categories tags">
                 <div class="mas-tile-top">
                     <span class="mas-icon ic-categories"><i class="fas fa-tags"></i></span>
                     <span class="mas-count">{{ categories.count }}</span>
@@ -242,7 +242,7 @@
                 <div class="mas-name">Categories</div>
             </a>
 
-            <a href="{% url 'erpSchools:subjects' %}" class="mas-tile mas-item" data-search="subjects book">
+            <a href="{% url 'erpSchoolMobile:subjects' %}" class="mas-tile mas-item" data-search="subjects book">
                 <div class="mas-tile-top">
                     <span class="mas-icon ic-subjects"><i class="fas fa-book"></i></span>
                     <span class="mas-count">{{ subjects.count }}</span>
@@ -250,7 +250,7 @@
                 <div class="mas-name">Subjects</div>
             </a>
 
-            <a href="{% url 'erpSchools:religions' %}" class="mas-tile mas-item" data-search="religions church">
+            <a href="{% url 'erpSchoolMobile:religions' %}" class="mas-tile mas-item" data-search="religions church">
                 <div class="mas-tile-top">
                     <span class="mas-icon ic-religions"><i class="fas fa-church"></i></span>
                     <span class="mas-count">{{ religions.count }}</span>
@@ -258,7 +258,7 @@
                 <div class="mas-name">Religions</div>
             </a>
 
-            <a href="{% url 'erpSchools:periods' %}" class="mas-tile mas-item" data-search="periods preiods stream">
+            <a href="{% url 'erpSchoolMobile:periods' %}" class="mas-tile mas-item" data-search="periods preiods stream">
                 <div class="mas-tile-top">
                     <span class="mas-icon ic-periods"><i class="fas fa-stream"></i></span>
                     {% comment %} <span class="mas-count">{{ periods.count|default:streams.count }}</span> {% endcomment %}
@@ -266,7 +266,7 @@
                 <div class="mas-name">Periods</div>
             </a>
 
-            <a href="{% url 'erpSchools:streams' %}" class="mas-tile mas-item" data-search="streams">
+            <a href="{% url 'erpSchoolMobile:streams' %}" class="mas-tile mas-item" data-search="streams">
                 <div class="mas-tile-top">
                     <span class="mas-icon ic-streams"><i class="fas fa-stream"></i></span>
                     <span class="mas-count">{{ streams.count }}</span>
@@ -274,7 +274,7 @@
                 <div class="mas-name">Streams</div>
             </a>
 
-            <a href="{% url 'erpSchools:grades' %}" class="mas-tile mas-item" data-search="grades">
+            <a href="{% url 'erpSchoolMobile:grades' %}" class="mas-tile mas-item" data-search="grades">
                 <div class="mas-tile-top">
                     <span class="mas-icon ic-grades"><i class="fas fa-award"></i></span>
                     <span class="mas-count">{{ grades.count }}</span>
@@ -286,55 +286,55 @@
 
     <!-- TAB 2: Compact List -->
     <div id="tab-list" class="m-tab-pane">
-        <a href="{% url 'erpSchools:classes_settings' %}" class="mas-list-item mas-item" data-search="classes">
+        <a href="{% url 'erpSchoolMobile:classes_settings' %}" class="mas-list-item mas-item" data-search="classes">
             <div class="mas-list-left"><span class="mas-icon ic-classes"><i class="fas fa-door-open"></i></span><span>Classes</span></div>
             <span class="mas-pill">{{ classes.count }}</span>
         </a>
-        <a href="{% url 'erpSchools:sections' %}" class="mas-list-item mas-item" data-search="sections">
+        <a href="{% url 'erpSchoolMobile:sections' %}" class="mas-list-item mas-item" data-search="sections">
             <div class="mas-list-left"><span class="mas-icon ic-sections"><i class="fas fa-users"></i></span><span>Sections</span></div>
             <span class="mas-pill">{{ sections.count }}</span>
         </a>
-        <a href="{% url 'erpSchools:sessions' %}" class="mas-list-item mas-item" data-search="sessions">
+        <a href="{% url 'erpSchoolMobile:sessions' %}" class="mas-list-item mas-item" data-search="sessions">
             <div class="mas-list-left"><span class="mas-icon ic-sessions"><i class="fas fa-calendar-alt"></i></span><span>Sessions</span></div>
             <span class="mas-pill">{{ academic_years.count }}</span>
         </a>
-        <a href="{% url 'erpSchools:terms' %}" class="mas-list-item mas-item" data-search="terms">
+        <a href="{% url 'erpSchoolMobile:terms' %}" class="mas-list-item mas-item" data-search="terms">
             <div class="mas-list-left"><span class="mas-icon ic-terms"><i class="fas fa-book"></i></span><span>Terms</span></div>
             <span class="mas-pill">{{ terms.count }}</span>
         </a>
-        <a href="{% url 'erpSchools:exams_settings' %}" class="mas-list-item mas-item" data-search="exams">
+        <a href="{% url 'erpSchoolMobile:exams_settings' %}" class="mas-list-item mas-item" data-search="exams">
             <div class="mas-list-left"><span class="mas-icon ic-exams"><i class="fas fa-file-alt"></i></span><span>Exams</span></div>
             <span class="mas-pill">{{ exams.count }}</span>
         </a>
-        <a href="{% url 'erpSchools:shifts' %}" class="mas-list-item mas-item" data-search="shifts">
+        <a href="{% url 'erpSchoolMobile:shifts' %}" class="mas-list-item mas-item" data-search="shifts">
             <div class="mas-list-left"><span class="mas-icon ic-shifts"><i class="fas fa-clock"></i></span><span>Shifts</span></div>
             <span class="mas-pill">{{ shifts.count }}</span>
         </a>
-        <a href="{% url 'erpSchools:mediums' %}" class="mas-list-item mas-item" data-search="mediums">
+        <a href="{% url 'erpSchoolMobile:mediums' %}" class="mas-list-item mas-item" data-search="mediums">
             <div class="mas-list-left"><span class="mas-icon ic-mediums"><i class="fas fa-language"></i></span><span>Mediums</span></div>
             <span class="mas-pill">{{ mediums.count }}</span>
         </a>
-        <a href="{% url 'erpSchools:categories' %}" class="mas-list-item mas-item" data-search="categories">
+        <a href="{% url 'erpSchoolMobile:categories' %}" class="mas-list-item mas-item" data-search="categories">
             <div class="mas-list-left"><span class="mas-icon ic-categories"><i class="fas fa-tags"></i></span><span>Categories</span></div>
             <span class="mas-pill">{{ categories.count }}</span>
         </a>
-        <a href="{% url 'erpSchools:subjects' %}" class="mas-list-item mas-item" data-search="subjects">
+        <a href="{% url 'erpSchoolMobile:subjects' %}" class="mas-list-item mas-item" data-search="subjects">
             <div class="mas-list-left"><span class="mas-icon ic-subjects"><i class="fas fa-book"></i></span><span>Subjects</span></div>
             <span class="mas-pill">{{ subjects.count }}</span>
         </a>
-        <a href="{% url 'erpSchools:religions' %}" class="mas-list-item mas-item" data-search="religions">
+        <a href="{% url 'erpSchoolMobile:religions' %}" class="mas-list-item mas-item" data-search="religions">
             <div class="mas-list-left"><span class="mas-icon ic-religions"><i class="fas fa-church"></i></span><span>Religions</span></div>
             <span class="mas-pill">{{ religions.count }}</span>
         </a>
-        <a href="{% url 'erpSchools:periods' %}" class="mas-list-item mas-item" data-search="periods">
+        <a href="{% url 'erpSchoolMobile:periods' %}" class="mas-list-item mas-item" data-search="periods">
             <div class="mas-list-left"><span class="mas-icon ic-periods"><i class="fas fa-stream"></i></span><span>Periods</span></div>
             {% comment %} <span class="mas-pill">{{ periods.count|default:streams.count }}</span> {% endcomment %}
         </a>
-        <a href="{% url 'erpSchools:streams' %}" class="mas-list-item mas-item" data-search="streams">
+        <a href="{% url 'erpSchoolMobile:streams' %}" class="mas-list-item mas-item" data-search="streams">
             <div class="mas-list-left"><span class="mas-icon ic-streams"><i class="fas fa-stream"></i></span><span>Streams</span></div>
             <span class="mas-pill">{{ streams.count }}</span>
         </a>
-        <a href="{% url 'erpSchools:grades' %}" class="mas-list-item mas-item" data-search="grades">
+        <a href="{% url 'erpSchoolMobile:grades' %}" class="mas-list-item mas-item" data-search="grades">
             <div class="mas-list-left"><span class="mas-icon ic-grades"><i class="fas fa-award"></i></span><span>Grades</span></div>
             <span class="mas-pill">{{ grades.count }}</span>
         </a>

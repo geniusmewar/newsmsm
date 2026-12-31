@@ -184,7 +184,7 @@
             <button type="button" class="msp-btn msp-btn-primary" id="btnEditProfile">
                 <i class="fas fa-edit"></i> Edit Profile
             </button>
-            <a href="{% url 'erpSchools:wallet' %}" class="msp-btn msp-btn-success">
+            <a href="{% url 'erpSchoolMobile:wallet' %}" class="msp-btn msp-btn-success">
                 <i class="fas fa-wallet"></i> Wallet
             </a>
         </div>
@@ -375,7 +375,7 @@ $(function () {
 
     // Open Edit Profile Bottom Sheet & fetch latest values
     $("#btnEditProfile").on("click", function () {
-        fetch('{% url "erpSchools:get_school_profile" %}')
+        fetch('{% url "erpSchoolMobile:get_school_profile" %}')
             .then(function (r) { return r.json(); })
             .then(function (res) {
                 if (res.success && res.data) {
@@ -405,7 +405,7 @@ $(function () {
         const formEl = this;
         showConfirm("Save these school profile changes?", function () {
             const fd = new FormData(formEl);
-            fetch('{% url "erpSchools:save_school_profile" %}', {
+            fetch('{% url "erpSchoolMobile:save_school_profile" %}', {
                 method: "POST",
                 body: fd,
                 headers: { "X-CSRFToken": csrfToken }
@@ -434,4 +434,4 @@ $(function () {
 ### Key Mobile Android Improvements
 * **Base layout sync:** `erpSchoolMobile/base_4.html` extend kiya gaya hai aur duplicate jQuery/jQuery UI script tags hata diye gaye hain[cite: 6, 7].
 * **Bottom Sheet Edit Form:** Desktop dialog ki jagah Android-friendly slide-up bottom sheet (`openBottomSheet` / `closeBottomSheet`) aur single-column inputs (`type="tel"`, `inputmode="numeric"`) diye gaye hain[cite: 6, 7].
-* **Existing AJAX endpoints preserved:** `erpSchools:get_school_profile` aur `erpSchools:save_school_profile` ke saath CSRF token aur `showMobileAlert` wired hain[cite: 6, 7].
+* **Existing AJAX endpoints preserved:** `erpSchoolMobile:get_school_profile` aur `erpSchoolMobile:save_school_profile` ke saath CSRF token aur `showMobileAlert` wired hain[cite: 6, 7].

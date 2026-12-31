@@ -15,6 +15,7 @@
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
     <script>
+        window.__ERP_LOGIN_DISABLE_AUTO_DIALOG__ = true;
         $(document).on("mobileinit", function () {
             $.mobile.ajaxEnabled = false;
             $.mobile.hashListeningEnabled = false;
@@ -139,6 +140,17 @@
             display: flex;
             align-items: flex-start;
             gap: 8px;
+            line-height: 1.45;
+        }
+        .sl-messages.success {
+            background: #14332a;
+            border-color: #22c55e;
+            color: #bbf7d0;
+        }
+        .sl-messages.warning {
+            background: #422c12;
+            border-color: #f59e0b;
+            color: #fde68a;
         }
 
         .sl-select-wrap {
@@ -424,7 +436,15 @@
                 <p class="sl-subtitle">Mobile Sign In</p>
             </div>
 
-            <!-- Error/success/failed messages are shown in dialog box (erpSchoolMobile-login-dialog.js) -->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="sl-messages {% if 'success' in message.tags %}success{% elif 'warning' in message.tags %}warning{% endif %}" role="alert">
+                        <i class="fas {% if 'success' in message.tags %}fa-check-circle{% elif 'warning' in message.tags %}fa-exclamation-triangle{% else %}fa-circle-exclamation{% endif %}"></i>
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
             <script>
                 window.__ERP_LOGIN_MESSAGES__ = [
                     {% for message in messages %}
@@ -440,8 +460,11 @@
                     <select name="school_id" class="sl-select" id="schoolSelect" required>
                         <option value="">-- Choose School --</option>
                         {% for school in schools %}
-                        <option value="{{ school.id }}" data-name="{{ school.name }}" data-affiliation="{{ school.affiliation }}">
-                            {{ school.name }}{% if school.affiliation %} ({{ school.affiliation }}){% endif %}
+                        <option value="{{ school.id }}"
+                          data-name="{{ school.display_name|default:school.name }}"
+                          data-affiliation="{{ school.code }}{% if school.city %} · {{ school.city }}{% endif %}"
+                          {% if school.id|stringformat:"s" == selected_school_id %}selected{% endif %}>
+                          {{ school.display_name|default:school.name }}{% if school.code %} ({{ school.code }}){% endif %}
                         </option>
                         {% empty %}
                         <option value="">No schools available</option>
@@ -458,7 +481,7 @@
                     <input type="hidden" name="next" value="{{ next }}">
                 {% endif %}
                 <input type="hidden" name="school_id" id="schoolId">
-                <input type="hidden" name="user_type" id="userType" value="staff">
+                <input type="hidden" name="user_type" id="userType" value="{{ selected_user_type|default:'staff' }}">
 
                 <div class="sl-topbar">
                     <button type="button" class="sl-back-btn" id="btnChangeSchool">
@@ -533,9 +556,23 @@
     </div>
 
     <script>
+        function getMessageTitle(tag) {
+            const t = (tag || "").toLowerCase();
+            if (t.includes("success")) return "Success";
+            if (t.includes("error")) return "Login Error";
+            if (t.includes("warning")) return "Warning";
+            return "Notice";
+        }
+
         function showMobileAlert(title, message, onClose) {
-            $("#m-status-text").text(message);
-            $("#m-status-dialog").dialog({
+            const $dlg = $("#m-status-dialog");
+            $("#m-status-text").text(String(message || "").trim());
+            if ($dlg.hasClass("ui-dialog-content")) {
+                $dlg.dialog("option", "title", title || "Notice");
+                $dlg.dialog("open");
+                return;
+            }
+            $dlg.dialog({
                 autoOpen: true,
                 modal: true,
                 resizable: false,
@@ -570,6 +607,21 @@
                 }
             }
 
+            function setRoleTab(type) {
+                const validType = ["staff", "parent", "student", "admin"].includes(type) ? type : "staff";
+                $("#userType").val(validType);
+                $(".sl-role-btn").removeClass("active");
+                $("#tab-" + validType).addClass("active");
+
+                if (validType === "student") {
+                    $("#studentDobField").addClass("active");
+                    $("#id_student_dob").prop("required", true);
+                } else {
+                    $("#studentDobField").removeClass("active");
+                    $("#id_student_dob").prop("required", false).val("");
+                }
+            }
+
             $("#schoolSelect").on("change", selectSchoolFromDropdown);
 
             $("#btnChangeSchool").on("click", function () {
@@ -580,18 +632,7 @@
             });
 
             $(".sl-role-btn").on("click", function () {
-                const type = $(this).data("type");
-                $("#userType").val(type);
-                $(".sl-role-btn").removeClass("active");
-                $(this).addClass("active");
-
-                if (type === "student") {
-                    $("#studentDobField").addClass("active");
-                    $("#id_student_dob").prop("required", true);
-                } else {
-                    $("#studentDobField").removeClass("active");
-                    $("#id_student_dob").prop("required", false).val("");
-                }
+                setRoleTab($(this).data("type"));
             });
 
             $("#btnTogglePw").on("click", function () {
@@ -614,8 +655,35 @@
                 }
                 $("#btnLoginSubmit").prop("disabled", true).html('<i class="fas fa-spinner fa-spin"></i> Signing in...');
             });
+
+            setRoleTab($("#userType").val());
+            if ($("#schoolSelect").val()) {
+                selectSchoolFromDropdown();
+            }
+
+            if (Array.isArray(window.__ERP_LOGIN_MESSAGES__) && window.__ERP_LOGIN_MESSAGES__.length > 0) {
+                const combinedText = window.__ERP_LOGIN_MESSAGES__
+                    .map(function (m) { return (m && m.text) ? String(m.text).trim() : ""; })
+                    .filter(Boolean)
+                    .join("\n");
+                const firstTag = (window.__ERP_LOGIN_MESSAGES__[0] && window.__ERP_LOGIN_MESSAGES__[0].tag) || "";
+                if (combinedText) {
+                    showMobileAlert(getMessageTitle(firstTag), combinedText);
+                }
+            }
+            (function () {
+    if (window.__ERP_LOGIN_DISABLE_AUTO_DIALOG__) {
+        return;
+    }
+
+    function formatDialogText(msg) {
+        return String(msg || "").trim();
+    }
+
+    window.erpFormatLoginMessage = formatDialogText;
+})();
+
         });
     </script>
 </body>
 </html>
-
