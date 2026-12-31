@@ -21,13 +21,14 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "rest_framework",
     "coreApp",
     "gatwayApp",
     "erpSchools",
     "erpSchoolMobile",
-    "erpSchoolsApi",
     "organizationApp",
     "superAdmin",
+    "erpSchoolsApi",
 ]
 
 MIDDLEWARE = [
