@@ -1,4 +1,4 @@
-{% extends 'erpSchoolMobile/base.html' %}
+{% extends 'erpSchoolMobile/school_base.html' %}
 {% load static %}
 
 {% block title %}School Profile - {{ school.name|default:"School" }}{% endblock %}
@@ -184,7 +184,7 @@
             <button type="button" class="msp-btn msp-btn-primary" id="btnEditProfile">
                 <i class="fas fa-edit"></i> Edit Profile
             </button>
-            <a href="{% url 'erpSchoolMobile:wallet' %}" class="msp-btn msp-btn-success">
+            <a href="{% url 'erpSchoolMobile:school-wallet' %}" class="msp-btn msp-btn-success">
                 <i class="fas fa-wallet"></i> Wallet
             </a>
         </div>
@@ -375,7 +375,7 @@ $(function () {
 
     // Open Edit Profile Bottom Sheet & fetch latest values
     $("#btnEditProfile").on("click", function () {
-        fetch('{% url "erpSchoolMobile:get_school_profile" %}')
+        fetch('{% url "erpSchoolMobile:school-get-profile" %}')
             .then(function (r) { return r.json(); })
             .then(function (res) {
                 if (res.success && res.data) {
@@ -405,7 +405,7 @@ $(function () {
         const formEl = this;
         showConfirm("Save these school profile changes?", function () {
             const fd = new FormData(formEl);
-            fetch('{% url "erpSchoolMobile:save_school_profile" %}', {
+            fetch('{% url "erpSchoolMobile:school-save-profile" %}', {
                 method: "POST",
                 body: fd,
                 headers: { "X-CSRFToken": csrfToken }

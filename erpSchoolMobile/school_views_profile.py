@@ -118,7 +118,7 @@ def school_wallet(request):
         "active_org_name": school.display_name or school.name,
         "active_org_role": request.session.get("active_org_role", ""),
     }
-    return render(request, "erpSchoolMobile/wallet.html", context)
+    return render(request, "erpSchoolMobile/school_wallet.html", context)
 
 
 @never_cache

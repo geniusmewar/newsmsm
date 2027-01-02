@@ -1,4 +1,4 @@
-{% extends 'erpSchoolMobile/base.html' %}
+{% extends 'erpSchoolMobile/school_base.html' %}
 {% load static %}
 
 {% block title %}Wallet - {{ school.name }}{% endblock %}
@@ -645,7 +645,7 @@ $(function () {
 
     async function updateWalletStats() {
         try {
-            const res = await fetch("/api/admin/wallet/", { credentials: "same-origin" });
+            const res = await fetch("/erpSchoolsApi/wallet/", { credentials: "same-origin" });
             if (!res.ok) return;
             const data = await res.json();
             $("#total-balance").text("₹" + (data.total_balance || "0.00"));
@@ -658,7 +658,7 @@ $(function () {
 
     async function loadTransactions() {
         try {
-            const res = await fetch("/api/admin/get-wallet-transactions/", { credentials: "same-origin" });
+            const res = await fetch("/erpSchoolsApi/get-wallet-transactions/", { credentials: "same-origin" });
             if (!res.ok) {
                 renderMobileTransactions([]);
                 return;
@@ -700,7 +700,7 @@ $(function () {
                 setPlanCookie("price", price);
 
                 try {
-                    const res = await fetch("/api/admin/subscribe-plan/", {
+                                const res = await fetch("erpSchoolsApi/wallet-subscribe-plan/", {
                         method: "POST",
                         credentials: "same-origin",
                         headers: {

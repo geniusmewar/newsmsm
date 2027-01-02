@@ -151,7 +151,7 @@ def school_transportation(request):
         "transports": transports,
         "students": students,
     }
-    return render(request, "erpSchoolMobile/transportations.html", context)
+    return render(request, "erpSchoolMobile/school_transportations.html", context)
 
 
 @never_cache
@@ -170,7 +170,7 @@ def school_gps_tracking(request):
     )
     return render(
         request,
-        "erpSchoolMobile/transportations.html",
+        "erpSchoolMobile/school_transportations.html",
         {
             "school": school,
             "transports": transports,

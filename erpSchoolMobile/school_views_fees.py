@@ -145,7 +145,7 @@ def school_fees(request):
         "pending": pending,
         "paid_students": len(paid_student_ids),
     }
-    return render(request, "erpSchoolMobile/fees.html", context)
+    return render(request, "erpSchoolMobile/school_fees.html", context)
 
 
 def _student_ledger_summary(school: Organization, student_id: str):

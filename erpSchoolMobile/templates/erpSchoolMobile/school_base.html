@@ -369,7 +369,7 @@
         <a href="{% url 'erpSchoolMobile:fees' %}" class="m-nav-link{% if request.resolver_match.url_name == 'fees' %} active{% endif %}"><i class="fas fa-money-bill-wave"></i> Fees</a>
         <a href="{% url 'erpSchoolMobile:homework' %}" class="m-nav-link{% if request.resolver_match.url_name == 'homework' %} active{% endif %}"><i class="fas fa-book"></i> Homework</a>
         <div class="m-nav-label">Settings</div>
-        <a href="{% url 'erpSchoolMobile:school_profile' %}" class="m-nav-link"><i class="fas fa-school"></i> School Profile</a>
+        <a href="{% url 'erpSchoolMobile:school-profile' %}" class="m-nav-link"><i class="fas fa-school"></i> School Profile</a>
         <a href="{% url 'erpSchoolMobile:academic_settings' %}" class="m-nav-link"><i class="fas fa-cog"></i> Academic Settings</a>
         <a href="{% url 'erpSchoolMobile:logout' %}" class="m-nav-link" style="color:#ff8a80;"><i class="fas fa-sign-out-alt"></i> Logout</a> 
     </aside>

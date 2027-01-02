@@ -296,7 +296,7 @@ def school_employee(request):
         "accountant_count": accountant_count,
         "librarian_count": librarian_count,
     }
-    return render(request, "erpSchoolMobile/employees.html", context)
+    return render(request, "erpSchoolMobile/school_employees.html", context)
 
 
 @never_cache

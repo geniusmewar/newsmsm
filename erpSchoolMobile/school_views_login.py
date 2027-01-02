@@ -90,7 +90,7 @@ def school_login(request):
             messages.error(request, "कृपया मान्य Organization / School चुनें।")
             return render(
                 request,
-                "erpSchoolMobile/school_login.html",
+                "erpSchoolMobile/login.html",
                 {
                     "schools": schools_qs,
                     "next": next_url,
@@ -183,7 +183,7 @@ def school_login(request):
 
     return render(
         request,
-        "erpSchoolMobile/school_login.html",
+        "erpSchoolMobile/login.html",
         {
             "schools": schools_qs,
             "next": next_url,

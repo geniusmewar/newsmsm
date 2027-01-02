@@ -157,7 +157,7 @@ def school_stuednts(request):
         "remaining_slots": remaining_slots,
         "is_free_plan": False,
     }
-    return render(request, "erpSchoolMobile/students.html", context)
+    return render(request, "erpSchoolMobile/school_students.html", context)
 
 
 @never_cache

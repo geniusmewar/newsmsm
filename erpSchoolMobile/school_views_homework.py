@@ -122,7 +122,7 @@ def school_homework(request):
         "sections": sections,
         "subjects": subjects,
     }
-    return render(request, "erpSchoolMobile/homework.html", context)
+    return render(request, "erpSchoolMobile/school_homework.html", context)
 
 
 @never_cache

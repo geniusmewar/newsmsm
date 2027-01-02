@@ -76,7 +76,7 @@ def academic_settings(request):
     for key, model in model_map.items():
         context[key] = _scoped_queryset(model, school)
 
-    return render(request, "erpSchoolMobile/academic_settings.html", context)
+    return render(request, "erpSchoolMobile/school_academic_settings.html", context)
 
 
 
@@ -124,88 +124,88 @@ def _get_active_school(request):
 @never_cache
 @org_login_required
 def school_classes_settings(request):
-    return _render_setting_page(request, "erpSchoolMobile/classes_settings.html", "classes", ("SchoolClass", "ClassRoom"))
+    return _render_setting_page(request, "erpSchoolMobile/school_classes_settings.html", "classes", ("SchoolClass", "ClassRoom"))
 
 
 @never_cache
 @org_login_required
 def school_sections(request):
-    return _render_setting_page(request, "erpSchoolMobile/sections.html", "sections", ("Section",))
+    return _render_setting_page(request, "erpSchoolMobile/school_sections.html", "sections", ("Section",))
 
 
 @never_cache
 @org_login_required
 def school_sessions(request):
-    return _render_setting_page(request, "erpSchoolMobile/sessions.html", "sessions", ("AcademicYear", "Session"))
+    return _render_setting_page(request, "erpSchoolMobile/school_sessions.html", "sessions", ("AcademicYear", "Session"))
 
 
 @never_cache
 @org_login_required
 def school_terms(request):
-    return _render_setting_page(request, "erpSchoolMobile/terms.html", "terms", ("Term",))
+    return _render_setting_page(request, "erpSchoolMobile/school_terms.html", "terms", ("Term",))
 
 
 @never_cache
 @org_login_required
 def school_exams_settings(request):
-    return _render_setting_page(request, "erpSchoolMobile/exams_settings.html", "exams", ("ExamType", "Exam"))
+    return _render_setting_page(request, "erpSchoolMobile/school_exams_settings.html", "exams", ("ExamType", "Exam"))
 
 
 @never_cache
 @org_login_required
 def school_shifts(request):
-    return _render_setting_page(request, "erpSchoolMobile/shifts.html", "shifts", ("Shift",))
+    return _render_setting_page(request, "erpSchoolMobile/school_shifts.html", "shifts", ("Shift",))
 
 
 @never_cache
 @org_login_required
 def school_mediums(request):
-    return _render_setting_page(request, "erpSchoolMobile/mediums.html", "mediums", ("Medium",))
+    return _render_setting_page(request, "erpSchoolMobile/school_mediums.html", "mediums", ("Medium",))
 
 
 @never_cache
 @org_login_required
 def school_categories(request):
-    return _render_setting_page(request, "erpSchoolMobile/categories.html", "categories", ("Category",))
+    return _render_setting_page(request, "erpSchoolMobile/school_categories.html", "categories", ("Category",))
 
 
 @never_cache
 @org_login_required
 def school_subjects(request):
-    return _render_setting_page(request, "erpSchoolMobile/subjects.html", "subjects", ("Subject",))
+    return _render_setting_page(request, "erpSchoolMobile/school_subjects.html", "subjects", ("Subject",))
 
 
 @never_cache
 @org_login_required
 def school_religions(request):
-    return _render_setting_page(request, "erpSchoolMobile/religions.html", "religions", ("Religion",))
+    return _render_setting_page(request, "erpSchoolMobile/school_religions.html", "religions", ("Religion",))
 
 
 @never_cache
 @org_login_required
 def school_periods(request):
-    return _render_setting_page(request, "erpSchoolMobile/periods.html", "periods", ("Period",))
+    return _render_setting_page(request, "erpSchoolMobile/school_periods.html", "periods", ("Period",))
 
 
 @never_cache
 @org_login_required
 def school_periods_save(request):
-    return _render_setting_page(request, "erpSchoolMobile/periods.html", "periods", ("Period",))
+    return _render_setting_page(request, "erpSchoolMobile/school_periods.html", "periods", ("Period",))
 
 
 @never_cache
 @org_login_required
 def school_periods_load(request):
-    return _render_setting_page(request, "erpSchoolMobile/periods.html", "periods", ("Period",))
+    return _render_setting_page(request, "erpSchoolMobile/school_periods.html", "periods", ("Period",))
 
 
 @never_cache
 @org_login_required
 def school_streams(request):
-    return _render_setting_page(request, "erpSchoolMobile/streams.html", "streams", ("Stream",))
+    return _render_setting_page(request, "erpSchoolMobile/school_streams.html", "streams", ("Stream",))
 
 
 @never_cache
 @org_login_required
 def school_grades(request):
-    return _render_setting_page(request, "erpSchoolMobile/grades.html", "grades", ("Grade",))
+    return _render_setting_page(request, "erpSchoolMobile/school_grades.html", "grades", ("Grade",))

@@ -173,7 +173,7 @@ def school_attendance(request):
         "leave_today": leave_today,
         "total_working_days": len(working_dates),
     }
-    return render(request, "erpSchoolMobile/attendance.html", context)
+    return render(request, "erpSchoolMobile/school_attendance.html", context)
 
 
 @never_cache

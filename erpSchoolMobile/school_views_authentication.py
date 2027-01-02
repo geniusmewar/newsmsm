@@ -275,7 +275,7 @@ def school_login(request):
             messages.error(request, "कृपया पहले अपना School चुनें।")
             return render(
                 request,
-                "erpSchoolMobile/school_login.html",
+                "erpSchoolMobile/login.html",
                 {"schools": schools, "next": next_url},
             )
 
@@ -283,7 +283,7 @@ def school_login(request):
             messages.error(request, "अमान्य login role चुना गया है।")
             return render(
                 request,
-                "erpSchoolMobile/school_login.html",
+                "erpSchoolMobile/login.html",
                 {"schools": schools, "next": next_url},
             )
 
@@ -291,7 +291,7 @@ def school_login(request):
             messages.error(request, "Email/Username और Password दोनों भरें।")
             return render(
                 request,
-                "erpSchoolMobile/school_login.html",
+                "erpSchoolMobile/login.html",
                 {"schools": schools, "next": next_url},
             )
 
@@ -299,7 +299,7 @@ def school_login(request):
             messages.error(request, "Student login के लिए Date of Birth ज़रूरी है।")
             return render(
                 request,
-                "erpSchoolMobile/school_login.html",
+                "erpSchoolMobile/login.html",
                 {"schools": schools, "next": next_url},
             )
 
@@ -308,7 +308,7 @@ def school_login(request):
             messages.error(request, "चयनित School active नहीं है या मौजूद नहीं है।")
             return render(
                 request,
-                "erpSchoolMobile/school_login.html",
+                "erpSchoolMobile/login.html",
                 {"schools": schools, "next": next_url},
             )
 
@@ -317,7 +317,7 @@ def school_login(request):
             messages.error(request, "Invalid login credentials। कृपया दोबारा जांचें।")
             return render(
                 request,
-                "erpSchoolMobile/school_login.html",
+                "erpSchoolMobile/login.html",
                 {"schools": schools, "next": next_url},
             )
 
@@ -325,7 +325,7 @@ def school_login(request):
             messages.error(request, "यह account inactive है।")
             return render(
                 request,
-                "erpSchoolMobile/school_login.html",
+                "erpSchoolMobile/login.html",
                 {"schools": schools, "next": next_url},
             )
 
@@ -344,7 +344,7 @@ def school_login(request):
             )
             return render(
                 request,
-                "erpSchoolMobile/school_login.html",
+                "erpSchoolMobile/login.html",
                 {"schools": schools, "next": next_url},
             )
 
@@ -352,7 +352,7 @@ def school_login(request):
             messages.error(request, "Student Date of Birth मेल नहीं खाती।")
             return render(
                 request,
-                "erpSchoolMobile/school_login.html",
+                "erpSchoolMobile/login.html",
                 {"schools": schools, "next": next_url},
             )
 
@@ -368,7 +368,7 @@ def school_login(request):
 
     return render(
         request,
-        "erpSchoolMobile/school_login.html",
+        "erpSchoolMobile/login.html",
         {"schools": schools, "next": next_url},
     )
 

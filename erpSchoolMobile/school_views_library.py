@@ -214,7 +214,7 @@ def school_library(request):
         "books_issued": books_issued_count,
         "overdue": overdue_count,
     }
-    return render(request, "erpSchoolMobile/library.html", context)
+    return render(request, "erpSchoolMobile/school_library.html", context)
 
 
 @never_cache

@@ -8,7 +8,7 @@ urlpatterns = [
     path("erpSchoolApp/", include("erpSchools.urls", namespace="erpSchools")),
     path("erpSchoolMobile/", include("erpSchoolMobile.urls", namespace="erpSchoolMobile")),
     path("payment/", include("gatwayApp.urls", namespace="gatwayApp")),
-    path("api/schools/", include("erpSchoolsApi.urls", namespace="erpSchoolsApi")),
+    path("api/school/", include("erpSchoolsApi.urls", namespace="erpSchoolsApi")),
     path("a/", admin.site.urls),
     path("", include("coreApp.urls", namespace="coreApp")),
 ]

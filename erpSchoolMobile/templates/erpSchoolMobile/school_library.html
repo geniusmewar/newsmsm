@@ -1,4 +1,4 @@
-{% extends 'erpSchoolMobile/base.html' %}
+{% extends 'erpSchoolMobile/school_base.html' %}
 
 {% block title %}Library - {{ school.name|default:"Admin" }}{% endblock %}
 
@@ -391,14 +391,14 @@
     <div class="lib-m-hero">
         <div class="lib-m-badge"><i class="fas fa-book-open"></i> Library Management</div>
         <h1>Library</h1>
-        <p>Books, issue/return records, overdue returns, and membership plans.</p>
+        {% comment %} <p>Books, issue/return records, overdue returns, and membership plans.</p> {% endcomment %}
         <div class="lib-hero-actions">
             <button type="button" class="lib-btn lib-btn-primary" id="btnAddBook">
                 <i class="fas fa-plus"></i> Add Book
             </button>
-            <button type="button" class="lib-btn lib-btn-info" id="btnAddPlan">
+            {% comment %} <button type="button" class="lib-btn lib-btn-info" id="btnAddPlan">
                 <i class="fas fa-id-badge"></i> Add Plan
-            </button>
+            </button> {% endcomment %}
         </div>
     </div>
 
@@ -515,9 +515,9 @@
                     </div>
                 </li>
                 {% empty %}
-                <li class="lib-mcard" style="text-align:center; color:#9fb4d4; padding:24px 12px;">
+                {% comment %} <li class="lib-mcard" style="text-align:center; color:#9fb4d4; padding:24px 12px;">
                     कोई plan नहीं मिला। Add Plan पर क्लिक करें।
-                </li>
+                </li> {% endcomment %}
                 {% endfor %}
             </ul>
         </div>
@@ -590,7 +590,7 @@
 </div>
 
 <!-- 4. Add / Edit Membership Plan Dialog -->
-<div id="dialog-plan" title="Add Plan" class="lib-hidden">
+{% comment %} <div id="dialog-plan" title="Add Plan" class="lib-hidden">
     <form id="planForm">
         <input type="hidden" name="id" id="plan_id_field">
         <div class="form-grid">
@@ -615,7 +615,7 @@
             <div class="form-field"><label>Description</label><textarea name="description" id="plan_form_description" rows="2" placeholder="Plan details / eligibility notes"></textarea></div>
         </div>
     </form>
-</div>
+</div> {% endcomment %}
 
 <!-- Status Message Dialog -->
 <div id="lib-msg-dialog" title="Status" class="lib-hidden">

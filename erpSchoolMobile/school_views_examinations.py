@@ -171,7 +171,7 @@ def school_examinations(request):
         "exam_options": exam_options,
         "subject_catalog": subject_catalog,
     }
-    return render(request, "erpSchoolMobile/exams.html", context)
+    return render(request, "erpSchoolMobile/school_exams.html", context)
 
 
 def _upsert_exam_schedule(request, schedule_id=None):
